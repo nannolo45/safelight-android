@@ -266,16 +266,64 @@ object Updater {
         val id = pi.createSession(params)
         pi.openSession(id).use { s ->
             apk.inputStream().use { inp -> s.openWrite("base.apk", 0, apk.length()).use { o -> inp.copyTo(o, 256 * 1024); s.fsync(o) } }
-            // 1.5.136 (Tom: no prompt when Safelight was in the background, and it closed without reopening):
-            // the answer goes to an activity, not a broadcast. Android starts it even when Safelight is in the
-            // background, so its confirmation comes up by itself; after the update it reopens the camera.
-            val intent = Intent(c, InstallStatusActivity::class.java).setPackage(c.packageName)
+            // 1.5.138: back to a broadcast (1.5.136's activity answer was held by ColorOS until Safelight came back):
+            // the receiver opens the confirmation when it may, and otherwise posts a notification that does.
+            val intent = Intent(c, InstallReceiver::class.java).setPackage(c.packageName)
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-            val opts = if (Build.VERSION.SDK_INT >= 34) android.app.ActivityOptions.makeBasic()
-                .setPendingIntentCreatorBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle() else null
-            s.commit(PendingIntent.getActivity(c, id, intent, flags, opts).intentSender)
+            s.commit(PendingIntent.getBroadcast(c, id, intent, flags).intentSender)
         }
     }
+
+    // ---- 1.5.138: prompting from the background and reopening (Tom, on ColorOS) ----
+    /**
+     * Android lets an app open a screen from the background only in a few cases; "Display over other apps"
+     * is the one a person can grant. With it, the install prompt and the reopened camera come up by themselves.
+     * Without it, both arrive as a notification to tap.
+     */
+    fun mayOpenFromBackground(c: Context) = Settings.canDrawOverlays(c)
+    fun overlayIntent(c: Context) = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}"))
+
+    private var resumed = 0
+    @Volatile private var watching = false
+    val inForeground get() = resumed > 0
+    /** Android's confirmation, held until Safelight is back in front (or the notification is tapped). */
+    @Volatile var pendingConfirm: Intent? = null
+
+    /** Counts Safelight's visible screens, and shows a held confirmation as soon as one comes back. */
+    fun watch(c: Context) {
+        if (watching) return
+        watching = true
+        (c.applicationContext as android.app.Application).registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
+            override fun onActivityResumed(a: android.app.Activity) {
+                resumed++
+                pendingConfirm?.let { pendingConfirm = null; cancelNote(a, NOTE_CONFIRM); runCatching { a.startActivity(it) } }
+            }
+            override fun onActivityPaused(a: android.app.Activity) { resumed = (resumed - 1).coerceAtLeast(0) }
+            override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) {}
+            override fun onActivityStarted(a: android.app.Activity) {}
+            override fun onActivityStopped(a: android.app.Activity) {}
+            override fun onActivitySaveInstanceState(a: android.app.Activity, b: android.os.Bundle) {}
+            override fun onActivityDestroyed(a: android.app.Activity) {}
+        })
+    }
+
+    const val NOTE_CONFIRM = 7101
+    const val NOTE_UPDATED = 7102
+    private const val CHANNEL = "updates"
+
+    fun needsNotificationPermission(c: Context) = Build.VERSION.SDK_INT >= 33 &&
+        c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+
+    fun note(c: Context, id: Int, title: String, text: String, tap: PendingIntent) {
+        val nm = c.getSystemService(android.app.NotificationManager::class.java) ?: return
+        if (nm.getNotificationChannel(CHANNEL) == null)
+            nm.createNotificationChannel(android.app.NotificationChannel(CHANNEL, Tr.t("Updates"), android.app.NotificationManager.IMPORTANCE_HIGH))
+        val n = android.app.Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_update)
+            .setContentTitle(Tr.t(title)).setContentText(Tr.t(text)).setContentIntent(tap).setAutoCancel(true)
+            .setCategory(android.app.Notification.CATEGORY_STATUS).build()
+        runCatching { nm.notify(id, n) }
+    }
+    fun cancelNote(c: Context, id: Int) { c.getSystemService(android.app.NotificationManager::class.java)?.cancel(id) }
 
     /** Last install outcome, shown in Settings › App › Updates. */
     @Volatile var lastInstallMessage: String? = null
@@ -284,36 +332,36 @@ object Updater {
 /** Opens the camera again: after an update Android has closed the old version. */
 internal fun relaunchCamera(c: Context) {
     val i = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-    runCatching { c.startActivity(i) }
+    if (Updater.mayOpenFromBackground(c)) { runCatching { c.startActivity(i) }; return }
+    Updater.note(c, Updater.NOTE_UPDATED, "Safelight updated to ${Updater.installedVersion(c)}", "Tap to open the camera",
+        PendingIntent.getActivity(c, 2, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
 }
 
-/**
- * Receives PackageInstaller's answer (1.5.136; was a broadcast receiver). Invisible: it opens Android's confirmation
- * when one is needed, reopens the camera once the update is in, or says why it failed, then closes.
- */
-class InstallStatusActivity : android.app.Activity() {
-    override fun onCreate(b: android.os.Bundle?) { super.onCreate(b); handle(intent); finish() }
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); handle(i); finish() }
-
-    private fun handle(i: Intent) {
-        when (val st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, Int.MIN_VALUE)) {
-            Int.MIN_VALUE -> {}
+/** Receives PackageInstaller's answer: opens Android's confirmation (or a notification for it), or says why it failed. */
+class InstallReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        when (val st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION")
-                val confirm = if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else i.getParcelableExtra(Intent.EXTRA_INTENT)
-                confirm?.let { runCatching { startActivity(it) } }
+                val confirm = (if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else i.getParcelableExtra(Intent.EXTRA_INTENT)) ?: return
+                confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (Updater.inForeground || Updater.mayOpenFromBackground(c)) { runCatching { c.startActivity(confirm) }; return }
+                // In the background: held for when Safelight comes back, and a notification opens it now.
+                Updater.pendingConfirm = confirm
+                Updater.note(c, Updater.NOTE_CONFIRM, "Safelight update downloaded", "Tap to install",
+                    PendingIntent.getActivity(c, 1, confirm, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             }
-            PackageInstaller.STATUS_SUCCESS -> { Updater.lastInstallMessage = "Updated."; if (Updater.consumeSelfUpdate(this)) relaunchCamera(this) }
+            PackageInstaller.STATUS_SUCCESS -> Updater.lastInstallMessage = "Updated."
             else -> {
                 val msg = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                 Updater.lastInstallMessage = if (st == PackageInstaller.STATUS_FAILURE_ABORTED) "Update cancelled." else "Android didn't install the update" + (msg?.let { ": $it" } ?: ".")
-                Tr.toast(this, Updater.lastInstallMessage!!, android.widget.Toast.LENGTH_LONG).show()
+                android.os.Handler(android.os.Looper.getMainLooper()).post { Tr.toast(c, Updater.lastInstallMessage!!, android.widget.Toast.LENGTH_LONG).show() }
             }
         }
     }
 }
 
-/** The new version gets this right after an update; it reopens the camera if the status activity couldn't. */
+/** The new version gets this right after an update; it reopens the camera (or posts a notification that does). */
 class UpdatedReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         if (i.action == Intent.ACTION_MY_PACKAGE_REPLACED && Updater.consumeSelfUpdate(c)) relaunchCamera(c)

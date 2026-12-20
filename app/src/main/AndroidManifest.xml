@@ -8,6 +8,10 @@
     <!-- 1.5.133: updates from GitHub releases (Settings › App › Updates). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- 1.5.138: an update notification when Safelight is in the background; "Display over other apps" (optional)
+         lets the install prompt and the reopened camera come up by themselves. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- 1.5.35: see the stock camera and OPPO's capability service (LensProbe). -->
     <queries>
@@ -64,14 +68,9 @@
             android:name=".CapabilitiesActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
-        <!-- 1.5.136: PackageInstaller's answers come to an invisible activity, so the confirmation shows even from the background. -->
-        <activity
-            android:name=".InstallStatusActivity"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:launchMode="singleTop"
-            android:noHistory="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <receiver
+            android:name=".InstallReceiver"
+            android:exported="false" />
         <receiver
             android:name=".UpdatedReceiver"
             android:exported="false">

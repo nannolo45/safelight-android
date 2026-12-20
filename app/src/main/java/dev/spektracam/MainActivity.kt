@@ -304,6 +304,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         CrashLog.install(this)
+        Updater.watch(this)  // 1.5.138: a held update prompt shows when Safelight comes back
         super.onCreate(savedInstanceState)
         // 1.5.19: RAW frames parked by a queue the app didn't finish (killed while developing).
         if (savedInstanceState == null) Thread { cacheDir.listFiles { f -> f.name.startsWith("queued_") }?.forEach { it.delete() } }.start()
@@ -5549,7 +5550,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.137"
+        const val VERSION = "1.5.138"
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"
         const val NIGHT_HINT = "DIM · NIGHT?"

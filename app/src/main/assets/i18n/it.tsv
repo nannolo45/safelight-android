@@ -1722,3 +1722,9 @@ Set up again (with the phone check), Show me around for this tour, and Camera in
 Setup and this tour are in Settings › App whenever you want them again.	La configurazione e questo giro sono in Impostazioni › App, quando vuoi rivederli.
 Back to the camera	Torna alla fotocamera
 Developing photos and videos	Sviluppare foto e video
+Prompt and reopen by themselves	Chiedi e riapri da sola
+Android lets Safelight bring up the install prompt while you're in another app, and reopen the camera after an update, only with "Display over other apps". Without it, a notification does both: tap it.	Android permette a Safelight di mostrare la richiesta di installazione mentre sei in un'altra app, e di riaprire la fotocamera dopo un aggiornamento, solo con "Mostra sopra altre app". Senza, lo fa una notifica: toccala.
+Safelight update downloaded	Aggiornamento di Safelight scaricato
+Tap to install	Tocca per installare
+Safelight updated to {0}	Safelight aggiornata alla {0}
+Tap to open the camera	Tocca per aprire la fotocamera
