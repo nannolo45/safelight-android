@@ -1561,3 +1561,112 @@ The download isn't a readable app package.	Il file scaricato non è un pacchetto
 The download is a different app ({0}).	Il file scaricato è un'altra app ({0}).
 The download isn't newer than the installed version.	Il file scaricato non è più recente della versione installata.
 The download is signed with a different key; Android would refuse it.	Il file scaricato è firmato con un'altra chiave; Android lo rifiuterebbe.
+# 1.5.134: setup with the phone check (PhoneCheck) and the walk over the shoot screen (ShootTour).
+Your phone	Il tuo telefono
+What this phone lets Safelight use, read from each camera. Where something is missing, Safelight uses the next best way.	Cosa questo telefono permette a Safelight di usare, letto da ogni fotocamera. Dove manca qualcosa, Safelight usa la migliore alternativa.
+Set up for this phone	Impostato per questo telefono
+How Safelight works on this phone	Come funziona Safelight su questo telefono
+Looking for lenses the phone doesn't list…	Cerco gli obiettivi che il telefono non elenca…
+Allow the camera on the page before for the full check: colour data and lenses the phone doesn't list need it.	Consenti la fotocamera nella pagina precedente per il controllo completo: serve per i dati colore e per gli obiettivi che il telefono non elenca.
+Full camera info	Info complete sulla fotocamera
+Main camera	Fotocamera principale
+Ultra-wide camera	Fotocamera ultra-grandangolare
+Tele camera	Teleobiettivo
+Macro camera	Fotocamera macro
+Sensor data (RAW)	Dati del sensore (RAW)
+No: reached by zooming the main camera, so photos are JPEG	No: si raggiunge con lo zoom della principale, quindi le foto sono JPEG
+Manual, as the main camera	Manuale, come la principale
+Automatic only	Solo automatica
+Not offered: looks develop from the phone's image	Non disponibili: i look si sviluppano dall'immagine del telefono
+RAW viewfinder and film video	Mirino RAW e video su pellicola
+Smooth, {0} fps	Fluido, {0} fps
+Slow, {0} fps: the phone stream is smoother	Lento, {0} fps: il flusso del telefono è più fluido
+Too slow: the phone stream is used	Troppo lento: si usa il flusso del telefono
+Manual exposure	Esposizione manuale
+Not offered: automatic only	Non disponibile: solo automatica
+Autofocus, down to {0} cm	Autofocus, fino a {0} cm
+Fixed focus	Messa a fuoco fissa
+Colour data	Dati colore
+From the maker, used for RAW colour	Del produttore, usati per il colore RAW
+Missing: Safelight uses standard colour	Mancanti: Safelight usa un colore standard
+Yes	Sì
+No	No
+No (screen flash on the front camera)	No (flash dello schermo sulla frontale)
+Optical stabilisation	Stabilizzazione ottica
+Chip	Chip
+Memory	Memoria
+Graphics	Grafica
+Free space	Spazio libero
+{0} GB, about {1} photos with RAW	{0} GB, circa {1} foto con RAW
+Best format	Formato migliore
+Yes, also 10-bit	Sì, anche a 10 bit
+No: H.264 is used	No: si usa H.264
+Photos develop from the phone's image: this camera gives apps no sensor data.	Le foto si sviluppano dall'immagine del telefono: questa fotocamera non dà alle app i dati del sensore.
+Viewfinder and video use the phone stream.	Mirino e video usano il flusso del telefono.
+Photos develop from the sensor's RAW data, with a DNG kept beside each one.	Le foto si sviluppano dai dati RAW del sensore, con un DNG salvato accanto a ognuna.
+Viewfinder and video use the phone stream: the RAW stream is too slow to watch.	Mirino e video usano il flusso del telefono: il flusso RAW è troppo lento da guardare.
+The viewfinder and film video are developed live from the RAW stream, with none of the phone's own processing.	Il mirino e il video su pellicola si sviluppano dal vivo dal flusso RAW, senza l'elaborazione del telefono.
+A lens button (1×) next to the flip button switches between this phone's lenses.	Un pulsante obiettivo (1×) accanto a quello per girare la fotocamera passa da un obiettivo all'altro di questo telefono.
+Exposure stays automatic: the camera has no manual controls for apps.	L'esposizione resta automatica: la fotocamera non offre controlli manuali alle app.
+This phone gives apps no sensor data, so photos are JPEG, developed from the phone's image.	Questo telefono non dà alle app i dati del sensore, quindi le foto sono JPEG, sviluppate dall'immagine del telefono.
+Next: a walk around the camera	Poi: un giro della fotocamera
+Show me around opens the camera and points at its controls one by one, with your own boxes, gestures and lenses. About a minute; leave it at any step. Setup and the walk are both in Settings › App.	Fammi fare un giro apre la fotocamera e ne indica i comandi uno per uno, con i tuoi riquadri, gesti e obiettivi. Circa un minuto; puoi uscire a ogni passo. La configurazione e il giro sono in Impostazioni › App.
+Skip the tour and start shooting	Salta il giro e inizia a scattare
+Show me around	Fammi fare un giro
+Set up again	Rifai la configurazione
+SHOW ME AROUND	GIRO DELLA FOTOCAMERA
+Skip tour	Salta il giro
+Your camera	La tua fotocamera
+A short walk around the shoot screen, with your own controls. Tap Next, or leave at any step.	Un breve giro della schermata di scatto, con i tuoi comandi. Tocca Avanti, o esci a ogni passo.
+The look in use	Il look in uso
+The film look on the picture now. Tap its name to open your looks.	Il look pellicola sull'immagine ora. Tocca il nome per aprire i tuoi look.
+Open the looks	Apri i look
+Swipe sideways through your looks: the one in the middle is on. Hold a look to add it to Favourites. Swipe up or down on the strip for the next view. Above it: daylight or tungsten looks, colour or B&W, and a grid.	Scorri di lato tra i tuoi look: quello al centro è attivo. Tieni premuto un look per aggiungerlo ai Preferiti. Scorri in su o in giù sulla striscia per la vista successiva. Sopra: look luce diurna o tungsteno, colore o B/N, e una griglia.
+Your looks	I tuoi look
+Tap a look to use it. Settings › Looks chooses film strip, grid, row or list.	Tocca un look per usarlo. Impostazioni › Look sceglie striscia, griglia, riga o elenco.
+Exposure and boxes	Esposizione e riquadri
+EV: brighter or darker. Tap to set it; tap twice for 0.	EV: più chiaro o più scuro. Tocca per regolarlo; tocca due volte per 0.
+S: shutter speed. A is automatic; tap to set it by hand, tap twice for automatic.	S: tempo di scatto. A è automatico; tocca per impostarlo a mano, tocca due volte per l'automatico.
+ISO: A is automatic; tap to set it by hand, tap twice for automatic.	ISO: A è automatico; tocca per impostarlo a mano, tocca due volte per l'automatico.
+WB: white balance, automatic or set by hand.	WB: bilanciamento del bianco, automatico o a mano.
+LOOK: the look in use; tap for your looks.	LOOK: il look in uso; tocca per i tuoi look.
+STR: the look's base and strength.	STR: base e intensità del look.
+DISP: changes what is shown over the view.	DISP: cambia cosa è mostrato sull'immagine.
+VIDEO: size, frame rate and codec.	VIDEO: dimensione, fotogrammi al secondo e codec.
+LIGHT: the video light.	LUCE: la luce per il video.
+FLASH: off, automatic or on.	FLASH: spento, automatico o acceso.
+Photo or video.	Foto o video.
+CREATIVE: Live ND, multi exposure, composite, HDR, focus stack.	CREATIVE: Live ND, esposizione multipla, composito, HDR, focus stack.
+AE/AF-L: locks exposure and focus.	AE/AF-L: blocca esposizione e messa a fuoco.
+AE-L: locks exposure.	AE-L: blocca l'esposizione.
+AF-L: locks focus.	AF-L: blocca la messa a fuoco.
+Lock: each tap locks exposure, focus or both.	Blocco: ogni tocco blocca esposizione, messa a fuoco o entrambe.
+The keys: your four swipe menus as buttons.	I tasti: i tuoi quattro menu a scorrimento come pulsanti.
+Q{0}: your quick menu of tiles ({1}).	Q{0}: il tuo menu rapido di riquadri ({1}).
+Open them: {0}.	Si aprono con: {0}.
+Open them with the CREATIVE box.	Si aprono con il riquadro CREATIVE.
+Put them on a box or a swipe in Settings › Controls.	Mettili su un riquadro o uno scorrimento in Impostazioni › Comandi.
+Record	Registra
+The shutter	Il pulsante di scatto
+Tap to start and stop. Hold it to record with exposure and colour locked.	Tocca per avviare e fermare. Tieni premuto per registrare con esposizione e colore bloccati.
+Takes the photo. The volume keys take one too.	Scatta la foto. Anche i tasti del volume scattano.
+Left: your last photo; tap to open it.	A sinistra: la tua ultima foto; toccala per aprirla.
+Left of the shutter: {0}	A sinistra dello scatto: {0}
+Right of the shutter: {0}	A destra dello scatto: {0}
+Far right: {0}	All'estrema destra: {0}
+Choose every box in Settings › Controls.	Scegli ogni riquadro in Impostazioni › Comandi.
+Beside the shutter	Accanto allo scatto
+{0}: tap for the next lens, hold to pick one.	{0}: tocca per l'obiettivo successivo, tieni premuto per sceglierne uno.
+Flip: front or back camera.	Gira: fotocamera anteriore o posteriore.
+The gear: Settings.	L'ingranaggio: Impostazioni.
+At the top	In alto
+Swipes on the view	Scorrimenti sull'immagine
+Swipe on the picture to open a menu; swipe or tap again to close it. Change them in Settings › Controls › Gestures.	Scorri sull'immagine per aprire un menu; scorri o tocca di nuovo per chiuderlo. Cambiali in Impostazioni › Comandi › Gesti.
+Taps and two fingers	Tocchi e due dita
+Tap: focus and meter there	Tocco: messa a fuoco ed esposizione lì
+Double-tap: {0}	Doppio tocco: {0}
+Auto exposure protects bright areas, like film. Min shutter, in the exposure menu, keeps it from going too slow.	L'esposizione automatica protegge le zone chiare, come la pellicola. Il tempo minimo, nel menu esposizione, le impedisce di andare troppo lenta.
+Settings and the Look editor	Impostazioni e l'editor dei look
+Controls, gestures and boxes, swipe views, your looks and the Look editor (tune a look on a photo or live, or develop a RAW photo again with another look), photo, video and the app. Search finds any setting.	Comandi, gesti e riquadri, viste a scorrimento, i tuoi look e l'editor dei look (regola un look su una foto o dal vivo, o sviluppa di nuovo una foto RAW con un altro look), foto, video e l'app. La ricerca trova qualsiasi impostazione.
+That's it	Tutto qui
+Setup and this walk are in Settings › App whenever you want them again.	La configurazione e questo giro sono in Impostazioni › App, quando vuoi rivederli.

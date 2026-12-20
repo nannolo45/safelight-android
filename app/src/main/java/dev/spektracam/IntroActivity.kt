@@ -5,12 +5,6 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -30,7 +24,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 
 /**
- * 1.5.69 (Tom, 14 Dec: "a proper set up intro with screenshots and minimal animations when needed").
+ * 1.5.134 (Tom, 20 Dec: "update and refine the tutorial and first setup flow, take inspiration from the other app how it
+ * checks for cameras, phone capabilities etc and guides the user after the setup to show them around the app"):
+ * setup is now four pages: welcome + language, access, a check of this phone ([PhoneCheck]: every camera's RAW, RAW
+ * stream speed, manual ranges, focus, colour data, flash, stabilisation; chip, memory, graphics, space, video) that
+ * also sets the RAW viewfinder, RAW photos and film video to what the phone can do, and a few first choices. The
+ * screenshot pages of 1.5.69–1.5.111 are gone: "Show me around" ends setup and [ShootTour] walks over the real shoot
+ * screen instead, with the person's own boxes, gestures and lenses.
+ *
+ * Earlier history (1.5.69, Tom, 14 Dec: "a proper set up intro with screenshots and minimal animations when needed"):
  *
  * Shown once before the shoot screen ([needed]) and again from Settings › App › "Show the intro again". Seven pages:
  * welcome + language, camera and microphone access, the shoot screen, gestures, looks and the Lab, exposure and
@@ -50,10 +52,14 @@ class IntroActivity : ComponentActivity() {
     private lateinit var dots: LinearLayout
     private lateinit var backBtn: TextView
     private lateinit var nextBtn: TextView
+    private lateinit var skipBtn: TextView
+    private val fromSettings get() = intent.getBooleanExtra(EXTRA_FROM_SETTINGS, false)
     private var refreshAccess: (() -> Unit)? = null
 
     private val askCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (!ok) prefs.edit().putBoolean("introCamAsked", true).apply()
+        // Colour data needs the camera allowed: read the phone again.
+        PhoneCheck.forget()
         refreshAccess?.invoke()
     }
     private val askMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -71,11 +77,12 @@ class IntroActivity : ComponentActivity() {
         val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(20f), dp(14f), dp(8f), dp(4f)) }
         dots = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         top.addView(dots, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        top.addView(TextView(this).apply {
+        skipBtn = TextView(this).apply {
             text = "Skip"; textSize = 14f; setTextColor(Ui.SOFT); typeface = Fonts.sansMedium
             setPadding(dp(14f), dp(10f), dp(14f), dp(10f))
-            setOnClickListener { finishIntro() }
-        })
+            setOnClickListener { finishIntro(tour = false) }
+        }
+        top.addView(skipBtn)
         root.addView(top)
 
         pageHost = FrameLayout(this)
@@ -94,7 +101,7 @@ class IntroActivity : ComponentActivity() {
             textSize = 15f; setTextColor(Ui.ON); typeface = Fonts.sansSemi; gravity = Gravity.CENTER
             setPadding(dp(26f), 0, dp(26f), 0)
             background = Ui.rounded(Ui.ACCENT, dp(Ui.R_CONTROL).toFloat())
-            setOnClickListener { if (page == PAGES - 1) finishIntro() else go(page + 1) }
+            setOnClickListener { if (page == PAGES - 1) finishIntro(tour = true) else go(page + 1) }
         }
         bottom.addView(nextBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48f)))
         root.addView(bottom)
@@ -153,17 +160,21 @@ class IntroActivity : ComponentActivity() {
             background = Ui.rounded(if (i == p) Ui.ACCENT else Ui.LINE, dp(2f).toFloat())
         }, LinearLayout.LayoutParams(dp(if (i == p) 22f else 10f), dp(4f)).apply { marginEnd = dp(5f) })
         backBtn.visibility = if (p == 0) View.INVISIBLE else View.VISIBLE
-        nextBtn.text = when (p) { 0 -> "Set up"; PAGES - 1 -> "Start shooting"; else -> "Next" }
+        nextBtn.text = when (p) { 0 -> "Set up"; PAGES - 1 -> "Show me around"; else -> "Next" }
+        // The last page has its own "Skip the tour" under the choices.
+        skipBtn.visibility = if (p == PAGES - 1) View.INVISIBLE else View.VISIBLE
     }
 
     private fun stopAnimations(v: View) {
-        if (v is ShotView) v.stop()
+        v.animate().cancel()
         if (v is ViewGroup) for (i in 0 until v.childCount) stopAnimations(v.getChildAt(i))
     }
 
-    private fun finishIntro() {
-        prefs.edit().putInt(PREF, VERSION).putBoolean("tutorial08", true).apply()
+    /** [tour]: the shoot screen walks through itself next ([ShootTour]); Skip and "Skip the tour" leave it out. */
+    private fun finishIntro(tour: Boolean) {
+        prefs.edit().putInt(PREF, VERSION).putBoolean("tutorial08", true).putBoolean(ShootTour.PREF_PENDING, tour).apply()
         // The shoot screen (or Settings) is underneath; it asks for the camera itself if it still isn't allowed.
+        // From Settings the tour starts once Settings is closed and the shoot screen is back.
         finish()
     }
 
@@ -172,12 +183,7 @@ class IntroActivity : ComponentActivity() {
     private fun build(p: Int): View = when (p) {
         0 -> welcome()
         1 -> access()
-        2 -> cameras()
-        3 -> shootScreen()
-        4 -> gestures()
-        5 -> filmStrip()
-        6 -> looks()
-        7 -> exposure()
+        2 -> phoneCheck()
         else -> choices()
     }
 
@@ -261,50 +267,83 @@ class IntroActivity : ComponentActivity() {
     }
 
     /**
-     * 1.5.71 (Tom: friends with other phones): the cameras this phone lets Safelight use, side by side with what each
-     * can do, and the lenses it keeps for its own camera app. Unlisted ids are tried once the camera is allowed
-     * ([Lenses.verify]); the page fills in again when that is done.
+     * 1.5.134 (Tom: "how [the other app] checks for cameras, phone capabilities"): what this phone gives Safelight,
+     * camera by camera, and what setup chose from it. The cards come in one after another the first time, as the
+     * check reads them. Unlisted camera ids are tried once the camera is allowed ([Lenses.verify]); the page fills in
+     * again when that is done.
      */
-    private fun cameras(): View {
+    private var checkShown = false
+    private fun phoneCheck(): View {
         val allowed = granted(Manifest.permission.CAMERA)
-        val found = Lenses.get(this)
-        if (allowed && !Lenses.isVerified(this)) Lenses.verify(this) { runOnUiThread { if (page == 2 && !isFinishing) { pageHost.removeAllViews(); show(2, 0) } } }
-        val back = found.side(false); val frontSide = found.side(true)
-        val many = back.size > 1 || frontSide.size > 1
-        fun sideCard(title: String, lenses: List<Lenses.Lens>) = card().apply {
-            addView(TextView(this@IntroActivity).apply { text = title; textSize = 15f; setTextColor(Ui.PAPER); typeface = Fonts.sansSemi })
-            if (lenses.isEmpty()) addView(TextView(this@IntroActivity).apply { text = "None found"; textSize = 13f; setTextColor(Ui.SOFT) })
-            for (l in lenses) {
-                val row = LinearLayout(this@IntroActivity).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(8f), 0, 0) }
-                row.addView(TextView(this@IntroActivity).apply {
-                    text = l.short; textSize = 13f; typeface = Fonts.sansSemi; setTextColor(Ui.PAPER); gravity = Gravity.CENTER
-                    background = Ui.rounded(Ui.SEL_FILL, dp(16f).toFloat(), Ui.ACCENT, dp(1f))
-                    Tr.skip(this)
-                }, LinearLayout.LayoutParams(dp(58f), dp(32f)).apply { marginEnd = dp(12f) })
-                val txt = LinearLayout(this@IntroActivity).apply { orientation = LinearLayout.VERTICAL }
-                txt.addView(TextView(this@IntroActivity).apply { text = l.label; textSize = 14f; setTextColor(Ui.PAPER); typeface = Fonts.sansMedium })
-                txt.addView(TextView(this@IntroActivity).apply { text = l.features(); textSize = 12.5f; setTextColor(Ui.SOFT); Tr.skip(this) })
-                row.addView(txt, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                addView(row)
+        val verifying = allowed && !Lenses.isVerified(this)
+        if (verifying) Lenses.verify(this) { runOnUiThread {
+            PhoneCheck.forget()
+            if (page == 2 && !isFinishing) { pageHost.removeAllViews(); show(2, 0) }
+        } }
+        val report = PhoneCheck.run(this)
+        if (!fromSettings) PhoneCheck.apply(this, report)
+        val rows = ArrayList<View>()
+        rows += LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
+            background = Ui.rounded(Ui.SEL_FILL, dp(Ui.R_CARD).toFloat(), Ui.ACCENT, dp(1f))
+            addView(TextView(this@IntroActivity).apply { text = if (fromSettings) "How Safelight works on this phone" else "Set up for this phone"; textSize = 15f; setTextColor(Ui.PAPER); typeface = Fonts.sansSemi })
+            for (c in report.choices) addView(TextView(this@IntroActivity).apply {
+                text = c; textSize = 13f; setTextColor(Ui.PAPER); setLineSpacing(0f, 1.12f)
+            }, Ui.matchWrap().apply { topMargin = dp(6f) })
+        }
+        for (g in report.groups) rows += card().apply {
+            val head = LinearLayout(this@IntroActivity).apply { gravity = Gravity.CENTER_VERTICAL }
+            head.addView(TextView(this@IntroActivity).apply { text = g.title; textSize = 15f; setTextColor(Ui.PAPER); typeface = Fonts.sansSemi },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (g.tag != null) head.addView(TextView(this@IntroActivity).apply {
+                text = g.tag; textSize = 12f; typeface = Fonts.sansSemi; setTextColor(Ui.PAPER); gravity = Gravity.CENTER
+                setPadding(dp(10f), 0, dp(10f), 0)
+                background = Ui.rounded(Ui.SEL_FILL, dp(14f).toFloat(), Ui.ACCENT, dp(1f)); Tr.skip(this)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(26f)))
+            addView(head)
+            for (it in g.items) addView(checkRow(it), Ui.matchWrap().apply { topMargin = dp(7f) })
+        }
+        if (verifying) rows.add(1, TextView(this).apply {
+            text = "Looking for lenses the phone doesn't list…"; textSize = 13f; setTextColor(Ui.SOFT)
+        })
+        if (!allowed) rows.add(1, TextView(this).apply {
+            text = "Allow the camera on the page before for the full check: colour data and lenses the phone doesn't list need it."
+            textSize = 13f; setTextColor(Ui.SOFT)
+        })
+        rows += LinearLayout(this).apply {
+            addView(Ui.chip(this@IntroActivity, "Full camera info", false) { startActivity(Intent(this@IntroActivity, CapabilitiesActivity::class.java)) })
+        }
+        val body = "What this phone lets Safelight use, read from each camera. Where something is missing, Safelight uses the next best way."
+        val v = pageOf("Your phone", body, null, *rows.toTypedArray())
+        if (!checkShown && ValueAnimator.areAnimatorsEnabled()) {
+            checkShown = true
+            rows.forEachIndexed { i, r ->
+                r.alpha = 0f; r.translationY = dp(12f).toFloat()
+                r.animate().alpha(1f).translationY(0f).setStartDelay(180L + i * 90L).setDuration(260).setInterpolator(DecelerateInterpolator()).start()
             }
         }
-        val rows = ArrayList<View>()
-        rows += sideCard("Back cameras", back)
-        rows += sideCard("Front cameras", frontSide)
-        if (found.locked.isNotEmpty()) rows += card().apply {
-            addView(TextView(this@IntroActivity).apply { text = "Kept for the phone's own camera app"; textSize = 15f; setTextColor(Ui.PAPER); typeface = Fonts.sansSemi })
-            addView(TextView(this@IntroActivity).apply {
-                text = found.locked.joinToString(" · ") { Tr.t(it.substringBefore(' ')) + it.removePrefix(it.substringBefore(' ')) } + "\n" + Tr.t("This phone doesn't let other apps open these lenses.")
-                textSize = 13f; setTextColor(Ui.SOFT); setLineSpacing(0f, 1.15f); Tr.skip(this)
-            }, Ui.matchWrap().apply { topMargin = dp(4f) })
+        return v
+    }
+
+    /** One fact: a mark (✓ works · ! with a limit · ✕ not offered · • for information), its name and its value. */
+    private fun checkRow(it: PhoneCheck.Item): View {
+        val row = LinearLayout(this).apply { gravity = Gravity.TOP }
+        val (mark, col) = when (it.level) {
+            PhoneCheck.Level.OK -> "✓" to Ui.ACCENT
+            PhoneCheck.Level.PART -> "!" to Ui.PAPER
+            PhoneCheck.Level.NO -> "✕" to Ui.MUTED
+            PhoneCheck.Level.INFO -> "•" to Ui.MUTED
         }
-        if (!allowed) rows += TextView(this).apply {
-            text = "Allow the camera on the page before to also look for lenses the phone doesn't list."
-            textSize = 13f; setTextColor(Ui.SOFT)
-        }
-        val body = if (many) "What this phone lets Safelight use. On the shoot screen, tap the 1× button next to the flip button for the next lens, or hold it to pick one. RAW, manual exposure, focus and flash follow each lens."
-            else "This phone lets apps use one camera on each side, so there is no lens button. Flip between back and front with the button at the top or a two-finger sideways swipe."
-        return pageOf("Your cameras", body, null, *rows.toTypedArray())
+        row.addView(TextView(this).apply { text = mark; textSize = 13.5f; setTextColor(col); typeface = Fonts.sansSemi; gravity = Gravity.CENTER; Tr.skip(this) },
+            LinearLayout.LayoutParams(dp(18f), ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8f) })
+        row.addView(TextView(this).apply { text = it.label; textSize = 13.5f; setTextColor(Ui.PAPER) },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.45f))
+        row.addView(TextView(this).apply {
+            text = it.value; textSize = 13f; setTextColor(if (it.level == PhoneCheck.Level.NO) Ui.MUTED else Ui.SOFT); gravity = Gravity.END
+            setLineSpacing(0f, 1.1f); Tr.skip(this)
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.55f).apply { marginStart = dp(8f) })
+        return row
     }
 
     private class AccessRow(val view: View, val state: TextView)
@@ -335,103 +374,6 @@ class IntroActivity : ComponentActivity() {
         return AccessRow(row, state)
     }
 
-    /**
-     * The caption under a picture: only the one in step with the animation is shown (so the screenshot gets the room),
-     * with "n / N" beside it. Tapping the caption or the picture moves on to the next one.
-     */
-    private fun captions(items: List<String>, shot: ShotView): View {
-        val box = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
-            background = Ui.rounded(Ui.SEL_FILL, dp(Ui.R_CONTROL).toFloat(), Ui.ACCENT, dp(1f))
-        }
-        val text = TextView(this).apply { textSize = 14f; setTextColor(Ui.PAPER); setLines(3); ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER_VERTICAL; setLineSpacing(0f, 1.1f) }
-        val count = TextView(this).apply { textSize = 12f; setTextColor(Ui.SOFT); typeface = Fonts.mono; gravity = Gravity.END }
-        box.addView(text, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        box.addView(count, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(10f) })
-        var cur = 0
-        fun light(k: Int) { cur = k; text.text = Tr.t(items[k]); count.text = "${k + 1} / ${items.size}" }
-        val next = View.OnClickListener { shot.jumpTo((cur + 1) % items.size) }
-        box.setOnClickListener(next); shot.setOnClickListener(next)
-        shot.onStep = { light(it) }
-        light(0)
-        return box
-    }
-
-    private fun shootScreen(): View {
-        val shot = ShotView(this, "shoot")
-        val spots = listOf(
-            Spot(RectF(40f, 160f, 360f, 280f), "The look in use. Tap it to pick another."),
-            Spot(RectF(40f, 1750f, 1040f, 1890f), "Exposure boxes. A = automatic; tap one to set it by hand."),
-            Spot(RectF(420f, 2010f, 660f, 2240f), "Shutter. The volume keys take a photo too.", round = true),
-            Spot(RectF(215f, 2030f, 400f, 2210f), "DISP changes what is shown over the view."),
-            Spot(RectF(680f, 2030f, 865f, 2210f), "Locks exposure and focus."),
-            Spot(RectF(875f, 2030f, 1040f, 2210f), "Your quick menu of tiles."),
-            Spot(RectF(505f, 165f, 755f, 290f), "Photo or video, front or back camera, Settings."),
-        )
-        shot.spots = spots
-        return pageOf("The shoot screen", "Everything you need while shooting. Boxes, keys and tiles are yours to choose in Settings › Controls.",
-            shot, captions(spots.map { it.caption }, shot))
-    }
-
-    private fun gestures(): View {
-        store.syncControls()
-        val shot = ShotView(this, "shoot", dim = true)
-        val dirName = mapOf('u' to "up", 'r' to "right", 'd' to "down", 'l' to "left")
-        val swipes = listOf('u', 'r', 'd', 'l').map { d ->
-            Swipe(d, 1, "Swipe ${dirName[d]}: ${Controls.menuName(store.dpad(d))}")
-        } + listOf(
-            Swipe('r', 2, "Two fingers sideways: ${Controls.menuName(store.two('r'))}"),
-            Swipe('u', 2, "Two fingers up or down: ${Controls.menuName(store.two('u'))}"),
-            Swipe('t', 1, "Tap: focus and meter there · double-tap: ${Controls.menuName(store.doubleTap)}"),
-        )
-        shot.swipes = swipes
-        return pageOf("Gestures", "Swipe on the live view to open menus. A second swipe or tap on the same button closes them. These are your current settings; change them in Settings › Controls › Gestures.",
-            shot, captions(swipes.map { it.caption }, shot))
-    }
-
-    /** 1.5.111 (Tom: "add all the new stuff"): the film strip of 1.5.103–1.5.110, spot by spot. */
-    private fun filmStrip(): View {
-        val shot = ShotView(this, "strip")
-        val spots = listOf(
-            Spot(RectF(0f, 1477f, 1080f, 1725f), "Swipe sideways through your looks. The one that stops in the middle is on."),
-            Spot(RectF(490f, 1477f, 698f, 1609f), "Hold a look to add it to Favourites, or to take it out."),
-            Spot(RectF(54f, 1211f, 640f, 1325f), "The view: swipe up or down on the strip, or tap here, for the next. Hold for all views."),
-            Spot(RectF(54f, 1343f, 1036f, 1457f), "Film types: all, negative, cine, slide or styled, in colour and B&W alike."),
-            Spot(RectF(662f, 1211f, 774f, 1325f), "Sun: daylight looks only. Moon: tungsten looks only. Tap to change."),
-            Spot(RectF(792f, 1211f, 904f, 1325f), "Colour looks, black-and-white looks, or both."),
-            Spot(RectF(924f, 1211f, 1036f, 1325f), "A grid shows more looks at once."),
-        )
-        shot.spots = spots
-        return pageOf("The film strip", "Tap the look's name to open your looks, sorted by film. Each one is a drawn canister or the look on a photo: choose in Settings › Looks, editor & develop › Library.",
-            shot, captions(spots.map { it.caption }, shot))
-    }
-
-    private fun looks(): View {
-        val shot = ShotView(this, "views", second = "lab")
-        val steps = listOf(
-            "In Settings › Swipe views, turn views on or off and drag ≡ to reorder them.",
-            "+ Smart view: a saved filter (source, film type, light, colour) with its own colour.",
-            "The Look editor: tune a look on a photo or live. Photos kept with RAW can take another look.",
-        )
-        shot.fadeSteps = steps.size
-        shot.picFor = { if (it == 2) 1 else 0 }
-        return pageOf("Views and the Look editor", "A look is one of 22 spektrafilm film stocks plus your own tone, colour and grain. Your folders show up as views too.",
-            shot, captions(steps, shot))
-    }
-
-    private fun exposure(): View {
-        val shot = ShotView(this, "exposure", second = "multi")
-        val steps = listOf(
-            "Auto exposure protects bright areas, like film does.",
-            "Tap EV, Shutter speed or ISO to set it by hand. Min shutter keeps auto from going too slow.",
-            "Creative modes: Live ND, graduated ND, multi exposure, live composite, HDR bracket, focus stack.",
-        )
-        shot.fadeSteps = steps.size
-        shot.picFor = { if (it == 2) 1 else 0 }
-        return pageOf("Exposure and creative modes", "Automatic when you want it, manual one box at a time.", shot, captions(steps, shot))
-    }
-
     private fun choices(): View {
         val raw = card().apply {
             addView(TextView(this@IntroActivity).apply { text = "Keep RAW files"; textSize = 15f; setTextColor(Ui.PAPER); typeface = Fonts.sansSemi })
@@ -440,7 +382,12 @@ class IntroActivity : ComponentActivity() {
                 textSize = 13f; setTextColor(Ui.SOFT)
             }, Ui.matchWrap().apply { topMargin = dp(2f); bottomMargin = dp(8f) })
             val on = prefs.getBoolean("keepDng", true) && prefs.getBoolean("useRaw", true)
-            addView(Ui.segmented(this@IntroActivity, listOf("JPEG + RAW", "JPEG only"), if (on) 0 else 1) { i ->
+            // 1.5.134: a phone that gives apps no sensor data gets no choice, only the reason.
+            if (!PhoneCheck.run(this@IntroActivity).raw) addView(TextView(this@IntroActivity).apply {
+                text = "This phone gives apps no sensor data, so photos are JPEG, developed from the phone's image."
+                textSize = 13f; setTextColor(Ui.PAPER)
+            })
+            else addView(Ui.segmented(this@IntroActivity, listOf("JPEG + RAW", "JPEG only"), if (on) 0 else 1) { i ->
                 prefs.edit().putBoolean("keepDng", i == 0).apply { if (i == 0) putBoolean("useRaw", true) }.apply()
             })
         }
@@ -471,24 +418,27 @@ class IntroActivity : ComponentActivity() {
             }
             addView(rows)
         }
-        val settings = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
-            background = Ui.rounded(Ui.CARD, dp(Ui.R_CARD).toFloat(), Ui.LINE, dp(1f))
-            addView(ShotView(this@IntroActivity, "settings", framed = true), LinearLayout.LayoutParams(dp(74f), dp(153f)).apply { marginEnd = dp(14f) })
+        // 1.5.134: what comes next, and the way out of it.
+        val tour = card().apply {
+            addView(TextView(this@IntroActivity).apply { text = "Next: a walk around the camera"; textSize = 15f; setTextColor(Ui.PAPER); typeface = Fonts.sansSemi })
             addView(TextView(this@IntroActivity).apply {
-                text = "Everything else is in Settings, the gear at the top right: controls, display, looks and the Look editor, photo, video and the app. Search finds any setting.\n\nThis intro stays in Settings › App."
-                textSize = 13.5f; setTextColor(Ui.SOFT); setLineSpacing(0f, 1.15f)
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                text = "Show me around opens the camera and points at its controls one by one, with your own boxes, gestures and lenses. About a minute; leave it at any step. Setup and the walk are both in Settings › App."
+                textSize = 13f; setTextColor(Ui.SOFT); setLineSpacing(0f, 1.15f)
+            }, Ui.matchWrap().apply { topMargin = dp(2f) })
         }
-        return pageOf("A few choices", "You can change all of these later.", null, raw, theme, settings)
+        val skipTour = TextView(this).apply {
+            text = "Skip the tour and start shooting"; textSize = 14f; setTextColor(Ui.SOFT); typeface = Fonts.sansMedium
+            gravity = Gravity.CENTER; setPadding(0, dp(12f), 0, dp(12f))
+            setOnClickListener { finishIntro(tour = false) }
+        }
+        return pageOf("A few choices", "You can change all of these later.", null, raw, theme, tour, skipTour)
     }
 
     companion object {
         const val PREF = "introSeen"
         /** Raise to show a reworked intro once more to everyone. */
         const val VERSION = 1
-        const val PAGES = 9
+        const val PAGES = 4
         const val EXTRA_FROM_SETTINGS = "fromSettings"
         const val EXTRA_PAGE = "page"
 
@@ -496,167 +446,3 @@ class IntroActivity : ComponentActivity() {
     }
 }
 
-/** A spot on a screenshot, in the original 1080 × 2400 screenshot's pixels. */
-class Spot(val rect: RectF, val caption: String, val round: Boolean = false)
-
-/** A finger gesture drawn over a screenshot: [dir] u r d l, or t = tap; [fingers] 1 or 2. */
-class Swipe(val dir: Char, val fingers: Int, val caption: String)
-
-/**
- * One of the intro's screenshots (assets/intro/<name>.jpg), drawn in a rounded frame with a hairline border.
- * At most one quiet animation runs, in steps that [onStep] reports to the captions: a ring that moves from one
- * [spots] entry to the next, a finger dot that draws each of [swipes], or a slow cross-fade to [second] and back.
- */
-class ShotView(c: Context, name: String, private val second: String? = null, private val dim: Boolean = false,
-               private val framed: Boolean = false) : View(c) {
-    private val img: Bitmap? = load(c, name)
-    private val img2: Bitmap? = second?.let { load(c, it) }
-    var spots: List<Spot> = emptyList()
-    var swipes: List<Swipe> = emptyList()
-    var fadeSteps = 0
-    /** Which picture (0 = the first, 1 = [second]) a fade step shows; default: they take turns. */
-    var picFor: (Int) -> Int = { it % 2 }
-    var onStep: ((Int) -> Unit)? = null
-
-    private val density = c.resources.displayMetrics.density
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val clip = Path()
-    private val frame = RectF()
-    private val tmp = RectF()
-    private var running = false
-    private var t0 = 0L
-    private var lastStep = -1
-    private val animate = ValueAnimator.areAnimatorsEnabled()
-
-    init { contentDescription = "Screenshot of Safelight" }
-
-    private val steps get() = when { spots.isNotEmpty() -> spots.size; swipes.isNotEmpty() -> swipes.size; else -> fadeSteps }
-    private val stepMs get() = when { spots.isNotEmpty() -> 2600L; swipes.isNotEmpty() -> 2400L; else -> 3600L }
-
-    private var fixed = 0
-    fun jumpTo(i: Int) { fixed = i; t0 = now() - i * stepMs; invalidate() }
-    fun stop() { running = false }
-
-    private fun now() = android.os.SystemClock.uptimeMillis()
-
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); t0 = now(); running = true; invalidate() }
-    override fun onDetachedFromWindow() { running = false; super.onDetachedFromWindow() }
-
-    /** Where the screenshot's pixel (x, y) of the original 1080 × 2400 capture lands on screen. */
-    private fun mapX(x: Float) = frame.left + x * 0.5f * frame.width() / (img?.width ?: 540)
-    private fun mapY(y: Float) = frame.top + (y - CROP_TOP) * 0.5f * frame.height() / (img?.height ?: 1118)
-
-    override fun onDraw(canvas: Canvas) {
-        val b = img ?: return
-        // Fit the screenshot into the view, centred.
-        val s = minOf(width.toFloat() / b.width, height.toFloat() / b.height)
-        val w = b.width * s; val h = b.height * s
-        frame.set((width - w) / 2f, (height - h) / 2f, (width + w) / 2f, (height + h) / 2f)
-        val r = (if (framed) 6f else 14f) * density
-        clip.reset(); clip.addRoundRect(frame, r, r, Path.Direction.CW)
-
-        val n = steps
-        val el = if (animate && running) now() - t0 else fixed * stepMs + stepMs / 3
-        val step = if (n > 0) ((el / stepMs) % n).toInt() else 0
-        val f = if (n > 0) (el % stepMs) / stepMs.toFloat() else 0f
-        if (n > 0 && step != lastStep) { lastStep = step; onStep?.invoke(step) }
-
-        canvas.save(); canvas.clipPath(clip)
-        paint.alpha = 255
-        canvas.drawBitmap(b, null, frame, paint)
-        val b2 = img2
-        if (b2 != null && n > 0) {
-            // Hold, then a slow fade to the next picture over the last 15 % of the step.
-            val shown = picFor(step).toFloat()
-            val toward = picFor((step + 1) % n).toFloat()
-            val fade = ((f - 0.85f) / 0.15f).coerceIn(0f, 1f)
-            val a = shown + (toward - shown) * fade
-            if (a > 0f) { paint.alpha = (a * 255).toInt(); canvas.drawBitmap(b2, null, frame, paint); paint.alpha = 255 }
-        }
-        if (dim) { fill.color = 0x8C000000.toInt(); canvas.drawRect(frame, fill) }
-        canvas.restore()
-        stroke.color = Ui.LINE; stroke.strokeWidth = density
-        canvas.drawRoundRect(frame, r, r, stroke)
-
-        if (spots.isNotEmpty()) drawSpot(canvas, step, f)
-        if (swipes.isNotEmpty()) drawSwipe(canvas, swipes[step], f)
-        if (animate && running && n > 0) postInvalidateOnAnimation()
-    }
-
-    private fun spotRect(i: Int, out: RectF) {
-        val q = spots[i].rect
-        out.set(mapX(q.left), mapY(q.top), mapX(q.right), mapY(q.bottom))
-    }
-
-    private fun drawSpot(canvas: Canvas, step: Int, f: Float) {
-        // The ring glides from the previous spot during the first 12 % of the step, then breathes gently.
-        val prev = (step - 1 + spots.size) % spots.size
-        val g = (f / 0.12f).coerceIn(0f, 1f).let { 1f - (1f - it) * (1f - it) }
-        val a = RectF(); spotRect(prev, a)
-        spotRect(step, tmp)
-        tmp.set(a.left + (tmp.left - a.left) * g, a.top + (tmp.top - a.top) * g, a.right + (tmp.right - a.right) * g, a.bottom + (tmp.bottom - a.bottom) * g)
-        val pulse = 0.5f + 0.5f * Math.cos(f * 2 * Math.PI * 2).toFloat()
-        val grow = 3f * density * pulse
-        tmp.inset(-grow, -grow)
-        stroke.color = Ui.ACCENT; stroke.strokeWidth = 2.5f * density
-        stroke.alpha = (170 + 85 * (1 - pulse)).toInt()
-        val round = spots[step].round
-        val rr = if (round) tmp.width() / 2f else 8f * density
-        canvas.drawRoundRect(tmp, rr, rr, stroke)
-        stroke.alpha = 255
-    }
-
-    private fun drawSwipe(canvas: Canvas, sw: Swipe, f: Float) {
-        val cx = frame.centerX(); val cy = frame.top + frame.height() * 0.42f
-        val len = minOf(frame.width(), frame.height()) * 0.32f
-        fill.color = 0xFFFFFFFF.toInt()
-        if (sw.dir == 't') {
-            // Tap, and a ring opening out from it.
-            val on = f in 0.15f..0.75f
-            if (on) {
-                val k = ((f - 0.15f) / 0.6f)
-                fill.alpha = (230 * (1 - k * 0.6f)).toInt()
-                canvas.drawCircle(cx, cy, 11f * density, fill)
-                stroke.color = Ui.ACCENT; stroke.strokeWidth = 2f * density; stroke.alpha = (255 * (1 - k)).toInt()
-                canvas.drawCircle(cx, cy, (14f + 30f * k) * density, stroke); stroke.alpha = 255
-            }
-            return
-        }
-        val (dx, dy) = when (sw.dir) { 'u' -> 0f to -1f; 'd' -> 0f to 1f; 'l' -> -1f to 0f; else -> 1f to 0f }
-        // Move during 15–70 % of the step, ease out; fade in before and out after.
-        val m = ((f - 0.15f) / 0.55f).coerceIn(0f, 1f).let { 1f - (1f - it) * (1f - it) }
-        val alpha = when { f < 0.15f -> f / 0.15f; f > 0.8f -> ((1f - f) / 0.2f).coerceAtLeast(0f); else -> 1f }
-        val sx = cx - dx * len / 2; val sy = cy - dy * len / 2
-        val gap = 30f * density
-        for (k in 0 until sw.fingers) {
-            val ox = if (sw.fingers == 2) (if (k == 0) -gap / 2 else gap / 2) * (if (dx == 0f) 1f else 0f) else 0f
-            val oy = if (sw.fingers == 2) (if (k == 0) -gap / 2 else gap / 2) * (if (dy == 0f) 1f else 0f) else 0f
-            val x = sx + dx * len * m + ox; val y = sy + dy * len * m + oy
-            // Trail.
-            stroke.color = Ui.ACCENT; stroke.strokeWidth = 3f * density; stroke.alpha = (alpha * 200).toInt()
-            stroke.strokeCap = Paint.Cap.ROUND
-            canvas.drawLine(sx + ox, sy + oy, x, y, stroke)
-            fill.alpha = (alpha * 235).toInt()
-            canvas.drawCircle(x, y, 11f * density, fill)
-        }
-        stroke.alpha = 255; stroke.strokeCap = Paint.Cap.BUTT
-    }
-
-    override fun onMeasure(wSpec: Int, hSpec: Int) {
-        val b = img
-        if (b == null || MeasureSpec.getMode(hSpec) == MeasureSpec.EXACTLY) { super.onMeasure(wSpec, hSpec); return }
-        val w = MeasureSpec.getSize(wSpec)
-        setMeasuredDimension(w, resolveSize(w * b.height / b.width, hSpec))
-    }
-
-    companion object {
-        /** The status bar cropped off the top of each 1080 × 2400 capture (the gesture bar off the bottom, at 2340). */
-        const val CROP_TOP = 105f
-        private val cache = HashMap<String, Bitmap?>()
-        fun load(c: Context, name: String): Bitmap? = synchronized(cache) {
-            cache.getOrPut(name) { try { c.assets.open("intro/$name.jpg").use { BitmapFactory.decodeStream(it) } } catch (e: Exception) { null } }
-        }
-    }
-}

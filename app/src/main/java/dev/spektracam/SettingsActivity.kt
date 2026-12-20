@@ -2617,9 +2617,14 @@ class SettingsActivity : ComponentActivity() {
         val c = card("about", "Safelight ${MainActivity.VERSION}")
         c.addView(flow(listOf(
             Ui.chip(this, "Camera info", false) { startActivity(Intent(this, CapabilitiesActivity::class.java)) },
-            // 1.5.69: the first-run intro, again.
-            Ui.chip(this, "Show the intro again", false) {
+            // 1.5.69: the first-run intro, again. 1.5.134: setup (with the phone check) and the walk over the shoot screen.
+            Ui.chip(this, "Set up again", false) {
                 startActivity(Intent(this, IntroActivity::class.java).putExtra(IntroActivity.EXTRA_FROM_SETTINGS, true))
+            },
+            Ui.chip(this, "Show me around", false) {
+                prefs.edit().putBoolean(ShootTour.PREF_PENDING, true).apply()
+                startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                finish()
             },
         ), contentW - dp(24f)))
         c.addView(note("Film simulation: spektrafilm by Andrea Volpato. LUTs licensed CC BY-SA 4.0.\nType: IBM Plex Sans and Plex Mono, SIL Open Font License. Camera themes use Google Fonts faces under the SIL Open Font License."))
