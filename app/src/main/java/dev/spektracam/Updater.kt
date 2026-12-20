@@ -248,7 +248,15 @@ object Updater {
     fun allowInstallsIntent(c: Context) = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${c.packageName}"))
 
     /** Hands the APK to PackageInstaller. Android shows its own confirmation unless it lets the app update itself silently. */
+    private const val K_SELF = "selfUpdateAt"
+    /** True once, right after an update that Safelight itself started (within 10 minutes). */
+    fun consumeSelfUpdate(c: Context): Boolean {
+        val at = prefs(c).getLong(K_SELF, 0L); prefs(c).edit().remove(K_SELF).apply()
+        return at > 0 && System.currentTimeMillis() - at < 10 * 60 * 1000L
+    }
+
     fun install(c: Context, apk: File) {
+        prefs(c).edit().putLong(K_SELF, System.currentTimeMillis()).commit()
         val pi = c.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(c.packageName)
@@ -258,9 +266,14 @@ object Updater {
         val id = pi.createSession(params)
         pi.openSession(id).use { s ->
             apk.inputStream().use { inp -> s.openWrite("base.apk", 0, apk.length()).use { o -> inp.copyTo(o, 256 * 1024); s.fsync(o) } }
-            val intent = Intent(c, InstallReceiver::class.java).setPackage(c.packageName)
+            // 1.5.136 (Tom: no prompt when Safelight was in the background, and it closed without reopening):
+            // the answer goes to an activity, not a broadcast. Android starts it even when Safelight is in the
+            // background, so its confirmation comes up by itself; after the update it reopens the camera.
+            val intent = Intent(c, InstallStatusActivity::class.java).setPackage(c.packageName)
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-            s.commit(PendingIntent.getBroadcast(c, id, intent, flags).intentSender)
+            val opts = if (Build.VERSION.SDK_INT >= 34) android.app.ActivityOptions.makeBasic()
+                .setPendingIntentCreatorBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle() else null
+            s.commit(PendingIntent.getActivity(c, id, intent, flags, opts).intentSender)
         }
     }
 
@@ -268,21 +281,41 @@ object Updater {
     @Volatile var lastInstallMessage: String? = null
 }
 
-/** Receives PackageInstaller's answer: opens Android's confirmation when it asks for one, otherwise notes the result. */
-class InstallReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) {
-        when (val st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+/** Opens the camera again: after an update Android has closed the old version. */
+internal fun relaunchCamera(c: Context) {
+    val i = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    runCatching { c.startActivity(i) }
+}
+
+/**
+ * Receives PackageInstaller's answer (1.5.136; was a broadcast receiver). Invisible: it opens Android's confirmation
+ * when one is needed, reopens the camera once the update is in, or says why it failed, then closes.
+ */
+class InstallStatusActivity : android.app.Activity() {
+    override fun onCreate(b: android.os.Bundle?) { super.onCreate(b); handle(intent); finish() }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); handle(i); finish() }
+
+    private fun handle(i: Intent) {
+        when (val st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, Int.MIN_VALUE)) {
+            Int.MIN_VALUE -> {}
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION")
                 val confirm = if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else i.getParcelableExtra(Intent.EXTRA_INTENT)
-                confirm?.let { c.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                confirm?.let { runCatching { startActivity(it) } }
             }
-            PackageInstaller.STATUS_SUCCESS -> Updater.lastInstallMessage = "Updated."
+            PackageInstaller.STATUS_SUCCESS -> { Updater.lastInstallMessage = "Updated."; if (Updater.consumeSelfUpdate(this)) relaunchCamera(this) }
             else -> {
                 val msg = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                 Updater.lastInstallMessage = if (st == PackageInstaller.STATUS_FAILURE_ABORTED) "Update cancelled." else "Android didn't install the update" + (msg?.let { ": $it" } ?: ".")
-                android.os.Handler(android.os.Looper.getMainLooper()).post { Tr.toast(c, Updater.lastInstallMessage!!, android.widget.Toast.LENGTH_LONG).show() }
+                Tr.toast(this, Updater.lastInstallMessage!!, android.widget.Toast.LENGTH_LONG).show()
             }
         }
+    }
+}
+
+/** The new version gets this right after an update; it reopens the camera if the status activity couldn't. */
+class UpdatedReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        if (i.action == Intent.ACTION_MY_PACKAGE_REPLACED && Updater.consumeSelfUpdate(c)) relaunchCamera(c)
     }
 }
