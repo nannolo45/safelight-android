@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.5.83: bleach bypass: a developing tank whose lower half (the retained silver) is filled. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M6 6h12v14h-12zM9 3h6v3M8 4.5h8" android:strokeColor="#FFF2EDE4" android:strokeWidth="?attr/iconStroke" android:strokeLineCap="square" android:strokeLineJoin="miter"/>
+    <path android:pathData="M6 13h12v7h-12z" android:fillColor="#FFF2EDE4"/>
+</vector>

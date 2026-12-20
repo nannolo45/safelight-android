@@ -1,0 +1,288 @@
+package dev.spektracam
+
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+
+/**
+ * 1.5.133 (Tom: "pull updates from GitHub without downloading and installing the APK by hand").
+ *
+ * Builds are published as GitHub releases (tag `android-<versionName>`, asset `Safelight-<versionName>.apk`)
+ * on [DEFAULT_REPO]. The app asks the GitHub API for the newest release, downloads its APK, checks that it is
+ * Safelight, newer, and signed with the same key as the installed app, then hands it to Android's
+ * PackageInstaller. A private repository needs a read-only access token (Settings › App › Updates).
+ *
+ * Nothing here ever pops up on the shoot screen: checks run from Settings, and the result shows there.
+ */
+object Updater {
+    const val DEFAULT_REPO = "nannolo45/safelight-android"
+    const val TAG_PREFIX = "android-"
+    private const val PREFS = "updater"
+    private const val K_REPO = "repo"
+    private const val K_TOKEN = "token"
+    private const val K_AUTO = "autoCheck"
+    private const val K_LAST = "lastCheck"
+    private const val K_LATEST = "latestJson"
+    const val AUTO_EVERY_MS = 3L * 60 * 60 * 1000
+
+    /** A build to install: either one release asset ([assetApiUrl]) or, from the [BRANCH] branch, [parts] joined in order. */
+    class Release(val version: String, val tag: String, val notes: String, val assetName: String,
+                  val assetApiUrl: String, val assetBrowserUrl: String, val size: Long, val published: String,
+                  val parts: List<String> = emptyList(), val sha256: String = "") {
+        fun toJson() = JSONObject().put("v", version).put("tag", tag).put("notes", notes).put("an", assetName)
+            .put("api", assetApiUrl).put("web", assetBrowserUrl).put("size", size).put("pub", published)
+            .put("parts", JSONArray(parts)).put("sha", sha256)
+        companion object {
+            fun fromJson(o: JSONObject) = Release(o.getString("v"), o.getString("tag"), o.optString("notes"), o.getString("an"),
+                o.getString("api"), o.optString("web"), o.optLong("size"), o.optString("pub"),
+                o.optJSONArray("parts")?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty(), o.optString("sha"))
+        }
+    }
+
+    /**
+     * Builds also live on the `apk` branch (GitHub Actions can't always run, and these sessions can't make releases):
+     * `latest.json` = {"version", "versionCode", "notes", "size", "sha256", "parts": ["Safelight-x.apk.001", ...]},
+     * the APK split into parts under GitHub's 100 MB file limit. The branch is rewritten for every build.
+     */
+    const val BRANCH = "apk"
+
+    fun fromManifest(json: String, repo: String): Release? {
+        val o = JSONObject(json)
+        val v = o.optString("version").takeIf { it.isNotBlank() } ?: return null
+        val parts = o.optJSONArray("parts") ?: return null
+        if (parts.length() == 0) return null
+        val urls = List(parts.length()) { "https://api.github.com/repos/$repo/contents/${parts.getString(it)}?ref=$BRANCH" }
+        return Release(v, TAG_PREFIX + v, o.optString("notes").trim(), "Safelight-$v.apk", urls[0], "", o.optLong("size"),
+            o.optString("published"), urls, o.optString("sha256"))
+    }
+
+    sealed class Check {
+        class Available(val release: Release) : Check()
+        class UpToDate(val newest: String?) : Check()
+        class Failed(val message: String) : Check()
+    }
+
+    // ---- settings ----
+    private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    fun repo(c: Context) = prefs(c).getString(K_REPO, null)?.takeIf { it.isNotBlank() } ?: DEFAULT_REPO
+    fun setRepo(c: Context, v: String) = prefs(c).edit().putString(K_REPO, v.trim().removePrefix("https://github.com/").trim('/')).apply()
+    fun token(c: Context) = prefs(c).getString(K_TOKEN, null)?.takeIf { it.isNotBlank() }
+    fun setToken(c: Context, v: String?) = prefs(c).edit().putString(K_TOKEN, v?.trim()).apply()
+    fun autoCheck(c: Context) = prefs(c).getBoolean(K_AUTO, true)
+    fun setAutoCheck(c: Context, on: Boolean) = prefs(c).edit().putBoolean(K_AUTO, on).apply()
+    fun lastCheck(c: Context) = prefs(c).getLong(K_LAST, 0L)
+    /** The newer release found by the last check, if it is still newer than what is installed. */
+    fun pending(c: Context): Release? = prefs(c).getString(K_LATEST, null)?.let { runCatching { Release.fromJson(JSONObject(it)) }.getOrNull() }
+        ?.takeIf { isNewer(it.version, installedVersion(c)) }
+    fun dueForAutoCheck(c: Context, now: Long = System.currentTimeMillis()) = autoCheck(c) && now - lastCheck(c) > AUTO_EVERY_MS
+
+    fun installedVersion(c: Context): String =
+        runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName }.getOrNull() ?: MainActivity.VERSION
+
+    // ---- pure helpers (unit-tested) ----
+    /** Numeric parts of a version or tag: "android-1.5.133" → [1, 5, 133]. */
+    fun parts(v: String): List<Int> = Regex("\\d+").findAll(v.substringAfter(TAG_PREFIX)).map { it.value.toIntOrNull() ?: 0 }.toList()
+
+    fun isNewer(candidate: String, installed: String): Boolean {
+        val a = parts(candidate); val b = parts(installed)
+        if (a.isEmpty()) return false
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val x = a.getOrElse(i) { 0 }; val y = b.getOrElse(i) { 0 }
+            if (x != y) return x > y
+        }
+        return false
+    }
+
+    /** The newest non-draft Android release that carries an APK, from the GitHub releases list. */
+    fun newestFrom(json: String): Release? {
+        val arr = JSONArray(json)
+        var best: Release? = null
+        for (i in 0 until arr.length()) {
+            val r = arr.getJSONObject(i)
+            if (r.optBoolean("draft")) continue
+            val tag = r.optString("tag_name")
+            if (!tag.startsWith(TAG_PREFIX)) continue
+            val assets = r.optJSONArray("assets") ?: continue
+            var apk: JSONObject? = null
+            for (j in 0 until assets.length()) { val a = assets.getJSONObject(j); if (a.optString("name").endsWith(".apk")) { apk = a; break } }
+            apk ?: continue
+            val v = tag.removePrefix(TAG_PREFIX)
+            val rel = Release(v, tag, r.optString("body").trim(), apk.getString("name"), apk.getString("url"),
+                apk.optString("browser_download_url"), apk.optLong("size"), r.optString("published_at"))
+            if (best == null || isNewer(v, best.version)) best = rel
+        }
+        return best
+    }
+
+    // ---- network (call off the main thread) ----
+    private fun open(url: String, token: String?, accept: String): HttpURLConnection =
+        (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15000; readTimeout = 30000; instanceFollowRedirects = false
+            setRequestProperty("Accept", accept)
+            setRequestProperty("User-Agent", "Safelight-Android")
+            setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+            if (token != null) setRequestProperty("Authorization", "Bearer $token")
+        }
+
+    private fun errorText(code: Int, c: Context) = when (code) {
+        401 -> "GitHub refused the access token. Check it in Updates."
+        403 -> "GitHub refused the request (rate limit or token without access)."
+        404 -> if (token(c) == null) "Repository not found. A private repository needs an access token." else "Repository not found, or the token can't read it."
+        else -> "GitHub answered $code."
+    }
+
+    private fun fetchText(url: String, token: String?, accept: String): Pair<Int, String?> {
+        val conn = open(url, token, accept)
+        return try { val code = conn.responseCode; code to (if (code == 200) conn.inputStream.bufferedReader().use { it.readText() } else null) }
+        finally { conn.disconnect() }
+    }
+
+    fun check(c: Context): Check = try {
+        val repo = repo(c); val tok = token(c)
+        val (code, body) = fetchText("https://api.github.com/repos/$repo/releases?per_page=30", tok, "application/vnd.github+json")
+        val (mCode, mBody) = fetchText("https://api.github.com/repos/$repo/contents/latest.json?ref=$BRANCH", tok, "application/vnd.github.raw+json")
+        if (code != 200 && mCode != 200) Check.Failed(errorText(code, c))
+        else {
+            val fromReleases = body?.let { runCatching { newestFrom(it) }.getOrNull() }
+            val fromBranch = mBody?.let { runCatching { fromManifest(it, repo) }.getOrNull() }
+            val newest = listOfNotNull(fromReleases, fromBranch).reduceOrNull { a, b -> if (isNewer(b.version, a.version)) b else a }
+            val p = prefs(c).edit().putLong(K_LAST, System.currentTimeMillis())
+            if (newest != null && isNewer(newest.version, installedVersion(c))) {
+                p.putString(K_LATEST, newest.toJson().toString()).apply(); Check.Available(newest)
+            } else { p.remove(K_LATEST).apply(); Check.UpToDate(newest?.version) }
+        }
+    } catch (e: Exception) {
+        Check.Failed("No connection to GitHub (${e.javaClass.simpleName}).")
+    }
+
+    /** Downloads the release's APK into the cache, reporting progress 0..1. Returns the file, or throws with a message. */
+    fun download(c: Context, r: Release, progress: (Float) -> Unit): File {
+        val dir = File(c.cacheDir, "updates").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val out = File(dir, r.assetName.replace('/', '_'))
+        if (r.parts.isNotEmpty()) return downloadParts(c, r, out, progress)
+        // The asset API answers with a redirect to a signed download address; that one must not get the token.
+        var conn = open(r.assetApiUrl, token(c), "application/octet-stream")
+        var hops = 0
+        while (conn.responseCode in 300..399 && hops++ < 5) {
+            val loc = conn.getHeaderField("Location") ?: break
+            conn.disconnect()
+            conn = open(loc, null, "application/octet-stream")
+        }
+        if (conn.responseCode != 200) { val code = conn.responseCode; conn.disconnect(); throw IllegalStateException(errorText(code, c)) }
+        val total = conn.contentLengthLong.takeIf { it > 0 } ?: r.size
+        conn.inputStream.use { inp ->
+            out.outputStream().use { o ->
+                val buf = ByteArray(256 * 1024); var done = 0L; var lastP = -1
+                while (true) {
+                    val n = inp.read(buf); if (n < 0) break
+                    o.write(buf, 0, n); done += n
+                    if (total > 0) { val pc = (done * 100 / total).toInt(); if (pc != lastP) { lastP = pc; progress(done.toFloat() / total) } }
+                }
+            }
+        }
+        conn.disconnect()
+        if (r.size > 0 && out.length() != r.size) throw IllegalStateException("The download was cut short. Try again.")
+        return out
+    }
+
+    private fun downloadParts(c: Context, r: Release, out: File, progress: (Float) -> Unit): File {
+        val md = MessageDigest.getInstance("SHA-256")
+        var done = 0L
+        out.outputStream().use { o ->
+            for (url in r.parts) {
+                var conn = open(url, token(c), "application/vnd.github.raw+json")
+                var hops = 0
+                while (conn.responseCode in 300..399 && hops++ < 5) {
+                    val loc = conn.getHeaderField("Location") ?: break
+                    conn.disconnect(); conn = open(loc, null, "application/octet-stream")
+                }
+                if (conn.responseCode != 200) { val code = conn.responseCode; conn.disconnect(); throw IllegalStateException(errorText(code, c)) }
+                conn.inputStream.use { inp ->
+                    val buf = ByteArray(256 * 1024); var lastP = -1
+                    while (true) {
+                        val n = inp.read(buf); if (n < 0) break
+                        o.write(buf, 0, n); md.update(buf, 0, n); done += n
+                        if (r.size > 0) { val pc = (done * 100 / r.size).toInt(); if (pc != lastP) { lastP = pc; progress(done.toFloat() / r.size) } }
+                    }
+                }
+                conn.disconnect()
+            }
+        }
+        if (r.size > 0 && out.length() != r.size) throw IllegalStateException("The download was cut short. Try again.")
+        if (r.sha256.isNotBlank() && md.digest().joinToString("") { "%02x".format(it) } != r.sha256.lowercase())
+            throw IllegalStateException("The download was cut short. Try again.")
+        return out
+    }
+
+    /** The APK must be Safelight, newer than what is installed, and signed with the same key. Returns null when fine. */
+    fun verify(c: Context, apk: File): String? {
+        val pm = c.packageManager
+        val flags = PackageManager.GET_SIGNING_CERTIFICATES
+        val info = pm.getPackageArchiveInfo(apk.path, flags) ?: return "The download isn't a readable app package."
+        if (info.packageName != c.packageName) return "The download is a different app (${info.packageName})."
+        val mine = pm.getPackageInfo(c.packageName, flags)
+        if (info.longVersionCode <= mine.longVersionCode) return "The download isn't newer than the installed version."
+        fun certs(p: android.content.pm.PackageInfo) = p.signingInfo?.apkContentsSigners?.map { sha256(it.toByteArray()) }?.toSet().orEmpty()
+        val a = certs(info); val b = certs(mine)
+        if (a.isEmpty() || a != b) return "The download is signed with a different key; Android would refuse it."
+        return null
+    }
+
+    private fun sha256(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+
+    /** Android asks once per app whether it may install apps; this is the page that allows it. */
+    fun canInstall(c: Context) = c.packageManager.canRequestPackageInstalls()
+    fun allowInstallsIntent(c: Context) = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${c.packageName}"))
+
+    /** Hands the APK to PackageInstaller. Android shows its own confirmation unless it lets the app update itself silently. */
+    fun install(c: Context, apk: File) {
+        val pi = c.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(c.packageName)
+            setSize(apk.length())
+            if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
+        val id = pi.createSession(params)
+        pi.openSession(id).use { s ->
+            apk.inputStream().use { inp -> s.openWrite("base.apk", 0, apk.length()).use { o -> inp.copyTo(o, 256 * 1024); s.fsync(o) } }
+            val intent = Intent(c, InstallReceiver::class.java).setPackage(c.packageName)
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            s.commit(PendingIntent.getBroadcast(c, id, intent, flags).intentSender)
+        }
+    }
+
+    /** Last install outcome, shown in Settings › App › Updates. */
+    @Volatile var lastInstallMessage: String? = null
+}
+
+/** Receives PackageInstaller's answer: opens Android's confirmation when it asks for one, otherwise notes the result. */
+class InstallReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        when (val st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                @Suppress("DEPRECATION")
+                val confirm = if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else i.getParcelableExtra(Intent.EXTRA_INTENT)
+                confirm?.let { c.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
+            PackageInstaller.STATUS_SUCCESS -> Updater.lastInstallMessage = "Updated."
+            else -> {
+                val msg = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+                Updater.lastInstallMessage = if (st == PackageInstaller.STATUS_FAILURE_ABORTED) "Update cancelled." else "Android didn't install the update" + (msg?.let { ": $it" } ?: ".")
+                android.os.Handler(android.os.Looper.getMainLooper()).post { Tr.toast(c, Updater.lastInstallMessage!!, android.widget.Toast.LENGTH_LONG).show() }
+            }
+        }
+    }
+}

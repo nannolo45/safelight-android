@@ -1,0 +1,50 @@
+# Safelight film pack 3 v4 - 31 film looks on the 1.4.8 film engine (9 Dec 2026)
+# v4: ColorPlus 200, Astia 100F, Velvia 50, Delta 3200 and FP4 rebalanced against t3mujinpack (MIT) stock differences.
+# v3: Portra 800 push 1/2 use spektrafilm's measured push profiles; new Kodak Verita 200D and Tri-X 7266 reversal;
+# B&W looks re-checked on the real Double-X 5222 profile.
+# v2: push/pull now keeps the metered mid-grey (1.4.4); B&W pushes are real pushes; FP4, Pan F, Delta 3200, Fomapan
+# and Ortho are back from film pack 2. Delete the film pack 2 and pack 3 looks first, or these import as "... (2)".
+# Built from real stocks and what a lab does: development (push/pull), print filtration, grain, halation.
+# No colour mix, toning or fade, except in the Stylised section. Needs Safelight 1.4.8 or later.
+# Import: Settings > Looks > Add looks > From file...  (or Lab > Import and paste)
+
+# --- Colour negative ---
+sfl1:Kodak+ColorPlus+200:b=gold200;c=-1;h=1;pu=1;fw=-1;ft=1;g=22;ha=10
+sfl1:Kodak+Pro+Image+100:b=portra160;fw=1;g=12;ha=10
+sfl1:Fuji+Pro+160NS:b=pro400h;pu=-1;ft=-1;g=12;ha=10
+sfl1:Fuji+Industrial+100:b=c200;ft=-2;g=12;ha=10
+sfl1:Fuji+Natura+1600:b=xtra400;g=55;gs=1;ha=10
+sfl1:Lomography+800:b=ultramax400;pu=1;fw=1;g=36;gs=1;ha=15
+sfl1:Portra+800+push+1:b=portra800p1;g=45;gs=1;ha=10
+sfl1:Portra+800+push+2:b=portra800p2;g=58;gs=1;ha=10
+sfl1:Ektar+100+warm+print:b=ektar100;fw=3;g=10;ha=10
+
+# --- Cinema film ---
+sfl1:CineStill+50D:b=vision50d;g=10;ha=35
+sfl1:CineStill+400D:b=vision250d;pu=1;g=24;ha=40
+sfl1:CineStill+800T:b=vision500t;pu=1;g=32;gs=1;ha=60
+sfl1:Vision3+200T+daylight:b=vision200t;g=14;ha=3
+sfl1:Kodak+Verita+200D:b=verita200d;g=16;ha=3
+
+# --- Slide (reversal) ---
+sfl1:Kodachrome+64:b=kodachrome64;g=10;ha=6
+sfl1:Fuji+Velvia+50:b=velvia100;h=-3;s=-1;g=6;ha=6
+sfl1:Fuji+Provia+100F:b=provia100f;g=8;ha=6
+sfl1:Fuji+Astia+100F:b=provia100f;c=-2;ft=1;g=8;ha=6
+sfl1:Kodak+Ektachrome+E100:b=ektachrome100;g=8;ha=6
+
+# --- Black & white (on Double-X) ---
+sfl1:Kodak+Tri-X+400:b=doublex;pu=1;h=1;g=32;gs=1
+sfl1:Kodak+Tri-X+400+push+1600:b=doublex;pu=2;h=1;g=30;gs=1
+sfl1:Ilford+HP5+Plus+400:b=doublex;s=1;g=30;gs=1
+sfl1:Ilford+FP4+Plus+125:b=doublex;s=-2;pu=-2;g=15
+sfl1:Kodak+T-Max+100:b=doublex;c=1;h=1;g=8
+sfl1:Ilford+Pan+F+Plus+50:b=doublex;pu=1;c=1;sh=40;ss=0;g=6
+sfl1:Ilford+Delta+3200:b=doublex;h=-1;s=-2;pu=-1;g=46;gs=2
+sfl1:Fomapan+100:b=doublex;c=1;g=22;gs=1;ha=30
+sfl1:Ilford+Ortho+Plus+80:b=doublex;c=2;w=-10;t=-4;sh=40;g=10
+sfl1:Kodak+Tri-X+reversal+7266:b=trix;g=24
+
+# --- Stylised (approximations with digital finishing) ---
+sfl1:Harman+Phoenix+200:b=ektar100;pu=1;fw=2;g=45;gs=1;ha=45
+sfl1:LomoChrome+Metropolis:b=pro400h;pu=1;ft=-2;sa=-3;g=45;gs=1;m=0.1.3.0.0.0.0.0.-2.0.0.0

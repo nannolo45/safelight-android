@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spektra Cam – Round 8 mockups</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1b1917;font-family:Inter,system-ui,sans-serif;color:#F2EDE4}
+.wrap{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding:20px 8px}
+.col h2{font:600 13px system-ui;letter-spacing:.12em;color:#8F887E;margin:0 0 8px 4px;text-transform:uppercase}
+.ph{width:390px;max-width:100vw;height:844px;background:#0E0D0C;border-radius:28px;position:relative;overflow:hidden;display:flex;flex-direction:column;user-select:none}
+.cond{font-family:"Barlow Condensed","Roboto Condensed",system-ui;letter-spacing:.1em}
+.cap{font-size:11px;letter-spacing:.14em;color:#8F887E;text-transform:uppercase}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:#1E1B19}
+.top{height:64px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 14px 6px 18px}
+.ico{width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center}
+.pv{position:relative;height:520px;flex:none;background:linear-gradient(#5b6670 0 38%,#6e6152 38% 70%,#4a3f35 70%);cursor:crosshair;overflow:hidden}
+.pv .sun{position:absolute;left:62%;top:12%;width:70px;height:70px;border-radius:50%;background:#e9dcc2}
+.pv .tree{position:absolute;left:12%;top:28%;width:90px;height:160px;border-radius:45px 45px 8px 8px;background:#3d4a36}
+.frame{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;border:1.5px solid #F2EDE4;border-radius:5px;pointer-events:none;transition:left .12s,top .12s}
+.frame.lock{border-color:#E8A13A}
+.badges{position:absolute;left:10px;top:10px;display:flex;gap:5px}
+.badge{background:rgba(14,13,12,.8);color:#E8A13A;border-radius:6px;padding:3px 7px;font-size:12px}
+.tray{position:absolute;left:0;right:0;bottom:0;background:#141210ee;padding:10px 12px 12px;display:none}
+.tabs{display:flex;gap:6px;margin:8px 0;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;border-radius:14px;padding:5px 12px;font-size:13px}
+.on{background:#E8A13A!important;color:#2a1a04!important}
+.page{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:74px;gap:8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.card{font-size:12px;cursor:pointer;border-radius:8px;padding:2px;border:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .sw{height:44px;border-radius:6px;margin-bottom:3px}
+.card.act{border-color:#E8A13A}
+.pin{display:flex;align-items:center;gap:8px;padding:8px 14px;height:56px;flex:none}
+.pill{border-radius:10px;padding:3px 9px;text-align:center;line-height:1.2;min-width:58px}
+.pill b{display:block;font-weight:500;font-size:14px;color:#B9B1A5}
+input[type=range]{accent-color:#E8A13A;flex:1;min-width:0}
+.bot{flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+.shut{width:76px;height:76px;border-radius:50%;background:#F2EDE4}
+.thumb{width:46px;height:46px;border:2px solid #F2EDE4;border-radius:9px;background:#5b5045}
+.lockbtn{width:52px;height:52px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.1}
+.dpad{display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:repeat(3,30px);gap:2px}
+.dpad button{font-size:10px;border-radius:7px;padding:0}
+.sheet{position:absolute;inset:64px 0 0;background:#0E0D0C;padding:14px 16px;overflow:auto;display:none}
+.row{display:flex;align-items:center;gap:12px;padding:12px;background:#1A1816;border-radius:12px;margin-top:8px;font-size:14px}
+.row .ti{width:22px;height:22px;flex:none;color:#E8A13A}
+.seg{display:flex;gap:6px;margin-top:8px}.seg button{flex:1;border-radius:10px;padding:9px 4px;font-size:13px}
+.chip{display:inline-block;border-radius:13px;padding:5px 11px;margin:5px 5px 0 0;font-size:13px;background:#1E1B19;cursor:pointer}
+.note{font-size:12px;color:#8F887E;margin-top:6px;line-height:1.45}
+/* lab */
+.labimg{height:300px;flex:none;position:relative;background:linear-gradient(90deg,#6e6152 50%,#7a5f45 50%)}
+.labimg span{position:absolute;top:8px;background:#0E0D0Ccc;border-radius:6px;padding:3px 8px;font-size:11px;letter-spacing:.12em}
+.lib{display:flex;gap:8px;padding:10px 12px;flex:1;min-height:0}
+.folders{width:104px;flex:none;display:flex;flex-direction:column;gap:3px;overflow:auto}
+.folders button{background:transparent;text-align:left;border-radius:9px;padding:8px 9px;font-size:13px;display:flex;justify-content:space-between}
+.folders button.cur{background:#2A2622}
+.folders button.drop{outline:1.5px dashed #E8A13A;outline-offset:-2px}
+.grid{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start;overflow:auto}
+.grid .card{position:relative;white-space:normal}
+.ck{display:none;position:absolute;top:5px;right:5px;width:18px;height:18px;border-radius:50%;background:#E8A13A;color:#2a1a04;font-size:12px;align-items:center;justify-content:center}
+.sel .ck{display:flex}.sel .sw{outline:2px solid #E8A13A}
+.acts{display:flex;gap:6px;padding:8px 12px 14px}.acts button{flex:1;border-radius:10px;padding:10px 4px;font-size:13px}
+.tabsL{display:flex;justify-content:space-between;padding:0 14px;border-bottom:1px solid #2A2622}
+.tabsL button{background:none;padding:12px 2px;font-size:13px;letter-spacing:.12em;color:#8F887E}
+.tabsL button.cur{color:#F2EDE4;border-bottom:2px solid #E8A13A}
+.sl{display:flex;align-items:center;gap:10px;padding:9px 16px;font-size:14px}.sl span:first-child{width:90px;color:#B9B1A5}.sl b{width:34px;text-align:right;font-weight:500}
+.toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:#2A2622;padding:8px 14px;border-radius:10px;font-size:13px;display:none;white-space:nowrap}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-lock" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-swipe" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></symbol>
+<symbol id="i-tap" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 11v9M9 14l3-3 3 3M7 7a5 5 0 0 1 10 0"/></symbol>
+<symbol id="i-lib" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l4 1-3 14-4-1z"/></symbol>
+<symbol id="i-flip" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 10a8 8 0 0 1 14-4l2 2M20 14a8 8 0 0 1-14 4l-2-2M20 4v4h-4M4 20v-4h4"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></symbol>
+</defs></svg>
+<div class="wrap">
+
+<div class="col"><h2>Shoot · tap preview, swipe up for Looks, gear for settings</h2>
+<div class="ph" id="shoot">
+ <div class="top"><div><div class="cap" id="stock">Look · Gold 200</div><div class="cond" style="font-size:24px;font-weight:700;letter-spacing:0" id="lname">Daily Neg</div></div>
+  <div style="display:flex;gap:8px;align-items:center"><button class="ico" title="Flip camera"><svg width="20" height="20"><use href="#i-flip"/></svg></button><button class="cond" style="border-radius:18px;padding:8px 14px;font-weight:700">LAB</button><button class="ico" id="gear" title="Settings"><svg width="20" height="20"><use href="#i-gear"/></svg></button></div></div>
+ <div class="pv" id="pv"><div class="sun"></div><div class="tree"></div><div class="frame" id="frame" style="left:50%;top:50%"></div><div class="badges" id="badges"></div>
+  <div class="tray" id="tray"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cap" style="color:#E8A13A">Looks</span><button class="ico" id="trayx" style="width:30px;height:30px">✕</button></div>
+   <div class="tabs" id="ttabs"></div><div class="page" id="tpage"></div><div class="note" id="tend"></div></div>
+ </div>
+ <div class="pin"><span class="cap">EV</span><input type="range" min="-9" max="9" value="0" id="ev"><b id="evv" style="width:30px;font-weight:500">±0</b>
+  <div class="pill" style="background:#1E1B19"><span class="cap">S</span><b>A 1/33</b></div><div class="pill" style="background:#1E1B19"><span class="cap">ISO</span><b>A 640</b></div></div>
+ <div class="bot"><div class="thumb"></div><button class="lockbtn" id="lockbtn"><svg width="18" height="18"><use href="#i-lock"/></svg><span id="locklbl">AE·AF</span></button><div class="shut"></div>
+  <div class="dpad"><span></span><button data-m="looks">LOOK</button><span></span><button>FOC</button><span></span><button>WB</button><span></span><button>EXP</button><span></span></div></div>
+ <div class="toast" id="toast"></div>
+ <div class="sheet" id="sheet">
+  <div style="display:flex;justify-content:space-between;align-items:center"><span class="cond" style="font-size:26px;font-weight:700;letter-spacing:0">Settings</span><button class="ico" id="sheetx">✕</button></div>
+  <div class="cap" style="color:#E8A13A;margin-top:14px">Controls and looks</div>
+  <div class="row"><svg class="ti"><use href="#i-swipe"/></svg>Swipe menus and pinned controls</div>
+  <div class="row" id="dtrow" style="cursor:pointer"><svg class="ti"><use href="#i-tap"/></svg><span style="flex:1">Double tap</span><span style="color:#E8A13A" id="dtval">AE + AF lock</span></div>
+  <div class="row"><svg class="ti"><use href="#i-lib"/></svg>Looks library <span style="color:#8F887E;font-size:12px">(opens in the Lab)</span></div>
+  <div class="cap" style="color:#E8A13A;margin-top:18px">Lock button on screen</div>
+  <div class="seg" id="lockseg"><button data-v="off">Off</button><button data-v="both">AE + AF</button><button data-v="ae">AE only</button><button data-v="af">AF only</button></div>
+  <div class="note">Shown next to the shutter. Off hides it; locking still works from double tap, a d-pad direction or a pinned control.</div>
+  <div class="cap" style="color:#E8A13A;margin-top:18px">Double tap does</div><div id="dtlist"></div>
+ </div>
+</div></div>
+
+<div class="col"><h2>Lab · tap the title for the library, tap a look to edit, long-press to select</h2>
+<div class="ph" id="lab">
+ <div class="top"><span style="font-size:15px">‹ Shoot</span><div style="flex:1;padding-left:16px;cursor:pointer" id="ltitle"><div class="cap">Lab</div><div class="cond" style="font-size:22px;font-weight:700;letter-spacing:0"><span id="lcur">Daily Neg</span> <span id="arrow" style="color:#E8A13A">▾</span></div></div><button style="background:#E8A13A;color:#2a1a04;border-radius:18px;padding:8px 16px">Save</button></div>
+ <div class="labimg"><span style="left:8px">No look</span><span style="right:8px;color:#E8A13A">Look</span></div>
+ <div id="libview" style="display:none;flex:1;min-height:0;flex-direction:column">
+  <div style="padding:8px 12px 0;display:flex;justify-content:space-between;align-items:center;height:28px"><span class="cap" id="selinfo">Library</span><span style="display:flex;gap:6px"><button style="border-radius:12px;padding:4px 10px;font-size:12px">Import</button><button style="border-radius:12px;padding:4px 10px;font-size:12px" id="newf">+ Folder</button></span></div>
+  <div class="lib"><div class="folders" id="folders"></div><div class="grid" id="grid"></div></div>
+  <div class="acts" id="acts"></div>
+ </div>
+ <div id="recview" style="flex:1;display:flex;flex-direction:column">
+  <div class="tabsL" id="ltabs"></div><div id="sliders" style="padding-top:6px"></div>
+ </div>
+ <div class="toast" id="ltoast"></div>
+</div></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const COL={portra160:'#d8bfa8',portra400:'#c9a58a',portra800:'#b98a76',ektar100:'#c4553d',gold200:'#d6a24f',ultramax400:'#d98a4a',c200:'#b8a060',pro400h:'#8fb3a1',xtra400:'#5f9a6a',vision250d:'#6f8aa0',vision500t:'#4f6f9a',doublex:'#9a9a9a',none:'#3a3531'};
+const LOOKS={'No look':'none','Daily Neg':'gold200','Rich Day':'ektar100','Quiet':'pro400h','Mono Street':'doublex','Portra 400 look':'portra400','L · Standard':'portra400','L · Natural':'portra160','L · Vivid':'ektar100','L · Classic':'vision250d','L · Teal':'vision250d','L · Brass':'gold200','L · Bleach':'vision250d','L · Cine':'vision250d','L · Mono HC':'doublex','L · Sepia':'doublex'};
+const FILMS={'Portra 160':'portra160','Portra 400':'portra400','Portra 800':'portra800','Ektar 100':'ektar100','Gold 200':'gold200','UltraMax 400':'ultramax400','C200':'c200','Pro 400H':'pro400h','Xtra 400':'xtra400','Vision3 250D':'vision250d','Vision3 500T':'vision500t','Double-X':'doublex'};
+const base=n=>LOOKS[n]||FILMS[n];
+const F={'Quick':['No look','Daily Neg','Rich Day','Quiet','Mono Street','L · Cine'],'All mine':Object.keys(LOOKS).filter(n=>n!=='No look'),'Leica':Object.keys(LOOKS).filter(n=>n.startsWith('L ·')),'B&W':['Mono Street','L · Mono HC','L · Sepia'],'Film stocks':Object.keys(FILMS)};
+const AUTO=['All mine','Film stocks'];
+let active='Daily Neg';
+function toast(el,t){el.textContent=t;el.style.display='block';clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',1600)}
+function setActive(n){active=n;$('lname').textContent=n;$('stock').textContent=n==='No look'?'Nothing applied':'Look · '+(Object.keys(FILMS).find(k=>FILMS[k]===base(n))||'').toUpperCase();}
+/* shoot */
+let ae=false,af=false,lockMode='both',dt='AE + AF lock';
+$('pv').addEventListener('click',e=>{if($('tray').contains(e.target))return;const r=$('pv').getBoundingClientRect();if(af){toast($('toast'),'Focus locked · tap the lock to release');return}$('frame').style.left=(e.clientX-r.left)+'px';$('frame').style.top=(e.clientY-r.top)+'px'});
+$('pv').addEventListener('dblclick',e=>{if($('tray').contains(e.target))return;runAction(dt)});
+function syncLock(){$('frame').classList.toggle('lock',ae||af);$('badges').innerHTML=(ae?'<span class="badge">AE-L</span>':'')+(af?'<span class="badge">AF-L</span>':'');
+ const b=$('lockbtn');b.style.display=lockMode==='off'?'none':'flex';$('locklbl').textContent={both:'AE·AF',ae:'AE',af:'AF'}[lockMode]||'';
+ const on=lockMode==='both'?(ae&&af):lockMode==='ae'?ae:af;b.classList.toggle('on',on);
+ document.querySelectorAll('#lockseg button').forEach(x=>x.classList.toggle('on',x.dataset.v===lockMode))}
+function runAction(a){if(a==='AE + AF lock'){const v=!(ae&&af);ae=af=v}else if(a==='AE lock')ae=!ae;else if(a==='AF lock')af=!af;else{toast($('toast'),'Double tap: '+a);return}syncLock()}
+$('lockbtn').onclick=()=>{runAction(lockMode==='both'?'AE + AF lock':lockMode==='ae'?'AE lock':'AF lock')};
+$('ev').oninput=e=>{const v=+e.target.value;$('evv').textContent=v===0?'±0':(v>0?'+':'−')+(Math.abs(v)/3).toFixed(1).replace('.0','')};
+/* tray */
+let tcur='Quick';
+function drawTray(){$('ttabs').innerHTML=Object.keys(F).map(f=>`<button class="${f===tcur?'on':''}" data-f="${f}">${f}</button>`).join('');
+ const p=$('tpage');p.innerHTML=F[tcur].map(n=>`<div class="card ${n===active?'act':''}" data-n="${n}"><div class="sw" style="background:${COL[base(n)]}"></div>${n}</div>`).join('');p.scrollLeft=0;
+ $('tend').textContent=F[tcur].length+' looks in '+tcur+' · scrolling stops at the end of the folder';}
+$('ttabs').onclick=e=>{if(e.target.dataset.f){tcur=e.target.dataset.f;drawTray()}};
+$('tpage').onclick=e=>{const c=e.target.closest('.card');if(c){setActive(c.dataset.n);drawTray();drawLab()}};
+function openTray(){$('tray').style.display='block';drawTray()}
+document.querySelector('[data-m=looks]').onclick=()=>$('tray').style.display==='block'?$('tray').style.display='none':openTray();
+$('trayx').onclick=()=>$('tray').style.display='none';
+let sy=null;$('pv').addEventListener('pointerdown',e=>sy=e.clientY);$('pv').addEventListener('pointerup',e=>{if(sy!==null&&sy-e.clientY>60&&!$('tray').contains(e.target))openTray();sy=null});
+/* settings */
+$('gear').onclick=()=>{$('sheet').style.display='block';drawDt()};$('sheetx').onclick=()=>$('sheet').style.display='none';
+$('lockseg').onclick=e=>{if(e.target.dataset.v){lockMode=e.target.dataset.v;syncLock()}};
+const G={'Menus':['Looks','Exposure','White balance','Focus and metering','Drive','Frame','Display','Format','Recipe'],'Camera':['AE + AF lock','AE lock','AF lock','Flip camera','Self-timer on/off','RAW on/off'],'Looks':['Next look','Previous look','Toggle No look','Hold to compare'],'Display':['Grid','Level','Histogram','Clipping','Focus peaking'],'Other':['Nothing']};
+function drawDt(){$('dtlist').innerHTML=Object.keys(G).map(g=>`<div class="cap" style="margin-top:10px">${g}</div>`+G[g].map(a=>`<span class="chip ${a===dt?'on':''}" data-a="${a}">${a}</span>`).join('')).join('')+'<div class="note">The same list is offered for each d-pad direction.</div>'}
+$('dtlist').onclick=e=>{if(e.target.dataset.a){dt=e.target.dataset.a;$('dtval').textContent=dt;drawDt()}};
+/* lab */
+let mode='rec',lcur='All mine',sel=new Set(),editing='Daily Neg',ltab='TONE',pressT=null,longFired=false;
+function drawLab(){$('lcur').textContent=editing;$('arrow').textContent=mode==='lib'?'▴':'▾';
+ $('libview').style.display=mode==='lib'?'flex':'none';$('recview').style.display=mode==='lib'?'none':'flex';
+ if(mode==='lib'){
+  $('folders').innerHTML=Object.keys(F).map(f=>`<button class="${f===lcur?'cur':''} ${sel.size&&!AUTO.includes(f)?'drop':''}" data-f="${f}"><span>${f}</span><span style="color:#8F887E">${F[f].length}</span></button>`).join('');
+  $('grid').innerHTML=F[lcur].map(n=>`<div class="card ${n===editing&&!sel.size?'act':''} ${sel.has(n)?'sel':''}" data-n="${n}"><div class="sw" style="background:${COL[base(n)]}"></div><span class="ck">✓</span>${n}</div>`).join('');
+  $('selinfo').textContent=sel.size?sel.size+' selected · tap a folder to add':'Library · '+lcur;
+  $('acts').innerHTML=sel.size?'<button data-x="share">Share codes</button>'+(AUTO.includes(lcur)?'':'<button data-x="rm">Remove</button>')+'<button data-x="del" style="color:#F0A898">Delete</button><button data-x="done">Done</button>':'<button data-x="ren">Rename</button><button data-x="dup">Duplicate</button><button data-x="share1">Share</button><button data-x="quick">'+(F.Quick.includes(editing)?'Unpin':'Pin to Quick')+'</button>';
+ } else {
+  $('ltabs').innerHTML=['BASE','TONE','COLOUR','DETAIL','TEXTURE'].map(t=>`<button class="${t===ltab?'cur':''}" data-t="${t}">${t}</button>`).join('');
+  const S={BASE:[['Film',Object.keys(FILMS).find(k=>FILMS[k]===base(editing))||'—'],['Strength','100']],TONE:[['Contrast','+1'],['Highlights','±0'],['Shadows','±0'],['Fade','0%'],['Protect','0']],COLOUR:[['Warmth','±0'],['Tint','±0'],['Saturation','−1'],['Toning','off']],DETAIL:[['Sharpen','30'],['Size','1'],['Noise red.','3']],TEXTURE:[['Grain','25'],['Grain size','0'],['Halation','0'],['Vignette','0']]}[ltab];
+  $('sliders').innerHTML=`<div class="note" style="padding:0 16px 4px">Editing <b style="color:#F2EDE4;font-weight:500">${editing}</b>. Tap the title to go back to the library.</div>`+S.map(([k,v])=>`<div class="sl"><span>${k}</span><input type="range" value="50"><b>${v}</b></div>`).join('');
+ }}
+$('ltitle').onclick=()=>{mode=mode==='lib'?'rec':'lib';sel.clear();drawLab()};
+$('ltabs').onclick=e=>{if(e.target.dataset.t){ltab=e.target.dataset.t;drawLab()}};
+$('folders').onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=b.dataset.f;
+ if(sel.size&&!AUTO.includes(f)){let n=0;sel.forEach(x=>{if(!F[f].includes(x)){F[f].push(x);n++}});toast($('ltoast'),'Added '+n+' to '+f);sel.clear()}else if(sel.size){toast($('ltoast'),f+' fills itself');return}lcur=f;drawLab()};
+$('grid').addEventListener('pointerdown',e=>{const c=e.target.closest('.card');if(!c)return;longFired=false;pressT=setTimeout(()=>{longFired=true;sel.add(c.dataset.n);drawLab()},450)});
+$('grid').addEventListener('pointerup',e=>{clearTimeout(pressT);const c=e.target.closest('.card');if(!c||longFired)return;const n=c.dataset.n;
+ if(sel.size){sel.has(n)?sel.delete(n):sel.add(n);drawLab()}else{editing=n;mode='rec';ltab='TONE';drawLab()}});
+$('grid').addEventListener('pointerleave',()=>clearTimeout(pressT));
+$('acts').onclick=e=>{const x=e.target.dataset.x;if(!x)return;
+ if(x==='done'){sel.clear()}else if(x==='rm'){F[lcur]=F[lcur].filter(n=>!sel.has(n));toast($('ltoast'),'Removed from '+lcur);sel.clear()}
+ else if(x==='del'){Object.keys(F).forEach(f=>{if(f!=='Film stocks')F[f]=F[f].filter(n=>!sel.has(n))});toast($('ltoast'),'Deleted '+sel.size);sel.clear()}
+ else if(x==='share'||x==='share1'){toast($('ltoast'),'Share sheet · '+(sel.size||1)+' code(s)')}
+ else if(x==='quick'){F.Quick.includes(editing)?F.Quick=F.Quick.filter(n=>n!==editing):F.Quick.push(editing)}
+ else toast($('ltoast'),x==='ren'?'Rename '+editing:'Duplicated '+editing);drawLab()};
+$('newf').onclick=()=>{let i=1;while(F['Folder '+i])i++;F['Folder '+i]=[...sel];sel.clear();lcur='Folder '+i;drawLab()};
+setActive(active);syncLock();drawLab();
+</script></body></html>

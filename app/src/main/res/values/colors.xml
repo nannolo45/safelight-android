@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#0F0807</color>
+    <color name="paper">#F2E2DC</color>
+    <color name="muted">#A88A82</color>
+    <color name="accent">#C4402F</color>
+    <color name="chip">#221311</color>
+    <color name="launcher_bg">#180D0B</color>
+</resources>

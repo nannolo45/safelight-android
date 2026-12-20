@@ -1,0 +1,1563 @@
+# Safelight Italian UI (1.2.9). English as shown on screen <TAB> Italian. {0}.. = any text; \n = new line.
+OK	OK
+Cancel	Annulla
+Close	Chiudi
+Done	Fatto
+Save	Salva
+Delete	Elimina
+Remove	Rimuovi
+Edit	Modifica
+Rename	Rinomina
+Rename…	Rinomina…
+Duplicate	Duplica
+Share	Condividi
+Copy	Copia
+Copied	Copiato
+Open	Apri
+Add	Aggiungi
+Create	Crea
+Import	Importa
+Restore	Ripristina
+Discard	Scarta
+Replace	Sostituisci
+Keep both	Tienili entrambi
+Change name	Cambia nome
+No thanks	No, grazie
+Dismiss	Ignora
+Undo	Annulla
+Use	Usa
+Pin	Fissa
+Unpin	Sblocca
+Show now	Mostra ora
+Show	Mostra
+Mirror	Specchia
+Collapse	Comprimi
+Expand	Espandi
+Selected	Selezionato
+In use	In uso
+Empty.	Vuota.
+On	Sì
+Off	No
+None	Nessuno
+Nothing	Niente
+All	Tutti
+Auto	Auto
+Other	Altro
+Settings	Impostazioni
+Close settings	Chiudi impostazioni
+Settings › {0}	Impostazioni › {0}
+Controls	Comandi
+Looks	Look
+More	Altro
+Capture	Acquisizione
+Display	Visualizzazione
+Quick menu	Menu rapido
+Close menu	Chiudi menu
+Switch camera	Cambia fotocamera
+Last photo	Ultima foto
+Shutter	Otturatore
+Done.	Fatto.
+NOTHING APPLIED	NESSUN LOOK
+LOOK · {0}	LOOK · {0}
+LOOK	LOOK
+No look	Nessun look
+Look	Look
+Swipe the preview to open menus · tap to focus	Scorri sull'anteprima per aprire i menu · tocca per mettere a fuoco
+Camera permission is needed	Serve il permesso per la fotocamera
+This camera ignored the neutral preview request — see Settings › Camera info	Questa fotocamera ha ignorato la richiesta di anteprima neutra — vedi Impostazioni › Info fotocamera
+Development failed: {0}	Sviluppo non riuscito: {0}
+DISP: next view	DISP: vista successiva
+LIGHT	LUCE
+Flash	Flash
+AE-L	AE-L
+AF-L	AF-L
+AE/AF-L	AE/AF-L
+AE + AF locked	AE + AF bloccati
+AE locked	AE bloccata
+AF locked	AF bloccato
+Unlocked	Sbloccato
+AE+AF	AE+AF
+Exposure lock	Blocco esposizione
+Focus lock	Blocco messa a fuoco
+Exposure and focus lock	Blocco esposizione e messa a fuoco
+Eye AF on	AF occhi attivo
+Eye AF off	AF occhi disattivato
+Face AF on	AF volti attivo
+Face AF off	AF volti disattivato
+Self-timer {0} s	Autoscatto {0} s
+Self-timer off	Autoscatto disattivato
+JPEG + RAW	JPEG + RAW
+JPEG only	Solo JPEG
+This camera has no light	Questa fotocamera non ha una luce
+Video light on	Luce video accesa
+Video light off	Luce video spenta
+Without look	Senza look
+Look on	Look attivo
+Grid off	Griglia disattivata
+Level on	Livella attiva
+Level off	Livella disattivata
+Histogram on	Istogramma attivo
+Histogram off	Istogramma disattivato
+Clipping on	Clipping attivo
+Clipping off	Clipping disattivato
+Peaking off	Peaking disattivato
+Peaking on	Peaking attivo
+Peaking on (shows in manual focus)	Peaking attivo (visibile con la messa a fuoco manuale)
+Recipe reset	Ricetta azzerata
+Focus locked	Messa a fuoco bloccata
+AF centred	AF al centro
+Tracking this eye	Segue quest'occhio
+Tracking this face	Segue questo volto
+Spot	Spot
+Focus	Messa a fuoco
+Recipe · {0}	Ricetta · {0}
+Video quick menu	Menu rapido video
+Burst ×{0}	Raffica ×{0}
+Night ×{0}	Notte ×{0}
+Timer	Autoscatto
+Single	Singolo
+Video	Video
+Photo	Foto
+{0} fps	{0} fps
+High	Alta
+HEVC	HEVC
+Strong	Forte
+Standard	Standard
+This phone only encodes H.264	Questo telefono codifica solo in H.264
+Slow motion needs a frame rate above 60	Il rallentatore richiede più di 60 fotogrammi al secondo
+Continuous	Continuo
+Distance	Distanza
+Peaking	Peaking
+Average	Media
+Centre	Centrale
+Metering	Misurazione
+Lock	Blocco
+Burst	Raffica
+Night	Notte
+Self-timer	Autoscatto
+Frames	Fotogrammi
+Delay	Ritardo
+Bursts save JPEG only, no RAW.	La raffica salva solo JPEG, niente RAW.
+Press the shutter again to cancel.	Premi di nuovo l'otturatore per annullare.
+Hold still. The frames are aligned and merged into one photo; the single frames go to Documents/Safelight/Night. More in Settings › Capture.	Stai fermo. I fotogrammi vengono allineati e uniti in un'unica foto; i singoli fotogrammi vanno in Documents/Safelight/Night. Altro in Impostazioni › Acquisizione.
+Hold still. The frames are aligned and merged into one photo. More in Settings › Capture.	Stai fermo. I fotogrammi vengono allineati e uniti in un'unica foto. Altro in Impostazioni › Acquisizione.
+One photo per press.	Una foto per ogni pressione.
+Crop	Ritaglio
+The photo is cropped. The RAW keeps the whole sensor.	La foto viene ritagliata. Il RAW conserva tutto il sensore.
+Faces	Volti
+Face AF	AF volti
+Eye AF	AF occhi
+RAW files and their .xmp sidecars go to Documents/Safelight; JPEGs to Pictures/Safelight.	I file RAW e i loro file .xmp vanno in Documents/Safelight; i JPEG in Pictures/Safelight.
+NIGHT ×{0}	NOTTE ×{0}
+FLASH A	FLASH A
+FLASH	FLASH
+TORCH	TORCIA
+SLOW ×{0}	RALL. ×{0}
+NO SOUND	NO AUDIO
+HOT	CALDO
+MF {0}	MF {0}
+CENTRE	CENTRALE
+SPOT	SPOT
+AF-S	AF-S
+BURST ×{0}	RAFFICA ×{0}
+{0} S TIMER	AUTOSCATTO {0} S
+SHUTTER	OTTURATORE
+More in the Look editor  ›	Altro nell'editor dei look  ›
+Edit the quick menu	Modifica il menu rapido
+Grid	Griglia
+Row	Riga
+List	Elenco
+Top level	Livello principale
+Inside {0}	Dentro {0}
+Layout: {0}	Disposizione: {0}
+Layout and looks per page	Disposizione e look per pagina
+Empty folder. Hold a look and drag it onto a folder tab to file it there.	Cartella vuota. Tieni premuto un look e trascinalo su una scheda cartella per archiviarlo lì.
+Neutral base	Base neutra
+{0}: sorted by hand now	{0}: ora ordinata a mano
+Filed in {0}	Archiviato in {0}
+Moved “{0}” to {1}	“{0}” spostato in {1}
+“{0}” is a quick look now	“{0}” ora è un look rapido
+Added “{0}” to {1}	“{0}” aggiunto a {1}
+Already in {0}	Già in {0}
+Add to folder…	Aggiungi a cartella…
+Remove from {0}	Togli da {0}
+Move earlier	Sposta prima
+Move later	Sposta dopo
+Edit in Look editor	Modifica nell'editor dei look
+Add to folder	Aggiungi a cartella
+New folder…	Nuova cartella…
+The phone reports overheating: recording stopped	Il telefono segnala surriscaldamento: registrazione interrotta
+No microphone permission: recording without sound	Nessun permesso per il microfono: registrazione senza audio
+Stop recording first	Prima ferma la registrazione
+Wait for the photo to finish	Aspetta che la foto sia finita
+This camera can't record video	Questa fotocamera non può registrare video
+Video · {0}	Video · {0}
+Torch	Torcia
+This camera has no flash	Questa fotocamera non ha il flash
+Flash: {0}	Flash: {0}
+slow motion	rallentatore
+real time	tempo reale
+Video isn't ready	Il video non è pronto
+Couldn't start recording: {0}. Details are in Camera info.	Impossibile avviare la registrazione: {0}. I dettagli sono in Info fotocamera.
+The encoder refused the preview surface	L'encoder ha rifiutato la superficie di anteprima
+Recording failed	Registrazione non riuscita
+Timer cancelled	Autoscatto annullato
+Still developing…	Sviluppo in corso…
+Night · hold still	Notte · stai fermo
+Couldn't decode capture	Impossibile decodificare lo scatto
+MediaStore insert failed	Salvataggio nella galleria non riuscito
+Daylight	Luce diurna
+Cloudy	Nuvoloso
+Shade	Ombra
+Tungsten	Tungsteno
+Fluorescent	Fluorescente
+Camera error {0}	Errore fotocamera {0}
+Couldn't open camera: {0}	Impossibile aprire la fotocamera: {0}
+Camera session failed	Sessione della fotocamera non riuscita
+Camera session failed: {0}	Sessione della fotocamera non riuscita: {0}
+This camera can't record {0}	Questa fotocamera non può registrare {0}
+Video session failed: {0}	Sessione video non riuscita: {0}
+Capture failed ({0})	Scatto non riuscito ({0})
+Capture failed: {0}	Scatto non riuscito: {0}
+Burst frame failed ({0})	Fotogramma della raffica non riuscito ({0})
+Burst failed: {0}	Raffica non riuscita: {0}
+Night shot failed: {0}	Scatto notturno non riuscito: {0}
+Couldn't create the video file	Impossibile creare il file video
+Nothing was recorded	Non è stato registrato niente
+No encoder for {0}	Nessun encoder per {0}
+LEVEL	LIVELLA
+Dial	Ghiera
+Double-tap to reset	Doppio tocco per azzerare
+Colour mix wheel	Ruota del mix colori
+Q	Q
+EYE	OCCHI
+FACE	VOLTO
+RCP	RIC
+EXP	ESP
+BASE	BASE
+FOC	FUO
+DRV	SCAT
+FRM	INQ
+DSP	VIS
+FMT	FMT
+AE·AF	AE·AF
+FLIP	GIRA
+TMR	AUTO
+NEXT	SUCC
+PREV	PREC
+NONE	NESS
+CMP	CFR
+GRID	GRIG
+LVL	LIV
+HIST	ISTO
+CLIP	CLIP
+PEAK	PEAK
+LAB	LAB
+RST	AZZ
+AF·C	AF·C
+STR	INT
+LOCK	BLOC
+PAD	PAD
+MODE	MOD
+VIDEO	VIDEO
+A|B	A|B
+Exposure	Esposizione
+EV	EV
+Shutter speed	Tempo di scatto
+ISO	ISO
+White balance	Bilanciamento del bianco
+WB	WB
+Strength	Intensità
+AE/AF lock (cycles)	Blocco AE/AF (a ciclo)
+AE/AF lock	Blocco AE/AF
+AE/AF	AE/AF
+AE lock	Blocco AE
+AE	AE
+AF lock	Blocco AF
+AF	AF
+D-pad	Croce direzionale
+DISP	DISP
+Q button	Tasto Q
+Photo / Video switch	Selettore Foto / Video
+Flash / video light	Flash / luce video
+Video format	Formato video
+Level	Livella
+Histogram	Istogramma
+Clipping	Clipping
+Badges	Indicatori
+Clean	Pulita
+Everything	Tutto
+Thirds	Terzi
+Phi grid	Griglia aurea
+Golden spiral	Spirale aurea
+Diagonals	Diagonali
+Golden triangles	Triangoli aurei
+Centre cross	Croce centrale
+Square	Quadrato
+Recipe	Ricetta
+Base	Base
+Focus & metering	Fuoco e misurazione
+Drive	Scatto
+Frame	Inquadratura
+Format	Formato
+Menus	Menu
+Camera	Fotocamera
+Cycle AE / AF / both / off	Ciclo AE / AF / entrambi / no
+AE + AF lock	Blocco AE + AF
+Eye AF on/off	AF occhi sì/no
+Face AF on/off	AF volti sì/no
+Flip camera	Cambia fotocamera
+Self-timer on/off	Autoscatto sì/no
+RAW on/off	RAW sì/no
+Flash (next mode)	Flash (modalità successiva)
+Video light on/off	Luce video sì/no
+Photo ↔ Video	Foto ↔ Video
+Video format (next)	Formato video (successivo)
+Next look	Look successivo
+Previous look	Look precedente
+No look ↔ last look	Nessun look ↔ ultimo look
+Hold to compare	Tieni premuto per confrontare
+Focus peaking	Focus peaking
+Recentre AF	Riporta l'AF al centro
+AF point bigger	Punto AF più grande
+AF point smaller	Punto AF più piccolo
+AF point size (cycle)	Dimensione punto AF (a ciclo)
+DISP (next view)	DISP (vista successiva)
+Open the Look editor	Apri l'editor dei look
+Reset recipe tweaks	Azzera le modifiche alla ricetta
+AE + AF	AE + AF
+AE only	Solo AE
+AF only	Solo AF
+Lock button	Tasto blocco
+AF point size	Dimensione punto AF
+Colour	Colore
+Light	Luce
+Look editor	Editor dei look
+Photo / Video	Foto / Video
+Format (all)	Formato (tutto)
+Resolution	Risoluzione
+Frame rate	Fotogrammi al secondo
+Quality	Qualità
+Codec	Codec
+Sound	Audio
+Stabilisation	Stabilizzazione
+Slow motion	Rallentatore
+Film grain	Grana
+Noise reduction	Riduzione rumore
+Ref {0}	Rif {0}
+Shot {0}	Scatto {0}
+Only A	Solo A
+Only B	Solo B
+Display P3	Display P3
+sRGB	sRGB
+Fine	Fine
+Max	Massima
+Reset {0}	Azzera {0}
+Fewer: {0}	Meno: {0}
+More: {0}	Più: {0}
+Rows in the grid	Righe nella griglia
+Looks across (grid and row)	Look per riga (griglia e riga)
+Rows in the list	Righe nell'elenco
+Sensor RAW	RAW del sensore
+not captured	non acquisito
+Phone's processing	Elaborazione del telefono
+neutral · preview	neutra · anteprima
+phone look · preview	resa del telefono · anteprima
+Develop	Sviluppo
++ your look	+ il tuo look
+DNG + XMP	DNG + XMP
+Manual	Manuale
+Name	Nome
+Film stock	Pellicola
+Recently used	Usati di recente
+Quick	Rapidi
+All mine	Tutti i miei
+Film stocks	Pellicole
+No film	Nessuna pellicola
+Imported look	Look importato
+Imported	Importati
+Folder	Cartella
+Folders	Cartelle
+Folders…	Cartelle…
+1 look	1 look
+{0} looks	{0} look
+1 folder	1 cartella
+{0} folders	{0} cartelle
+hidden	nascosta
+Couldn't open that photo	Impossibile aprire quella foto
+‹  Shoot	‹  Scatta
+Look editor · Library	Editor dei look · Libreria
+Look being edited	Look in modifica
+No sample photo yet	Ancora nessuna foto di prova
+The Look editor tunes your look on a real photo. Take one with the camera, or use one from your gallery.	L'editor dei look regola il tuo look su una foto vera. Scattane una con la fotocamera o usane una dalla galleria.
+Take a photo	Scatta una foto
+From gallery	Dalla galleria
+Photo ▾	Foto ▾
+⇄ Swap	⇄ Scambia
+Side A is No look again	Il lato A è di nuovo Nessun look
+Split	Diviso
+TONE	TONI
+COLOUR	COLORE
+DETAIL	DETTAGLIO
+TEXTURE	TEXTURE
+Reference photos	Foto di riferimento
+Tap a photo to use it. ★ pins it as a reference; pinned photos stay first and are never pushed out by new shots.	Tocca una foto per usarla. ★ la fissa come riferimento; le foto fissate restano in cima e i nuovi scatti non le eliminano mai.
+Pin as reference	Fissa come riferimento
+Pinned	Fissate
+No references yet.	Ancora nessun riferimento.
+Recent shots	Scatti recenti
+No shots yet. Take a photo with the camera.	Ancora nessuno scatto. Scatta una foto con la fotocamera.
++ From gallery	+ Dalla galleria
+Couldn't read this sample	Impossibile leggere questa foto di prova
+{0} selected · tap a folder to add	{0} selezionati · tocca una cartella per aggiungerli
+Library · {0}	Libreria · {0}
++ Folder	+ Cartella
+Empty folder. Long-press a look in any folder, then tap this folder to add it here.	Cartella vuota. Tieni premuto un look in una cartella qualsiasi, poi tocca questa cartella per aggiungerlo qui.
+{0}, {1} looks	{0}, {1} look
+{0} fills itself	{0} si riempie da sola
+Added {0} to {1}	{0} aggiunto a {1}
+New subfolder	Nuova sottocartella
+Delete folder	Elimina cartella
+Hide from the Looks menu	Nascondi dal menu Look
+Show in the Looks menu	Mostra nel menu Look
+Move up	Sposta su
+Move down	Sposta giù
+Move out of {0}	Togli da {0}
+Sort: {0}	Ordine: {0}
+Rename folder	Rinomina cartella
+Delete the folder “{0}”? The looks stay in your library.	Eliminare la cartella “{0}”? I look restano nella tua libreria.
+Delete the folder “{0}”? The looks stay in your library. Its subfolders move up a level.	Eliminare la cartella “{0}”? I look restano nella tua libreria. Le sue sottocartelle salgono di un livello.
+Delete the folder “{0}”? The looks stay in your library. Its subfolder moves up a level.	Eliminare la cartella “{0}”? I look restano nella tua libreria. La sua sottocartella sale di un livello.
+Delete the folder “{0}”? The looks stay in your library. Its {1} subfolders move up a level.	Eliminare la cartella “{0}”? I look restano nella tua libreria. Le sue {1} sottocartelle salgono di un livello.
+At least one folder has to stay visible	Almeno una cartella deve restare visibile
+New subfolder in {0}	Nuova sottocartella in {0}
+{0}, selected	{0}, selezionato
+{0}, pinned	{0}, fissata
+No look can only be side A	Nessun look può stare solo sul lato A
+Tapping a look puts it on side {0}. The look you edit and save is always B.	Toccando un look lo metti sul lato {0}. Il look che modifichi e salvi è sempre il B.
+side {0}	lato {0}
+Share codes	Condividi codici
+Removed {0} from {1}	{0} tolto da {1}
+Rename look	Rinomina look
+Pick a look first	Prima scegli un look
+Duplicated “{0}”	“{0}” duplicato
+New folder	Nuova cartella
+Film looks can't be deleted	I look delle pellicole non si possono eliminare
+Delete “{0}”?	Eliminare “{0}”?
+Delete {0} looks?	Eliminare {0} look?
+Deleted {0}	Eliminato {0}
+Share looks	Condividi look
+Anyone with Safelight (or Spektra Cam) can import this with Import in the Look editor library.	Chiunque abbia Safelight (o Spektra Cam) può importarlo con Importa nella libreria dell'editor dei look.
+Share “{0}”	Condividi “{0}”
+Safelight look	Look Safelight
+Code copied	Codice copiato
+Send…	Invia…
+Share look	Condividi look
+Couldn't read that file	Impossibile leggere quel file
+One code per line	Un codice per riga
+Import looks	Importa look
+From file…	Da file…
+That isn't a Safelight look code. Codes start with sfl1: (or spk1:)	Questo non è un codice look di Safelight. I codici iniziano con sfl1: (o spk1:)
+Added “{0}”	“{0}” aggiunto
+Imported {0} looks ({1} skipped)	Importati {0} look ({1} saltati)
+Put them in a new folder?	Metterli in una nuova cartella?
+Its sections become subfolders: {0}.	Le sue sezioni diventano sottocartelle: {0}.
+Create folder	Crea cartella
+LAB · LIBRARY	LAB · LIBRERIA
+LAB · EDITING	LAB · MODIFICA
+‹  Looks	‹  Look
+“{0}” already exists	“{0}” esiste già
+It's a film stock.	È una pellicola.
+It's a film stock. Replacing saves these settings to it; you can restore its default later.	È una pellicola. Sostituendola le salvi queste impostazioni; potrai ripristinare quelle predefinite in seguito.
+New look	Nuovo look
+Saved to “{0}”	Salvato in “{0}”
+Saved as “{0}”	Salvato come “{0}”
+Unsaved changes	Modifiche non salvate
+Your edits to “{0}” aren't saved.	Le modifiche a “{0}” non sono salvate.
+Save as new…	Salva come nuovo…
+My look	Il mio look
+Save as a new look to give it a name	Salvalo come nuovo look per dargli un nome
+Save to “{0}”	Salva in “{0}”
+Save as new look…	Salva come nuovo look…
+Rename “{0}”…	Rinomina “{0}”…
+Revert changes	Annulla le modifiche
+Restore “{0}” default	Ripristina “{0}” predefinito
+Saved to {0} · Restore default is in the Save menu	Salvato in {0} · Ripristina predefinito è nel menu Salva
+Saved	Salvato
+Restore {0}?	Ripristinare {0}?
+Its saved settings go back to the built-in film stock.	Le impostazioni salvate tornano a quelle della pellicola originale.
+{0} restored	{0} ripristinato
+Film stock · spektrafilm	Pellicola · spektrafilm
+No film yet: pick a stock to start this look from.	Ancora nessuna pellicola: scegline una da cui far partire questo look.
+Contrast	Contrasto
+Highlights	Luci
+Shadows	Ombre
+Fade	Sbiadimento
+Protect highlights	Proteggi le luci
+1 stop	1 stop
+2 stops	2 stop
+{0} tone {1}	{0} tono {1}
+Amount	Quantità
+Warmth	Calore
+Tint	Tinta
+Saturation	Saturazione
+Colour mix	Mix colori
+This colour: saved	Questo colore: salvato
+All: saved	Tutti: salvati
+All: 0	Tutti: 0
+{0}: saturation {1}, hue {2}	{0}: saturazione {1}, tonalità {2}
+{0}: saturation {1}, hue {2}, changed	{0}: saturazione {1}, tonalità {2}, modificato
+saved: S {0} · H {1}	salvato: S {0} · T {1}
+as saved	come salvato
+{0} back to saved	{0} riportato al salvato
+{0} less	{0} meno
+{0} more	{0} più
+Hue	Tonalità
+Tap a dot or a box to pick a colour: tapping never changes it. To change one, hold its dot and drag: outward for stronger colour, inward to mute it, around the ring to shift its hue. The dashed ring means unchanged. Changed colours are orange in the boxes, and the dashed outline with hollow marks shows the look as saved. Double-tap a dot to put that colour back to saved.	Tocca un punto o una casella per scegliere un colore: il tocco non lo cambia mai. Per cambiarlo, tieni premuto il suo punto e trascina: verso l'esterno per un colore più intenso, verso l'interno per attenuarlo, lungo l'anello per spostarne la tonalità. L'anello tratteggiato indica nessuna modifica. I colori modificati sono arancioni nelle caselle e il contorno tratteggiato con i segni vuoti mostra il look come salvato. Doppio tocco su un punto per riportare quel colore al salvato.
+Toning	Viraggio
+Tints the film's darks and lights after the colour mix. Use it for sepia, blue or warm black-and-white.	Colora le ombre e le luci della pellicola dopo il mix colori. Usalo per seppia, blu o un bianco e nero caldo.
+Balance	Bilanciamento
+Sharpening	Nitidezza
+Sharpening size	Raggio nitidezza
+Normal	Normale
+Wide	Ampio
+Detail only shows at 100%: tap the photo to move the 100% view. Noise reduction works on RAW shots; samples are the phone's JPEGs, so it isn't visible here.	Il dettaglio si vede solo al 100%: tocca la foto per spostare la vista al 100%. La riduzione rumore lavora sugli scatti RAW; le foto di prova sono JPEG del telefono, quindi qui non si vede.
+Grain	Grana
+Grain size	Dimensione grana
+Medium	Media
+Coarse	Grossa
+Halation	Alonatura
+Vignette	Vignettatura
+Reds	Rossi
+Oranges	Arancioni
+Yellows	Gialli
+Limes	Lime
+Greens	Verdi
+Teals	Verde acqua
+Cyans	Ciano
+Sky blues	Azzurri
+Blues	Blu
+Violets	Viola
+Magentas	Magenta
+Pinks	Rosa
+Before and after. Drag to move the divider.	Prima e dopo. Trascina per spostare il divisore.
+Tone curve	Curva tonale
+Safelight closed unexpectedly	Safelight si è chiuso inaspettatamente
+This tab hit an error	Questa scheda ha avuto un errore
+Copy the details and paste them to Claude: they show exactly where it went wrong.	Copia i dettagli e incollali a Claude: mostrano esattamente dove si è verificato il problema.
+Copy details	Copia dettagli
+Safelight crash	Arresto di Safelight
+About {0}	Info: {0}
+Box {0}: {1}	Riquadro {0}: {1}
+Your screen	Il tuo schermo
+Tap a box, double-tap it to pick what it shows. Box E is the small square at the far right, opposite the last photo. Hold a box until it lifts, then drag it onto another to swap them, or onto the list to empty it. Photo and video each have their own boxes. Anything can go in any box: values open their dial, locks toggle, the d-pad gives the four swipe actions as keys, DISP steps through your views, Q opens the quick menu.	Tocca un riquadro, doppio tocco per scegliere cosa mostra. Il riquadro E è il quadratino all'estrema destra, di fronte all'ultima foto. Tieni premuto un riquadro finché si solleva, poi trascinalo su un altro per scambiarli o sull'elenco per svuotarlo. Foto e video hanno ciascuno i propri riquadri. In ogni riquadro può andare qualsiasi cosa: i valori aprono la loro ghiera, i blocchi si attivano e disattivano, la croce direzionale offre come tasti le quattro azioni di scorrimento, DISP passa da una vista all'altra, Q apre il menu rapido.
+Box {0} shows	Il riquadro {0} mostra
+swaps with {0}	si scambia con {0}
+Photo / Video switch in the top bar	Selettore Foto / Video nella barra in alto
+Shrink the live view above open menus	Rimpicciolisci l'anteprima sopra i menu aperti
+Gestures	Gesti
+Swipe on the preview in a direction to run that key's action; the centre is double tap. Long press is a hold on the preview. Tap a key, double-tap it to change it, hold and drag one key onto another to swap them. “Hold to compare” shows the photo without the look while you hold. Two fingers: each direction has its own action (sideways flips the camera and up / down switches photo / video unless you change them).	Scorri sull'anteprima in una direzione per eseguire l'azione di quel tasto; il centro è il doppio tocco. La pressione prolungata è tenere premuto sull'anteprima. Tocca un tasto, doppio tocco per cambiarlo, tieni premuto e trascina un tasto su un altro per scambiarli. “Tieni premuto per confrontare” mostra la foto senza il look finché tieni premuto. Due dita: ogni direzione ha la sua azione (di lato gira la fotocamera, su / giù passa da foto a video, se non le cambi).
+HOLD	TIENI
+Long press	Pressione prolungata
+{0} runs	{0} esegue
+Feel	Sensazione
+How exposure, shutter speed and ISO are set, in the top bar and in the Exposure menu. Dials turn with a click per third and stop hard at both ends.	Come si impostano esposizione, tempo di scatto e ISO, nella barra in alto e nel menu Esposizione. Le ghiere scattano a ogni terzo di stop e si fermano nettamente alle due estremità.
+Sliders	Cursori
+Ruler	Righello
+Dials	Ghiere
+Haptic clicks	Clic aptici
+Status badges on the preview	Indicatori di stato sull'anteprima
+Opened by Q, a swipe or double tap set to Quick menu. On the shoot screen you can also hold a tile and drop it on another to swap them. Photo and video each have their own: in video mode the video one opens. Quick menu 2 is a second set of tiles, opened by any gesture, key or box set to Quick menu 2. Tap a tile, double-tap it to pick what it shows; hold and drag a tile onto another to swap them.	Si apre con Q, o con uno scorrimento o un doppio tocco impostati su Menu rapido. Nella schermata di scatto puoi anche tenere premuta una casella e rilasciarla su un'altra per scambiarle. Foto e video hanno ciascuno il proprio: in modalità video si apre quello del video. Tocca una casella, doppio tocco per scegliere cosa mostra; tieni premuto e trascina una casella su un'altra per scambiarle. Il menu rapido 2 è un secondo gruppo di riquadri, aperto da un gesto, un tasto o un box impostato su Menu rapido 2.
+Tile {0} shows	La casella {0} mostra
+Open by itself when switching to video	Si apre da solo passando al video
+DISP views	Viste DISP
+Each press of DISP — a box, a swipe or double tap — steps to the next view. Pick what each view shows; up to {0} views.	Ogni pressione di DISP — un riquadro, uno scorrimento o un doppio tocco — passa alla vista successiva. Scegli cosa mostra ogni vista; fino a {0} viste.
+View {0}: {1}	Vista {0}: {1}
+on screen	sullo schermo
+View {0} shows	La vista {0} mostra
++ Add view	+ Aggiungi vista
+Composition guide	Guida di composizione
+Drawn whenever a view shows the grid. Spiral and triangles can be mirrored.	Disegnata quando una vista mostra la griglia. Spirale e triangoli si possono specchiare.
+{0}, chosen	{0}, scelto
+Focus aids	Aiuti alla messa a fuoco
+The focus frame follows a detected face, or jumps to its nearest eye; tap a face on the preview to pick it. Locking focus stops the following. Peaking outlines what is sharp while focusing by hand.	Il riquadro di messa a fuoco segue un volto rilevato o salta al suo occhio più vicino; tocca un volto sull'anteprima per sceglierlo. Bloccare la messa a fuoco interrompe l'inseguimento. Il peaking evidenzia ciò che è nitido mentre metti a fuoco a mano.
+Focus peaking (manual focus)	Focus peaking (messa a fuoco manuale)
+Focus point size	Dimensione punto di messa a fuoco
+Focus point preview, size {0} of {1}	Anteprima del punto di messa a fuoco, dimensione {0} di {1}
+Also in the quick menu (AF point size) and as swipe or double-tap actions: AF point bigger, smaller, or cycle.	Anche nel menu rapido (Dimensione punto AF) e come azioni di scorrimento o doppio tocco: punto AF più grande, più piccolo o a ciclo.
+The Look editor edits a look on your reference photos, side by side with another look. Save to the look, as a new look, or — for a film stock — keep your settings on it (Restore default undoes that). You can also double-tap a look below to open it.	L'editor dei look modifica un look sulle tue foto di riferimento, affiancato a un altro look. Salva nel look, come nuovo look o — per una pellicola — tieni le tue impostazioni su di essa (Ripristina predefinito le annulla). Puoi anche fare doppio tocco su un look qui sotto per aprirlo.
+Open in Look editor	Apri nell'editor dei look
+Open {0} in the Look editor	Apri {0} nell'editor dei look
+Library	Libreria
+Search finds a look by name or film stock in every folder. All looks shows every look in one list, A to Z, with the folder it is in; the chips narrow it to one folder and everything inside it. Recent holds the looks you used last. Folders work like folders on a computer: tap one to open it, ‹ goes back up, and the path under the name jumps to any level. Looks that aren't in any folder sit at the top level, after the folders. Tap a look to select it, double-tap to open it in the Look editor. Hold a look to pick it up: drop it on another look to put it there, on a folder to file it, or on ‹ to move it up a level (at the top it leaves the folder). Between your own folders a look moves; from Quick, All mine or Film stocks it is added. Holding also selects several: taps then add or remove, and the whole selection travels with the drag. Hold a folder to drag it: drop it on the left or right part of another folder to put it before or after, in the middle to put it inside, or on ‹ to move it up a level. ⋯ on a folder has its options (rename, hide from the Looks menu, delete). + Add makes folders and looks, or imports codes. Grid or list sets how folders and looks are shown. Film stocks are built in: they can be used and put in folders, not deleted. Colour or B&W is set by hand; black-and-white stocks start as B&W.	La ricerca trova un look per nome o pellicola in ogni cartella. Tutti i look mostra ogni look in un solo elenco, dalla A alla Z, con la cartella in cui si trova; i chip lo restringono a una cartella e a tutto ciò che contiene. Recenti raccoglie gli ultimi look usati. Le cartelle funzionano come su un computer: toccane una per aprirla, ‹ torna su e il percorso sotto il nome porta a qualsiasi livello. I look che non sono in nessuna cartella stanno al livello principale, dopo le cartelle. Tocca un look per selezionarlo, doppio tocco per aprirlo nell'editor dei look. Tieni premuto un look per prenderlo: rilascialo su un altro look per metterlo lì, su una cartella per archiviarlo o su ‹ per salire di un livello (al livello principale esce dalla cartella). Tra le tue cartelle un look viene spostato; da Rapidi, Tutti i miei o Pellicole viene aggiunto. Tenendo premuto selezioni anche più look: poi i tocchi li aggiungono o li tolgono e tutta la selezione si sposta con il trascinamento. Tieni premuta una cartella per trascinarla: lasciala sulla parte sinistra o destra di un'altra cartella per metterla prima o dopo, al centro per metterla dentro, o su ‹ per spostarla su di un livello. ⋯ su una cartella ne apre le opzioni (rinomina, nascondi dal menu Look, elimina). + Aggiungi crea cartelle e look, o importa codici. Griglia o elenco decide come vengono mostrati cartelle e look. Le pellicole sono integrate: si possono usare e mettere nelle cartelle, non eliminare. Colore o B&N si imposta a mano; le pellicole in bianco e nero partono come B&N.
+{0}, on	{0}, attivo
+{0}, off	{0}, disattivato
+Show what's inside folders	Mostra il contenuto delle cartelle
+Folders as tiles	Cartelle come riquadri
+Folders opened in place	Cartelle aperte sul posto
+Sort and filter: {0}	Ordina e filtra: {0}
+Sort by	Ordina per
+Sorts the looks here at the top level (the same order as All mine). Each folder has its own sort.	Ordina i look qui al livello principale (lo stesso ordine di Tutti i miei). Ogni cartella ha il proprio ordine.
+Dragging looks to reorder them switches this back to Manual.	Trascinare i look per riordinarli riporta questa opzione su Manuale.
+Not in a folder	Non in una cartella
+Nothing here with this filter.	Niente qui con questo filtro.
+No looks directly in this folder: they're in its subfolders.	Nessun look direttamente in questa cartella: sono nelle sue sottocartelle.
+Empty. Hold a look and drop it on this folder, or use Folders… on a selection.	Vuota. Tieni premuto un look e rilascialo su questa cartella, oppure usa Cartelle… su una selezione.
+Add looks	Aggiungi look
+Look codes start with sfl1: (older spk1: codes still work). One code per line; a text file of codes works too.	I codici look iniziano con sfl1: (i vecchi codici spk1: funzionano ancora). Un codice per riga; va bene anche un file di testo con i codici.
+Paste codes	Incolla codici
+New from current	Nuovo da quello attuale
+Saved “{0}”	“{0}” salvato
+Looks menu on the shoot screen	Menu Look nella schermata di scatto
+{0} selected	{0} selezionati
+Clear selection	Annulla selezione
+Using “{0}”	In uso: “{0}”
+Restore default	Ripristina predefinito
+Restore {0} film stocks?	Ripristinare {0} pellicole?
+Their saved settings go back to the built-in film stock.	Le impostazioni salvate tornano a quelle delle pellicole originali.
+Mark colour	Segna come colore
+Mark B&W	Segna come B&N
+Film stocks are built in and stay.	Le pellicole sono integrate e restano.
+New subfolder in {0}…	Nuova sottocartella in {0}…
+Add {0} to	Aggiungi {0} a
+Folder name	Nome cartella
+Added to {0}	Aggiunti a {0}
+Paste look codes	Incolla codici look
+No look codes found. Codes start with sfl1: (or spk1:)	Nessun codice look trovato. I codici iniziano con sfl1: (o spk1:)
+Added {0} looks	Aggiunti {0} look
+Added {0} looks ({1} skipped)	Aggiunti {0} look ({1} saltati)
+Inside “{0}”	Dentro “{0}”
+Put the {0} looks in a folder?	Mettere i {0} look in una cartella?
+Moved {0} to {1}	{0} spostati in {1}
+Back to {0}	Torna a {0}
+Back to the top level	Torna al livello principale
+the top level	il livello principale
+Took {0} out of {1}	{0} tolti da {1}
+All folders	Tutte le cartelle
++ Subfolder	+ Sottocartella
+Folder options	Opzioni cartella
+Folder {0}, {1}	Cartella {0}, {1}
+New subfolder…	Nuova sottocartella…
+Move to the top level	Sposta al livello principale
+Delete folder…	Elimina cartella…
+Hold a folder and drag it. Drop it on the top or bottom edge of another folder to put it before or after that one; drop it in the middle to put it inside, as a subfolder. Looks can be dropped in the middle too. Tap a folder for its options. Hidden folders (dimmed) stay out of the Looks menu on the shoot screen, with everything inside them. Quick, All mine and Film stocks are built in and stay at the top level.	Tieni premuta una cartella e trascinala. Rilasciala sul bordo superiore o inferiore di un'altra cartella per metterla prima o dopo; rilasciala al centro per metterla dentro, come sottocartella. Anche i look si possono rilasciare al centro. Tocca una cartella per le sue opzioni. Le cartelle nascoste (attenuate) restano fuori dal menu Look nella schermata di scatto, con tutto ciò che contengono. Rapidi, Tutti i miei e Pellicole sono integrate e restano al livello principale.
++ New folder	+ Nuova cartella
+{0}, hidden	{0}, nascosta
+“{0}” is now inside “{1}”	“{0}” ora è dentro “{1}”
+Each photo	Ogni foto
+The film JPEG is always saved. It is developed from the sensor's RAW data, or from the phone's own processed image when RAW is off. Highlighted boxes are the files that get saved.	Il JPEG pellicola viene sempre salvato. È sviluppato dai dati RAW del sensore, oppure dall'immagine elaborata dal telefono quando il RAW è disattivato. Le caselle evidenziate sono i file che vengono salvati.
+Processing	Elaborazione
+RAW: develops the sensor data, as spektrafilm intends; the preview can only approximate it, and calibrates itself from each RAW photo. Off: develops the phone's processed image — faster, and matches the preview. Neutral asks the phone for a plain rendering with no added contrast or shadow lifting.	RAW: sviluppa i dati del sensore, come prevede spektrafilm; l'anteprima può solo avvicinarsi e si calibra da sola con ogni foto RAW. No: sviluppa l'immagine elaborata dal telefono — più veloce, e corrisponde all'anteprima. Neutra chiede al telefono una resa semplice, senza contrasto aggiunto né ombre schiarite.
+Dim scenes	Scene poco illuminate
+Keep them dim	Lasciale scure
+Lift to mid-grey	Schiarisci al grigio medio
+Exposure follows how bright the scene really is: a room at night stays darker than an office (down to 3 stops under mid-grey).	L'esposizione segue la luminosità reale della scena: una stanza di notte resta più scura di un ufficio (fino a 3 stop sotto il grigio medio).
+Every scene's average is placed on mid-grey, however dark it was (as before 1.1.7).	La media di ogni scena va sul grigio medio, per quanto fosse scura (come prima della 1.1.7).
+Auto white balance	Bilanciamento del bianco automatico
+Bright areas	Zone luminose
+Protect	Proteggi
+Let them glow	Lasciale brillare
+Lamps, windows and strips of light keep their detail: the camera's exposure is turned down until they fit, and the photo is placed so they stay out of white, even if the rest gets darker.	Lampade, finestre e strisce di luce mantengono i dettagli: l'esposizione della fotocamera viene abbassata finché ci stanno, e la foto è esposta in modo che non diventino bianche, anche se il resto si scurisce.
+Bright areas are held back only partly and may burn out, so the rest of the scene is brighter (as before 1.3.0).	Le zone luminose vengono contenute solo in parte e possono bruciarsi, così il resto della scena è più chiaro (come prima della 1.3.0).
+Camera's	Della fotocamera
+Natural	Naturale
+Neutral	Neutro
+The phone's own auto white balance, as it is (it keeps lamplight quite orange). Only with WB on Auto; the look's Warmth still adds on top.	Il bilanciamento del bianco automatico del telefono, così com'è (lascia la luce delle lampade piuttosto arancione). Solo con WB su Auto; il Calore del look si aggiunge comunque.
+Removes nearly all of the warm or cool cast the phone leaves; lamplight looks almost white. Only with WB on Auto; the look's Warmth still adds on top.	Toglie quasi tutta la dominante calda o fredda lasciata dal telefono; la luce delle lampade appare quasi bianca. Solo con WB su Auto; il Calore del look si aggiunge comunque.
+Removes most of the warm or cool cast the phone leaves, keeping a little of the light's mood. Only with WB on Auto; the look's Warmth still adds on top.	Toglie gran parte della dominante calda o fredda lasciata dal telefono, conservando un po' dell'atmosfera della luce. Solo con WB su Auto; il Calore del look si aggiunge comunque.
+Lens colour correction (RAW)	Correzione colore dell'obiettivo (RAW)
+Camera's map	Mappa della fotocamera
+Brightness only	Solo luminosità
+If colours drift across the frame (e.g. greenish or magenta corners), take the same photo with each and compare.	Se i colori cambiano nell'inquadratura (per es. angoli verdastri o magenta), scatta la stessa foto con entrambe e confronta.
+Files	File
+Film JPEG	JPEG pellicola
+JPEGs → Pictures/Safelight\nDNG + .xmp → Documents/Safelight	JPEG → Pictures/Safelight\nDNG + .xmp → Documents/Safelight
+Output	Uscita
+Colour space	Spazio colore
+Switch between photo and video with the switch in the top bar (or place it in a box, the quick menu or a gesture). Video records the look as the preview shows it, with the camera's real shutter speed and ISO. Rates above 60 use the camera's high-speed mode: the look still applies, manual exposure doesn't, and there is no sound in slow motion. Stabilisation crops the frame a little. Strong noise reduction cleans dim scenes best but can cost frame rate at 4K 60. With the auto shutter speed at twice the frame rate, the app holds the shutter there and moves only the ISO, so dim scenes get the lowest ISO a natural-looking shutter allows; metering is then the whole frame.	Passa da foto a video con il selettore nella barra in alto (o mettilo in un riquadro, nel menu rapido o in un gesto). Il video registra il look come lo mostra l'anteprima, con il tempo di scatto e gli ISO reali della fotocamera. Oltre i 60 fps si usa la modalità ad alta velocità della fotocamera: il look si applica comunque, l'esposizione manuale no, e al rallentatore non c'è audio. La stabilizzazione ritaglia un po' l'inquadratura. La riduzione rumore Forte pulisce meglio le scene poco illuminate, ma in 4K 60 può far perdere fotogrammi. Con il tempo automatico al doppio dei fotogrammi al secondo, l'app tiene fermo lì il tempo di scatto e varia solo gli ISO, così le scene poco illuminate hanno gli ISO più bassi che un tempo dall'aspetto naturale consente; la misurazione allora è su tutta l'inquadratura.
+This camera reports no video modes.	Questa fotocamera non dichiara modalità video.
+HEVC (H.265)	HEVC (H.265)
+{0}×{1} · {2} fps · {3}	{0}×{1} · {2} fps · {3}
+{0} (not offered)	{0} (non disponibile)
+Auto shutter speed	Tempo di scatto automatico
+Twice the frame rate	Il doppio dei fps
+Phone's choice	Scelta del telefono
+Mains lights (avoids flicker)	Luci di rete (evita lo sfarfallio)
+Ignore	Ignora
+{0} fps → 1/{1} s, ISO follows the light	{0} fps → 1/{1} s, gli ISO seguono la luce
+Noise reduction (the camera's own)	Riduzione rumore (della fotocamera)
+Film grain in video	Grana nel video
+Stop recording if the phone reports overheating	Ferma la registrazione se il telefono segnala surriscaldamento
+High-speed clips play slowed down	Le clip ad alta velocità vengono riprodotte rallentate
+Videos → Movies/Safelight	Video → Movies/Safelight
+Night mode	Modalità notte
+Choose Night under Drive on the shoot screen. One press takes several frames at the same exposure; they are aligned and merged into one cleaner photo. Anything that moved between frames is taken from the first frame only, so it stays sharp instead of ghosting.	Scegli Notte in Scatto nella schermata di scatto. Una pressione scatta più fotogrammi con la stessa esposizione; vengono allineati e uniti in un'unica foto più pulita. Ciò che si è mosso tra un fotogramma e l'altro viene preso solo dal primo, così resta nitido invece di sdoppiarsi.
+Frames per photo	Fotogrammi per foto
+In the gallery	Nella galleria
+Phone's JPEG	JPEG del telefono
+Keep the single frames (DNG)	Conserva i singoli fotogrammi (DNG)
+Keep the single frames (JPEG)	Conserva i singoli fotogrammi (JPEG)
+Gallery: only the phone's JPEG (first frame) → Pictures/Safelight	Galleria: solo il JPEG del telefono (primo fotogramma) → Pictures/Safelight
+Gallery: only the merged film JPEG → Pictures/Safelight	Galleria: solo il JPEG pellicola unito → Pictures/Safelight
+Frames → Documents/Safelight/Night/SPK_…/	Fotogrammi → Documents/Safelight/Night/SPK_…/
+Frames + the film JPEG → Documents/Safelight/Night/SPK_…/	Fotogrammi + il JPEG pellicola → Documents/Safelight/Night/SPK_…/
+Frames + the phone's JPEG → Documents/Safelight/Night/SPK_…/	Fotogrammi + il JPEG del telefono → Documents/Safelight/Night/SPK_…/
+Merged DNG + .xmp → Documents/Safelight	DNG unito + .xmp → Documents/Safelight
+The frames folder has a .nomedia file, so galleries leave it alone; darktable, Lightroom or Sequator can stack the DNGs later. Keep the phone steady, or lean it on something, for the cleanest result.	La cartella dei fotogrammi contiene un file .nomedia, così le gallerie la ignorano; darktable, Lightroom o Sequator possono sovrapporre i DNG in seguito. Tieni fermo il telefono, o appoggialo a qualcosa, per il risultato più pulito.
+Preview calibration	Calibrazione dell'anteprima
+back  {0}	posteriore  {0}
+front {0}	anteriore {0}
+not calibrated	non calibrata
+1 RAW photo	1 foto RAW
+{0} RAW photos	{0} foto RAW
+Safelight {0}	Safelight {0}
+Camera info	Info fotocamera
+Reset calibration	Azzera calibrazione
+Calibration reset	Calibrazione azzerata
+Film simulation: spektrafilm by Andrea Volpato. LUTs licensed CC BY-SA 4.0.\nType: IBM Plex Sans and Plex Mono, SIL Open Font License. Camera themes use Google Fonts faces under the SIL Open Font License.	Simulazione pellicola: spektrafilm di Andrea Volpato. LUT con licenza CC BY-SA 4.0.\nCaratteri: IBM Plex Sans e Plex Mono, SIL Open Font License. I temi delle fotocamere usano caratteri Google Fonts con licenza SIL Open Font License.
+Appearance	Aspetto
+System follows the phone's dark mode. The shoot screen always stays dark; it takes the theme's accent.	Sistema segue la modalità scura del telefono. La schermata di scatto resta sempre scura; prende il colore d'accento del tema.
+Dark	Scuro
+System	Sistema
+Dark theme	Tema scuro
+Light theme	Tema chiaro
+Swipe up	Scorri in su
+Swipe right	Scorri a destra
+Swipe down	Scorri in giù
+Swipe left	Scorri a sinistra
+Double tap	Doppio tocco
+B&W	B&N
+Develop from RAW	Sviluppa dal RAW
+Neutral preview	Anteprima neutra
+The phone's own JPEG	Il JPEG del telefono
+JPEG quality	Qualità JPEG
+{0} (needs RAW)	{0} (richiede RAW)
+preview	anteprima
+{0}, {1}, open	{0}, {1}, aperta
+{0}, {1}, folded	{0}, {1}, chiusa
+Language	Lingua
+Automatic	Automatica
+Automatic follows the phone's language. Film stock, look and folder names you chose stay as they are.	Automatica segue la lingua del telefono. I nomi di pellicole, look e cartelle che hai scelto restano invariati.
+theme|Light	Chiaro
+Add it to	Aggiungilo a
+Add them to	Aggiungili a
+Share report	Condividi report
+Diagnostics	Diagnostica
+Lamps, windows and strips of light keep more of their detail: the exposure is placed so the brightest spots stay in the film's shoulder, by up to 1½ stops.	Lampade, finestre e strisce di luce conservano più dettaglio: l'esposizione è scelta in modo che i punti più luminosi restino nella spalla della pellicola, fino a 1½ stop.
+Layout for	Disposizione per
+Development	Sviluppo
+Exposure and colour	Esposizione e colore
+Lens colour correction	Correzione colore dell'obiettivo
+RAW: develops the sensor data, as spektrafilm intends; the preview calibrates itself from each RAW photo to match it. Off: develops the phone's processed image, faster, and exactly what the preview shows.	RAW: sviluppa i dati del sensore, come prevede spektrafilm; l'anteprima si calibra da sola con ogni foto RAW per corrispondere. No: sviluppa l'immagine elaborata dal telefono, più veloce, ed esattamente come la mostra l'anteprima.
+The film JPEG is always saved. Highlighted boxes are the files that get saved.	Il JPEG pellicola viene sempre salvato. Le caselle evidenziate sono i file che vengono salvati.
+Film finish	Finitura della pellicola
+Lab scan	Scansione di laboratorio
+Print	Stampa
+Film stocks look like a scanned negative: bright whites that can burn out, and blacks that stay just above black.	Le pellicole appaiono come un negativo scansionato: bianchi luminosi che possono bruciarsi e neri appena sopra il nero.
+Film stocks look like the optical print itself: the paper's softer black and creamier white.	Le pellicole appaiono come la stampa ottica stessa: il nero più morbido e il bianco più caldo della carta.
+photo	foto
+FILM	PELLICOLA
+DEVELOP	SVILUPPO
+ADVANCED	AVANZATE
+Push / pull	Push / pull
+Print filtration	Filtratura di stampa
+Print warmth	Calore stampa
+Print tint	Tinta stampa
+Push: more contrast and grain, as a film developed longer. Pull: softer and finer.	Push: più contrasto e grana, come una pellicola sviluppata più a lungo. Pull: più morbida e fine.
+The lab's colour filters on the enlarger: they move the colour of the print, more in the mid-tones than in black and white.	I filtri colore del laboratorio sull'ingranditore: spostano il colore della stampa, più nei toni medi che nel nero e nel bianco.
+Print filtration needs a colour film stock; push and pull work on every film.	La filtratura di stampa richiede una pellicola a colori; push e pull funzionano con ogni pellicola.
+Digital finishing, applied after the film. The built-in film looks leave all of this at zero.	Ritocco digitale, applicato dopo la pellicola. I look pellicola integrati lasciano tutto questo a zero.
+Options for {0}	Opzioni per {0}
+Add looks or a folder	Aggiungi look o una cartella
++  Add	+  Aggiungi
+New look from the one in use…	Nuovo look da quello in uso…
+Paste look codes…	Incolla codici look…
+Import a file of codes…	Importa un file di codici…
+Built-in folder: can't be deleted	Cartella integrata: non si può eliminare
+Film border	Bordo pellicola
+Frame edge	Bordo del fotogramma
+Film strip	Striscia di pellicola
+A thin band of the film's own black around the frame, as a scanner's carrier shows it.	Una sottile fascia del nero della pellicola intorno al fotogramma, come la mostra il portanegativi dello scanner.
+The whole film strip: rebate, sprocket holes and the stock's edge markings with the frame number, all rendered through the look's film.	Tutta la striscia: bordo, perforazioni e scritte della pellicola con il numero del fotogramma, tutto reso con la pellicola del look.
+Saved photos only. The film's border is rendered through the look's own film and grain.	Solo nelle foto salvate. Il bordo è reso con la pellicola e la grana del look.
+default	predefinita
+Look being edited. Tap to pick another	Look in modifica. Tocca per sceglierne un altro
++  Folder	+  Cartella
++  Subfolder	+  Sottocartella
++  Add looks	+  Aggiungi look
+Back to the default name	Torna al nome predefinito
+Film finish: Print	Finitura pellicola: stampa
+Film finish: Lab scan	Finitura pellicola: scansione
+Pick a look	Scegli un look
+Looks ▾	Look ▾
+Accent colour	Colore d'accento
+Typeface	Carattere
+selected	selezionato
+Theme's own	Quello del tema
+Safelight red	Rosso Safelight
+Brass	Ottone
+Orange	Arancione
+Green	Verde
+Teal	Verde acqua
+Blue	Blu
+Violet	Viola
+Paper	Carta
+Phone's own	Quello del telefono
+Condensed	Condensato
+Serif	Con grazie
+T keeps the theme's own (Darkroom red, Leatherette brass, Chart orange, Fixer blue). Light themes get a deeper tone of the same colour.	T tiene quello del tema (rosso Darkroom, ottone Leatherette, arancione Chart, blu Fixer). I temi chiari usano un tono più scuro dello stesso colore.
+Numbers on the shoot screen (EV, shutter, ISO) stay in Plex Mono so they line up.	I numeri nella schermata di scatto (EV, tempo, ISO) restano in Plex Mono, così restano allineati.
+No look  ▾	Nessun look  ▾
+Pick a look to open in the Look editor. In use: {0}	Scegli un look da aprire nell'editor dei look. In uso: {0}
+All looks	Tutti i look
+Brightness	Luminosità
+Back to defaults	Valori predefiniti
+These sliders act on top of every film look, in the viewfinder, photos and the Look editor, and keep each look's own settings. No look stays untouched. Tap a value to put it back to its default.	Questi cursori agiscono sopra ogni look a pellicola, nel mirino, nelle foto e nell'editor dei look, e lasciano intatte le impostazioni di ciascun look. Nessun look resta invariato. Tocca un valore per riportarlo al predefinito.
+The Look editor edits a look on your reference photos, side by side with another look. Save to the look, as a new look, or — for a film stock — keep your settings on it (Restore default undoes that). You can also double-tap a look in Looks › Library to open it.	L'editor dei look modifica un look sulle tue foto di riferimento, affiancato a un altro look. Salva nel look, come nuovo look o — per una pellicola — tieni le tue impostazioni su di essa (Ripristina predefinito le annulla). Puoi anche fare doppio tocco su un look in Look › Libreria per aprirlo.
+Global adjustments	Regolazioni globali
+Preview: {0}	Anteprima: {0}
+Add a reference photo in the Look editor to see a preview here.	Aggiungi una foto di riferimento nell'editor dei look per vedere qui un'anteprima.
+Preview of {0} with the global adjustments	Anteprima di {0} con le regolazioni globali
+GLOBAL	GLOBALI
+The viewfinder, just now	Il mirino, proprio ora
+The viewfinder, {0} min ago	Il mirino, {0} min fa
+Use the camera's view	Usa la vista della fotocamera
+These act on top of every film look: viewfinder, photos and here. They aren't saved into the look; No look stays untouched.	Agiscono sopra ogni look a pellicola: mirino, foto e qui. Non vengono salvate nel look; Nessun look resta invariato.
+Badges on	Indicatori attivi
+Badges off	Indicatori spenti
+Live	Dal vivo
+The camera, live, through the look you're editing	La fotocamera, dal vivo, con il look che stai modificando
+Use the live camera	Usa la fotocamera dal vivo
+This look	Questo look
+Vibrance	Vividezza
+Saved as you move them, no need to press anything. They act on top of every film look: viewfinder, photos and here. They aren't part of the look being edited; No look stays untouched.	Si salvano mentre le muovi, non serve premere nulla. Agiscono sopra ogni look a pellicola: mirino, foto e qui. Non fanno parte del look in modifica; Nessun look resta invariato.
+Global adjustments saved. They apply to every film look.	Regolazioni globali salvate. Valgono per ogni look a pellicola.
+Pre-flash on tap (flash Auto or On)	Pre-flash al tocco (flash Auto o Sì)
+Tapping the screen with the flash on Auto or On fires the metering pre-flash once and keeps its exposure for the next photo (for 15 s).	Toccando lo schermo con il flash su Auto o Sì parte una volta il pre-flash di misurazione, e la sua esposizione resta per la foto successiva (per 15 s).
+Look's	Del look
+no photos yet	ancora nessuna foto
+{0} of {1} photo on	{0} di {1} foto attiva
+{0} of {1} photos on	{0} di {1} foto attive
+Learn from new RAW photos	Impara dalle nuove foto RAW
+Training photos	Foto di addestramento
+Retrain	Riaddestra
+Start from scratch	Ricomincia da zero
+Start the preview calibration from scratch?	Ricominciare da zero la calibrazione dell'anteprima?
+Removes every training photo (your saved photos stay). The preview shows the camera's own colours until the next RAW photo.	Rimuove tutte le foto di addestramento (le tue foto salvate restano). L'anteprima mostra i colori della fotocamera fino alla prossima foto RAW.
+Calibration cleared	Calibrazione azzerata
+Preview re-trained	Anteprima riaddestrata
+Back camera	Fotocamera posteriore
+Front camera	Fotocamera anteriore
+No training photos yet. Take a photo with Develop from RAW on, and it appears here.	Ancora nessuna foto di addestramento. Scatta una foto con Sviluppa dal RAW attivo e comparirà qui.
+Drag to resize the photo	Trascina per ridimensionare la foto
+Slider	Cursore
+− / + buttons	Pulsanti − / +
+Wide sliders move in steps of 5. Double-tap a slider or its value to reset it; hold the value to type an exact number.	I cursori ampi si muovono a passi di 5. Tocca due volte un cursore o il suo valore per azzerarlo; tieni premuto il valore per scrivere un numero esatto.
+{0} to {1}	da {0} a {1}
+not trained yet	non ancora addestrata
+Preview calibration trained ✓  New photos no longer change it, so if the preview still differs from the photo, that's a real difference.	Calibrazione dell'anteprima addestrata ✓  Le nuove foto non la cambiano più: se l'anteprima è ancora diversa dalla foto, è una differenza reale.
+Each RAW photo teaches the live preview to look like the developed photo: it compares what the screen showed at the shutter with the RAW. Photos taken in the dark or above ISO 3200 are kept but start switched off. TRAINED ✓ means the newest photos no longer move the preview by a visible amount (under 4 of 255 screen levels): if the preview still differs from your photos then, it's a real difference worth reporting. In Training photos, “off by” is how far each photo's own preview is from its RAW after training (median, in levels); one far above the others is worth switching off.	Ogni foto RAW insegna all'anteprima dal vivo ad assomigliare alla foto sviluppata: confronta ciò che lo schermo mostrava allo scatto con il RAW. Le foto scattate al buio o sopra ISO 3200 vengono tenute ma partono disattivate. ADDESTRATA ✓ significa che le foto più recenti non spostano più l'anteprima in modo visibile (meno di 4 livelli su 255): se allora l'anteprima è ancora diversa dalle foto, è una differenza reale da segnalare. In Foto di addestramento, “scarto” è quanto l'anteprima di ogni foto dista dal suo RAW dopo l'addestramento (mediana, in livelli); una molto più alta delle altre conviene disattivarla.
+TRAINED ✓ (steady within {0} levels)	ADDESTRATA ✓ (stabile entro {0} livelli)
+learning, {0} of {1} photos needed	in addestramento, {0} di {1} foto necessarie
+learning: the newest photos still move it by {0} levels (done below {1})	in addestramento: le foto più recenti la spostano ancora di {0} livelli (finito sotto {1})
+off by {0} levels	scarto {0} livelli
+Training	Addestramento
+Each RAW photo teaches the live preview to look like the developed photo, by comparing what the screen showed at the shutter with the RAW. Looks don't matter. Vary the light, colours and tones, and hold still for a moment as you press.	Ogni foto RAW insegna all'anteprima dal vivo ad assomigliare alla foto sviluppata, confrontando ciò che lo schermo mostrava allo scatto con il RAW. I look non contano. Varia luce, colori e toni, e resta fermo un attimo mentre scatti.
+TRAINED ✓ needs all four: 6 photos, 7 of 8 tones (black to white), 5 of 6 colour families, and steady (the newest 3 photos move the preview by under 4 of 255 levels). Then, if the preview still differs from your photos, it's a real difference worth reporting. Photos whose preview doesn't match the photo are never kept; photos far off the rest are switched off by the app (marked “unusual”); dark or above ISO 3200 start off.	ADDESTRATA ✓ richiede tutti e quattro: 6 foto, 7 toni su 8 (dal nero al bianco), 5 famiglie di colori su 6, e stabile (le 3 foto più recenti spostano l'anteprima di meno di 4 livelli su 255). Da lì, se l'anteprima è ancora diversa dalle foto, è una differenza reale da segnalare. Le foto la cui anteprima non corrisponde alla foto non vengono mai tenute; quelle molto diverse dalle altre vengono disattivate dall'app (segnate “insolite”); quelle al buio o sopra ISO 3200 partono disattivate.
+Back camera: {0}	Fotocamera posteriore: {0}
+Front camera: {0}	Fotocamera anteriore: {0}
+learning	in addestramento
+TRAINED ✓	ADDESTRATA ✓
+{0} photos {1} of {2}	{0} foto {1} di {2}
+{0} tones {1} of {2}	{0} toni {1} di {2}
+{0} colours {1} of {2}	{0} colori {1} di {2}
+{0} colours {1} of {2} (try {3})	{0} colori {1} di {2} (prova {3})
+{0} steady ({1} levels)	{0} stabile ({1} livelli)
+{0} steady (from {1} photos)	{0} stabile (da {1} foto)
+{0} steady {1} levels, needs under {2}	{0} stabile {1} livelli, serve sotto {2}
+light: lamps {0}, daylight {1}	luce: lampade {0}, luce diurna {1}
+{0} photo switched off as unusual	{0} foto disattivata perché insolita
+{0} photos switched off as unusual	{0} foto disattivate perché insolite
+switched off: unusual	disattivata: insolita
+Preview training done ✓  If the preview still differs from your photos now, that's a real difference.	Addestramento dell'anteprima completato ✓  Se ora l'anteprima è ancora diversa dalle foto, è una differenza reale.
+red	rosso
+yellow	giallo
+green	verde
+cyan	ciano
+magenta	magenta
+blue	blu
+Done ✓	Fatto ✓
+Learning	In addestramento
+No photos yet	Ancora nessuna foto
+Checking…	Verifica…
+Take a few RAW photos with this camera.	Scatta qualche foto RAW con questa fotocamera.
+Open again in a moment.	Riapri tra un momento.
+Photos	Foto
+Tones	Toni
+Colours	Colori
+Steady	Stabile
+{0} photos in use	{0} foto in uso
+{0} of {1}: take {2} more	{0} di {1}: scattane altre {2}
+black to white covered	dal nero al bianco coperti
+missing: {0}	mancano: {0}
+missing: {0} (enough already)	mancano: {0} (già sufficiente)
+all colour families seen	tutte le famiglie di colori viste
+missing: {0}: shoot something {1}	mancano: {0}: fotografa qualcosa di {1}
+checked once there are {0} photos	verificato quando ci sono {0} foto
+new photos no longer change it	le nuove foto non la cambiano più
+new photos still change it by {0} of 255 levels; done below {1}. More varied photos settle it.	le nuove foto la cambiano ancora di {0} livelli su 255; fatto sotto {1}. Foto più varie la stabilizzano.
+Light seen: {0}	Luce vista: {0}
+{0} unusual photo set aside	{0} foto insolita messa da parte
+{0} unusual photos set aside	{0} foto insolite messe da parte
+Done means all four are ticked; then, if the preview still differs from your photos, it's a real difference worth reporting. Photos whose preview didn't line up with the photo are never kept; photos far off the rest are switched off by the app (shown as unusual in Training photos).	Fatto significa tutti e quattro spuntati; da lì, se l'anteprima è ancora diversa dalle foto, è una differenza reale da segnalare. Le foto la cui anteprima non combaciava con la foto non vengono mai tenute; quelle molto diverse dalle altre vengono disattivate dall'app (indicate come insolite in Foto di addestramento).
+Save training data	Salva dati di addestramento
+Saved Documents/Safelight/Debug/{0}	Salvato in Documents/Safelight/Debug/{0}
+Couldn't save the training data	Impossibile salvare i dati di addestramento
+Uncorrected	Non corretto
+Lenses make the corners darker and slightly tinted. Camera's map: the phone's own correction of both. Brightness only: fixes the darkening and leaves colour alone; pick it if Camera's map gives you greenish or magenta corners.	Gli obiettivi rendono gli angoli più scuri e leggermente colorati. Mappa della fotocamera: la correzione del telefono per entrambi. Solo luminosità: corregge lo scurimento e lascia stare il colore; sceglila se la mappa della fotocamera dà angoli verdastri o magenta.
+Lab scan: like a scanned negative, bright whites that can burn out and deep blacks. Print: like the optical print itself, the paper's softer black and creamier white. Compare the two ends of the grey steps. Shown with Portra 400 on a drawn test scene.	Scansione di laboratorio: come un negativo scansionato, bianchi brillanti che possono bruciarsi e neri profondi. Stampa: come la stampa ottica, il nero più morbido e il bianco più cremoso della carta. Confronta le due estremità dei gradini di grigio. Mostrato con Portra 400 su una scena di prova disegnata.
+deep shadows	ombre profonde
+shadows	ombre
+dark tones	toni scuri
+lower mid-tones	mezzitoni bassi
+upper mid-tones	mezzitoni alti
+light tones	toni chiari
+highlights	alte luci
+bright whites	bianchi brillanti
+lamps	lampade
+daylight	luce diurna
+TEST VIDEO FROM RAW (5 S)	PROVA VIDEO DA RAW (5 S)
+Testing… keep the phone still	Prova in corso… tieni fermo il telefono
+Screen flash: {0}	Flash schermo: {0}
+Screen {0}	Schermo {0}
+SCREEN A	SCHERMO A
+SCREEN	SCHERMO
+SCREEN LIGHT	LUCE SCHERMO
+RAW negative	Negativo RAW
+Record a RAW negative (back camera, 2K)	Registra un negativo RAW (fotocamera posteriore, 2K)
+The clip is saved flat (log, from the sensor's RAW frames, white balance and colour as in RAW photos) as SFN_….mp4. The preview still shows the look. Develop it with any look afterwards; the film copy is saved as a new video.	La clip viene salvata piatta (log, dai fotogrammi RAW del sensore, bilanciamento del bianco e colore come nelle foto RAW) come SFN_….mp4. L'anteprima mostra comunque il look. Sviluppala dopo con qualsiasi look; la copia pellicola viene salvata come nuovo video.
+Develop RAW videos	Sviluppa video RAW
+Play	Riproduci
+Stop	Ferma
+RAW videos (newest first)	Video RAW (dal più recente)
+Shoot screen's look	Look della schermata di scatto
+Tap a clip, choose a look, then Play or Develop.	Tocca una clip, scegli un look, poi Riproduci o Sviluppa.
+No RAW videos yet. Turn on Settings › Capture › Video › Record a RAW negative, then record.	Ancora nessun video RAW. Attiva Impostazioni › Acquisizione › Video › Registra un negativo RAW, poi registra.
+Not ready yet, try again	Non ancora pronto, riprova
+Development failed	Sviluppo non riuscito
+Developing	Sviluppo in corso
+End of clip	Fine della clip
+Stopped	Fermato
+Finishing the file…	Chiusura del file…
+RAW video needs the back camera	Il video RAW richiede la fotocamera posteriore
+Video with the look	Video con il look
+RAW negative: develop it later in Settings › Capture › Video	Negativo RAW: sviluppalo dopo in Impostazioni › Acquisizione › Video
+RAW video isn't possible in this mode; recording normal video	Il video RAW non è possibile in questa modalità; registro un video normale
+# 1.5.31: Settings home, Lab Essentials, Looks picker
+Looks, editor & develop	Look, editor e sviluppo
+App	App
+All at zero	Tutto a zero
+Essentials	Essenziali
+Everything else (tint, print filtration, halation, detail, colour mix, toning) is under Everything, unchanged.	Tutto il resto (tinta, filtratura di stampa, alone, dettaglio, mix colori, viraggio) è in Tutto, invariato.
+Film stock: {0}. Tap to change	Pellicola: {0}. Tocca per cambiarla
+Pick a film stock	Scegli una pellicola
+Using	In uso:
+folders	cartelle
+looks	look
+on	attivo
+global adjusted	regolazioni globali attive
+global at zero	regolazioni globali a zero
+Back to Settings	Torna alle Impostazioni
+Search	Cerca
+Search all looks	Cerca in tutti i look
+Looks options	Opzioni look
+Hide layout…	Nascondi layout…
+Layout: {0}…	Layout: {0}…
+Open the library in Settings	Apri la libreria nelle Impostazioni
+Look name	Nome del look
+Type part of a name: finds looks in every folder and subfolder.	Scrivi parte di un nome: trova i look in tutte le cartelle e sottocartelle.
+No look called	Nessun look chiamato
+Recent	Recenti
+Up a level	Su di un livello
+TEST OTHER LENSES (15 S)	PROVA ALTRI OBIETTIVI (15 S)
+The camera sent no RAW frames. Details are in Camera info.	La fotocamera non ha inviato fotogrammi RAW. I dettagli sono in Info fotocamera.
+HEVC + RAW	HEVC + RAW
+HEVC+RAW	HEVC+RAW
+Two files per clip: the video with the look (1080p, 16:9, in the codec chosen) and a flat RAW negative (SFN_….mp4, 2K, from the sensor's RAW frames, white balance and colour as in RAW photos) that you can develop with any look afterwards. Back camera only; not with high-speed rates or stabilisation.	Due file per clip: il video con il look (1080p, 16:9, nel codec scelto) e un negativo RAW piatto (SFN_….mp4, 2K, dai fotogrammi RAW del sensore, bilanciamento del bianco e colore come nelle foto RAW) che puoi sviluppare dopo con qualsiasi look. Solo fotocamera posteriore; non con le frequenze ad alta velocità né con la stabilizzazione.
++ RAW: the clip with the look and a RAW negative to develop later	+ RAW: il clip con il look e un negativo RAW da sviluppare dopo
+No RAW videos yet. Choose Settings › Capture › Video › Codec › HEVC + RAW or H.264 + RAW, then record.	Ancora nessun video RAW. Scegli Impostazioni › Acquisizione › Video › Codec › HEVC + RAW o H.264 + RAW, poi registra.
+Only the RAW negative is recording: the encoder refused the film copy	Si sta registrando solo il negativo RAW: l'encoder ha rifiutato la copia con il film
+2 FINGERS ↑	2 DITA ↑
+2 FINGERS ↓	2 DITA ↓
+2 FINGERS ←	2 DITA ←
+2 FINGERS →	2 DITA →
+Two fingers up	Due dita su
+Two fingers down	Due dita giù
+Two fingers left	Due dita a sinistra
+Two fingers right	Due dita a destra
+Two fingers	Due dita
+Quick menu 1	Menu rapido 1
+Quick menu 2	Menu rapido 2
+Video quick menu 2	Menu rapido video 2
+Q2	Q2
+H.264 + RAW	H.264 + RAW
+H.264+RAW	H.264+RAW
+Quick menus	Menu rapidi
+As many quick menus as you like (up to {0}), each with its own name and tiles. Open one with a Q box (it shows Q1, Q2…), a swipe, double tap, hold or two-finger swipe set to it (Settings › Gestures and Your screen list them by name). Photo and video each have their own tiles: in video mode the video ones open. Tap a tile, double-tap it to pick what it shows; hold and drag a tile onto another to swap them.	Tutti i menu rapidi che vuoi (fino a {0}), ognuno con il suo nome e le sue caselle. Se ne apre uno con un box Q (mostra Q1, Q2…), uno scorrimento, un doppio tocco, una pressione prolungata o uno scorrimento a due dita impostati su di esso (Impostazioni › Gesti e La tua schermata li elencano per nome). Foto e video hanno caselle proprie: in modalità video si aprono quelle del video. Tocca una casella, doppio tocco per scegliere cosa mostra; tieni premuto e trascina una casella su un'altra per scambiarle.
++ Add	+ Aggiungi
+Delete Q{0} “{1}”?	Eliminare Q{0} “{1}”?
+Its tiles go. Gestures and boxes set to it then do nothing until you set them again.	Le sue caselle vengono rimosse. I gesti e i box impostati su di esso non fanno nulla finché non li reimposti.
+Name of Q{0}	Nome di Q{0}
+Quick menu {0}	Menu rapido {0}
+Creative modes	Modalità creative
+Creative	Creativo
+Live ND, multiple exposure, HDR bracket, live composite and focus stack, plus filters on one photo: graduated ND, bloom and mist. On the shoot screen they live in the Creative menu: put it in a box (Your screen › Creative modes), on a Q tile (Creative), or on any gesture (Gestures › Creative modes). Each takes several RAW frames from the back camera and saves one photo with the look plus a DNG; RAW must be on.	Live ND, esposizione multipla, bracketing HDR, composito live e focus stacking, più filtri su una sola foto: ND graduato, bloom e nebbia. Nella schermata di scatto stanno nel menu Creativo: mettilo in un box (La tua schermata › Modalità creative), in una casella Q (Creativo) o su un gesto (Gesti › Modalità creative). Ognuna scatta più fotogrammi RAW con la fotocamera posteriore e salva una foto con il look più un DNG; il RAW deve essere attivo.
+Mode	Modalità
+Live ND strength	Intensità Live ND
+Multiple exposure: frames · blend	Esposizione multipla: fotogrammi · fusione
+Multiple exposure balance (Add): which frames count more	Bilanciamento esposizione multipla (Somma): quali fotogrammi contano di più
+First ++	Primo ++
+First +	Primo +
+Equal	Uguale
+Last +	Ultimo +
+Last ++	Ultimo ++
+HDR bracket: frames · spread	Bracketing HDR: fotogrammi · ampiezza
+Live composite: builds up · each frame	Composito live: accumulo · ogni fotogramma
+Add (bulb)	Somma (posa B)
+Focus stack: steps · step size	Focus stacking: passi · ampiezza del passo
+Normal shooting. A creative mode takes several frames and merges them into one photo, with the look and a DNG.	Scatto normale. Una modalità creativa scatta più fotogrammi e li unisce in una sola foto, con il look e un DNG.
+Live ND	Live ND
+Multi exposure	Esposizione multipla
+HDR bracket	Bracketing HDR
+Live composite	Composito live
+Focus stack	Focus stacking
+Lighten	Schiarisci
+Darken	Scurisci
+Blend	Fusione
+Spread	Ampiezza
+Steps	Passi
+Step size	Ampiezza del passo
+Builds up	Accumulo
+Each frame	Ogni fotogramma
+Narrow	Stretto
+Finish	Fine
+Finish now	Finisci ora
+Start over	Ricomincia
+↶ Undo last	↶ Annulla l'ultimo
+■ Stop & save	■ Ferma e salva
+Ghost	Fantasma
+Merging…	Unione…
+Only new light is added	Si aggiunge solo la luce nuova
+Tripod or a resting phone: anything that should stay sharp must not move while the frames are taken. Moving water, clouds and people blur.	Treppiede o telefono appoggiato: ciò che deve restare nitido non deve muoversi durante gli scatti. Acqua in movimento, nuvole e persone diventano mosse.
+Handheld is fine. Each press adds a frame; the frames so far show as a ghost over the preview to line up the next one.	Va bene a mano libera. Ogni pressione aggiunge un fotogramma; quelli già scattati appaiono in trasparenza sull'anteprima per allineare il successivo.
+Hold very still, or better use a tripod. The frames are aligned, and anything that moved is taken from one frame only.	Stai molto fermo, o meglio usa un treppiede. I fotogrammi vengono allineati e ciò che si è mosso viene preso da un solo fotogramma.
+Tripod needed: the frames are not aligned. The first frame is the base; after it only new light is added (stars, traffic, fireworks). Press the shutter again to stop.	Serve un treppiede: i fotogrammi non vengono allineati. Il primo fotogramma è la base; dopo si aggiunge solo la luce nuova (stelle, traffico, fuochi d'artificio). Premi di nuovo l'otturatore per fermare.
+Tripod or a resting phone, and a subject that doesn't move. Tap the nearest point to focus first; the lens then steps towards the background and the sharp parts of every frame are kept.	Treppiede o telefono appoggiato, e un soggetto fermo. Tocca prima il punto più vicino per mettere a fuoco; poi l'obiettivo avanza verso lo sfondo e si tengono le parti nitide di ogni fotogramma.
+One photo with the look, plus a DNG when RAW is kept. Drive (burst, night) is paused while a mode is on; the self-timer still works.	Una foto con il look, più un DNG se il RAW viene tenuto. Scatto (raffica, notte) è in pausa mentre una modalità è attiva; l'autoscatto funziona.
+{0} frames · about {1} s of motion · noise −{2} stops	{0} fotogrammi · circa {1} s di movimento · rumore −{2} stop
+{0} frames · about {1} s of motion · noise −{2} stops · tripod or a steady surface	{0} fotogrammi · circa {1} s di movimento · rumore −{2} stop · treppiede o superficie stabile
+Tripod · press the shutter to start, again to stop	Treppiede · premi l'otturatore per iniziare, di nuovo per fermare
+Tap the nearest part first · tripod	Tocca prima la parte più vicina · treppiede
+{0} EV · hold still or use a tripod	{0} EV · stai fermo o usa un treppiede
+Frame {0} / {1} · keep still	Fotogramma {0} / {1} · stai fermo
+Frame {0} of {1}	Fotogramma {0} di {1}
+Frame {0} of {1} · line up	Fotogramma {0} di {1} · allinea
+Frame {0} of {1} · line up the next	Fotogramma {0} di {1} · allinea il successivo
+Frame {0} taken back	Fotogramma {0} annullato
+{0} steps from {1}	{0} passi da {1}
+Turn {0} off	Disattiva {0}
+Multiple exposure: no frames left	Esposizione multipla: nessun fotogramma rimasto
+Multiple exposure: started over	Esposizione multipla: ricominciata
+Multi	Multi
+Comp.	Comp.
+Graduated ND: strength · softness	ND graduato: intensità · morbidezza
+Graduated ND	ND graduato
+Hard	Netto
+Very soft	Molto morbido
+Handheld is fine: one photo. Drag the line on the preview to move it, the round handle to turn it. The side above the line is darkened, like a graduated ND filter.	Va bene a mano libera: una sola foto. Trascina la linea sull'anteprima per spostarla, la maniglia tonda per ruotarla. Il lato sopra la linea viene scurito, come con un filtro ND graduato.
+Drag the line to move it, the round handle to turn it. The side the EV label is on gets darker.	Trascina la linea per spostarla, la maniglia tonda per ruotarla. Il lato con l'etichetta EV diventa più scuro.
+Works like an ND filter: the shutter speed is {0}× longer at the same brightness. Pick a slow speed in Exposure, or leave it on A. Tripod or a steady surface.	Funziona come un filtro ND: il tempo di posa è {0}× più lungo con la stessa luminosità. Scegli un tempo lungo in Esposizione o lascialo su A. Treppiede o superficie stabile.
+Soft	Morbido
+Angle	Angolo
+Position	Posizione
+Min shutter	Tempo minimo
+Min shutter (auto)	Tempo minimo (auto)
+Min shutter speed (auto exposure)	Tempo di posa minimo (esposizione automatica)
+Auto: the app's own program keeps 1/60 s while it can, then goes to 1/30 s.	Auto: il programma dell'app tiene 1/60 s finché può, poi passa a 1/30 s.
+Auto exposure keeps the shutter at {0} s or faster and raises the ISO instead; only at the top ISO does it go slower. Also in the Exposure menu (under Shutter / ISO) and as a Q tile.	L'esposizione automatica tiene il tempo a {0} s o più veloce e alza invece gli ISO; solo agli ISO massimi rallenta. Anche nel menu Esposizione (sotto Tempo / ISO) e come casella Q.
+# 1.5.52
+Search settings	Cerca nelle impostazioni
+Nothing called	Niente chiamato
+Min shutter (auto): {0}	Tempo minimo (auto): {0}
+Double-tap a box to choose what it shows. Hold and drag one onto another to swap them.	Tocca due volte un riquadro per scegliere cosa mostra. Tienilo premuto e trascinalo su un altro per scambiarli.
+Double-tap a key to choose what it does. Hold and drag one onto another to swap them.	Tocca due volte un tasto per scegliere cosa fa. Tienilo premuto e trascinalo su un altro per scambiarli.
+Double-tap a tile to choose what it shows. Hold and drag one onto another to swap them.	Tocca due volte una casella per scegliere cosa mostra. Tienila premuta e trascinala su un'altra per scambiarle.
+Dashed = already in another box (letter); picking it swaps the two.	Tratteggiato = già in un altro riquadro (lettera); sceglierlo scambia i due.
+Dashed = a menu already on another swipe (arrow); picking it swaps the two.	Tratteggiato = menu già su un altro scorrimento (freccia); sceglierlo scambia i due.
+Dashed = already on another tile (number); picking it swaps the two.	Tratteggiato = già su un'altra casella (numero); sceglierlo scambia le due.
+← blacks	← neri
+whites →	bianchi →
+Exposure, shutter and ISO	Esposizione, tempo e ISO
+Sliders in Settings and the Look editor	Cursori in Impostazioni e nell'editor dei look
+Film hues	Tinte della pellicola
+Film's own	Della pellicola
+Softer	Più lievi
+Faithful	Fedeli
+Film's own: each stock's hue shifts as its data gives them (reds toward orange, greens toward yellow, blues toward cyan). Softer: half of those shifts. Faithful: hues stay where they were in the scene; the film keeps its tones, saturation and grain. RAW files are never affected.	Della pellicola: gli spostamenti di tinta di ogni pellicola come li danno i suoi dati (rossi verso l'arancio, verdi verso il giallo, blu verso il ciano). Più lievi: metà di quegli spostamenti. Fedeli: le tinte restano quelle della scena; la pellicola mantiene toni, saturazione e grana. I file RAW non cambiano mai.
+DIM · NIGHT?	BUIO · NOTTE?
+Night mode on	Modalità notte attiva
+Suggest night mode in dim light	Suggerisci la modalità notte con poca luce
+Pick a mode. Its controls are the same here and in the bar over the preview. Drive (burst, night) is paused while a mode is on; the self-timer still works.	Scegli una modalità. I suoi controlli sono gli stessi qui e nella barra sopra l'anteprima. Lo scatto (raffica, notte) è in pausa mentre una modalità è attiva; l'autoscatto funziona comunque.
+{0} frames are already taken: finish or undo first	{0} fotogrammi sono già stati scattati: termina o annulla prima
+{0} frames	{0} fotogrammi
+Equal mix	Mix uguale
+Ghost {0} %	Fantasma {0} %
+Add mixes the frames, each showing through at its share. Lighten keeps the brightest of the frames at each spot (light subjects on dark), Darken the darkest (dark shapes on light).	Aggiungi mescola i fotogrammi, ognuno visibile secondo la sua quota. Schiarisci tiene in ogni punto il più chiaro dei fotogrammi (soggetti chiari sul scuro), Scurisci il più scuro (forme scure sul chiaro).
+Which frame comes out stronger in the mix. With 2 frames: First ++ ≈ 95 / 5, First + 75 / 25, Equal 50 / 50, Last + 25 / 75, Last ++ 5 / 95.	Quale fotogramma esce più forte nel mix. Con 2 fotogrammi: Primo ++ ≈ 95 / 5, Primo + 75 / 25, Uguale 50 / 50, Ultimo + 25 / 75, Ultimo ++ 5 / 95.
+How strongly the frames already taken show over the viewfinder, to line up the next one. Only the viewfinder: the photo isn't changed.	Quanto si vedono nel mirino i fotogrammi già scattati, per allineare il prossimo. Solo il mirino: la foto non cambia.
+{0} steps	{0} passi
+Focus can't be set by hand	La messa a fuoco non si può impostare a mano
+Focus stack: widen the range on the ruler first	Focus stacking: prima allarga l'intervallo sulla scala
+Drag the ends to the nearest and farthest distances that must be sharp · tripod	Trascina gli estremi alla distanza più vicina e più lontana che devono essere nitide · treppiede
+Focus stack: steps (the range is set on the ruler in the shoot screen)	Focus stacking: passi (l'intervallo si imposta sulla scala nella schermata di scatto)
+Tripod or a resting phone, and a subject that doesn't move. Drag the two ends of the ruler to the nearest and farthest distances that must be sharp (left end = the closest the lens can focus, right end = infinity); the lens steps through that range and the sharp parts of every frame are kept.	Treppiede o telefono appoggiato, e un soggetto fermo. Trascina i due estremi della scala alla distanza più vicina e più lontana che devono essere nitide (estremo sinistro = la distanza minima di messa a fuoco, destro = infinito); l'obiettivo percorre quell'intervallo e si tengono le parti nitide di ogni fotogramma.
+# 1.5.69: first-run intro (IntroActivity).
+Skip	Salta
+Back	Indietro
+Next	Avanti
+Set up	Configura
+Start shooting	Inizia a scattare
+A film camera for your phone. Real film stocks developed from the sensor, a live view that matches the photo you keep, and controls you arrange yourself.	Una fotocamera a pellicola per il tuo telefono. Pellicole vere sviluppate dal sensore, una vista dal vivo uguale alla foto che salvi e comandi che disponi tu.
+Access	Accessi
+Safelight asks only for what it uses. You can change these later in the phone's settings.	Safelight chiede solo quello che usa. Puoi cambiarli più avanti nelle impostazioni del telefono.
+Needed for photos and video.	Serve per foto e video.
+Microphone	Microfono
+Sound for your videos. Leave it off if you only take photos.	L'audio dei tuoi video. Lascialo spento se scatti solo foto.
+Where your files go	Dove vanno i tuoi file
+Photos: Pictures/Safelight\nRAW (DNG + XMP): Documents/Safelight\nVideos: Movies/Safelight\nNo storage permission is needed for these.	Foto: Pictures/Safelight\nRAW (DNG + XMP): Documents/Safelight\nVideo: Movies/Safelight\nPer questi non serve il permesso di archiviazione.
+Allow	Consenti
+✓  Allowed	✓  Consentito
+Open app settings	Apri le impostazioni dell'app
+The shoot screen	La schermata di scatto
+Everything you need while shooting. Boxes, keys and tiles are yours to choose in Settings › Controls.	Tutto quello che serve mentre scatti. Riquadri, tasti e tessere li scegli tu in Impostazioni › Comandi.
+The look in use. Tap it to pick another.	Il look in uso. Toccalo per sceglierne un altro.
+Exposure boxes. A = automatic; tap one to set it by hand.	Riquadri dell'esposizione. A = automatico; toccane uno per impostarlo a mano.
+Shutter. The volume keys take a photo too.	Pulsante di scatto. Anche i tasti del volume scattano.
+DISP changes what is shown over the view.	DISP cambia cosa si vede sopra l'inquadratura.
+Locks exposure and focus.	Blocca esposizione e messa a fuoco.
+Your quick menu of tiles.	Il tuo menu rapido di tessere.
+Photo or video, front or back camera, Settings.	Foto o video, fotocamera anteriore o posteriore, Impostazioni.
+Swipe on the live view to open menus. A second swipe or tap on the same button closes them. These are your current settings; change them in Settings › Controls › Gestures.	Scorri sulla vista dal vivo per aprire i menu. Un secondo scorrimento o un tocco sullo stesso pulsante li chiude. Queste sono le tue impostazioni attuali; cambiale in Impostazioni › Comandi › Gesti.
+Swipe up: {0}	Scorri in su: {0}
+Swipe right: {0}	Scorri a destra: {0}
+Swipe down: {0}	Scorri in giù: {0}
+Swipe left: {0}	Scorri a sinistra: {0}
+Two fingers sideways: {0}	Due dita di lato: {0}
+Two fingers up or down: {0}	Due dita in su o in giù: {0}
+Tap: focus and meter there · double-tap: {0}	Tocco: messa a fuoco ed esposizione lì · doppio tocco: {0}
+A look is one of 12 spektrafilm film stocks plus your own tone, colour and grain. The live view shows the look as it will be saved.	Un look è una delle 12 pellicole spektrafilm più il tuo tono, colore e grana. La vista dal vivo mostra il look come verrà salvato.
+Looks tray: your folders and film stocks, one tap to switch.	Pannello dei look: le tue cartelle e le pellicole, un tocco per cambiare.
+The Look editor: tune a look on a photo or the live camera, compare A and B.	L'editor dei look: regola un look su una foto o sulla fotocamera dal vivo, confronta A e B.
+Exposure and creative modes	Esposizione e modalità creative
+Automatic when you want it, manual one box at a time.	Automatica quando vuoi, manuale un riquadro alla volta.
+Auto exposure protects bright areas, like film does.	L'esposizione automatica protegge le zone chiare, come fa la pellicola.
+Tap EV, Shutter speed or ISO to set it by hand. Min shutter keeps auto from going too slow.	Tocca EV, Tempo di scatto o ISO per impostarlo a mano. Tempo minimo impedisce all'automatico di andare troppo lento.
+Creative modes: Live ND, graduated ND, multi exposure, live composite, HDR bracket, focus stack.	Modalità creative: ND dal vivo, ND graduato, esposizione multipla, composito dal vivo, bracketing HDR, focus stacking.
+A few choices	Qualche scelta
+You can change all of these later.	Puoi cambiare tutto più avanti.
+Keep RAW files	Conserva i file RAW
+A DNG with its XMP next to every photo, to develop again later. Takes about 25 MB a shot.	Un DNG con il suo XMP accanto a ogni foto, da sviluppare di nuovo più tardi. Occupa circa 25 MB a scatto.
+For Settings and the Look editor. The shoot screen always stays dark.	Per Impostazioni ed editor dei look. La schermata di scatto resta sempre scura.
+Everything else is in Settings, the gear at the top right: controls, display, looks and the Look editor, photo, video and the app. Search finds any setting.\n\nThis intro stays in Settings › App.	Tutto il resto è in Impostazioni, l'ingranaggio in alto a destra: comandi, schermo, look ed editor dei look, foto, video e app. La ricerca trova qualsiasi impostazione.\n\nQuesta introduzione resta in Impostazioni › App.
+Show the intro again	Mostra di nuovo l'introduzione
+Screenshot of Safelight	Schermata di Safelight
+# 1.5.71: other lenses (Lenses, intro "Your cameras", lens button).
+Your cameras	Le tue fotocamere
+Back cameras	Fotocamere posteriori
+Front cameras	Fotocamere anteriori
+None found	Nessuna trovata
+Main	Principale
+Front	Anteriore
+Ultra-wide	Grandangolare
+Tele	Tele
+Macro	Macro
+manual exposure	esposizione manuale
+auto exposure only	solo esposizione automatica
+fixed focus	messa a fuoco fissa
+lens|flash	flash
+Kept for the phone's own camera app	Riservate all'app fotocamera del telefono
+This phone doesn't let other apps open these lenses.	Questo telefono non lascia aprire questi obiettivi ad altre app.
+Allow the camera on the page before to also look for lenses the phone doesn't list.	Consenti la fotocamera nella pagina precedente per cercare anche gli obiettivi che il telefono non elenca.
+What this phone lets Safelight use. On the shoot screen, tap the 1× button next to the flip button for the next lens, or hold it to pick one. RAW, manual exposure, focus and flash follow each lens.	Ciò che questo telefono lascia usare a Safelight. Nella schermata di scatto tocca il pulsante 1× accanto a quello per girare la fotocamera per passare all'obiettivo successivo, o tienilo premuto per sceglierne uno. RAW, esposizione manuale, messa a fuoco e flash seguono ogni obiettivo.
+This phone lets apps use one camera on each side, so there is no lens button. Flip between back and front with the button at the top or a two-finger sideways swipe.	Questo telefono lascia usare alle app una fotocamera per lato, quindi non c'è il pulsante degli obiettivi. Passa tra posteriore e anteriore con il pulsante in alto o scorrendo di lato con due dita.
+Next lens	Obiettivo successivo
+Lens	Obiettivo
+This lens keeps its own auto exposure	Questo obiettivo mantiene la sua esposizione automatica
+This phone gives apps one back camera	Questo telefono dà alle app una sola fotocamera posteriore
+This phone gives apps one front camera	Questo telefono dà alle app una sola fotocamera anteriore
+Bloom filter	Filtro bloom
+Mist filter	Filtro nebbia
+Bloom	Bloom
+Mist	Nebbia
+Small	Piccolo
+Large	Grande
+Near	Vicino
+Bloom filter: size · strength	Filtro bloom: dimensione · intensità
+Mist filter: spread · strength	Filtro nebbia: diffusione · intensità
+Handheld is fine: one photo. Like a black diffusion filter on the lens: bright lights and highlights get a soft glow, the rest stays crisp.	Va bene a mano libera: una sola foto. Come un filtro diffusore nero sull'obiettivo: luci e alte luci prendono un alone morbido, il resto resta nitido.
+Handheld is fine: one photo. Like a fog filter on the lens: light spreads over the whole picture, shadows lift, contrast softens and lights get a wide glow.	Va bene a mano libera: una sola foto. Come un filtro nebbia sull'obiettivo: la luce si sparge su tutta l'immagine, le ombre si alzano, il contrasto si ammorbidisce e le luci prendono un alone ampio.
+Size = how far the light spreads: Near keeps a glow round lights, Wide veils the whole picture. Strength = how thick the fog is.	Dimensione = quanto si sparge la luce: Vicino tiene un alone attorno alle luci, Ampio vela tutta l'immagine. Intensità = quanto è fitta la nebbia.
+Size = how far the glow reaches from lights and bright edges. Strength = how much of the light is spread; the shadows stay dark.	Dimensione = quanto arriva l'alone da luci e bordi chiari. Intensità = quanta luce viene sparsa; le ombre restano scure.
+{0} % · {1}	{0} % · {1}
+{0} stays on · tap its badge for the controls	{0} resta attivo · tocca il suo badge per i comandi
+Filters (any together, with the mode too)	Filtri (anche insieme, e con la modalità)
+Pick a mode (one at a time) and any filters: GND, Bloom and Mist stack with each other and with the mode. Their controls are the same here and in the panel over the preview. Drive (burst, night) is paused while a mode is on; the self-timer still works.	Scegli una modalità (una alla volta) e qualsiasi filtro: GND, Bloom e Nebbia si sommano tra loro e con la modalità. I comandi sono gli stessi qui e nel pannello sull'anteprima. Lo scatto (raffica, notte) è in pausa mentre una modalità è attiva; l'autoscatto funziona comunque.
+Screen light on	Luce schermo accesa
+Screen light off	Luce schermo spenta
+Can't switch cameras	Impossibile cambiare fotocamera
+RAW video records from the back camera only, so the camera can't be switched while it records.	Il video RAW registra solo dalla fotocamera posteriore, quindi non si può cambiare fotocamera durante la registrazione.
+To switch between front and back in one clip, set Codec to H.264 or HEVC (without +RAW) before you start recording.	Per passare tra anteriore e posteriore nella stessa clip, imposta Codec su H.264 o HEVC (senza +RAW) prima di iniziare a registrare.
+Can't switch cameras in a high-speed clip	Impossibile cambiare fotocamera in una clip ad alta velocità
+The back camera can't record this clip's format	La fotocamera posteriore non può registrare il formato di questa clip
+The front camera can't record this clip's format	La fotocamera anteriore non può registrare il formato di questa clip
+Halation layers	Strati dell'alonatura
+Inverted	Invertita
+Fast	Veloce
+Crystals	Cristalli
+Crystals: RAW photos are developed through a simulated emulsion. Three layers of silver-halide crystals, blue-sensitive on top and red-sensitive on the base; light spreads a little more in each deeper layer. A crystal that catches 4 photons develops into a dye cloud, and big crystals catch light first, so shadows get coarser grain and highlights finer. The crystals follow the look's film: flat tabular crystals for modern colour stocks, cubic ones for black and white and Kodachrome (tap the microscope to see both). Each RAW photo takes a few seconds longer; you can keep shooting while it works. The amount is the look's Grain, as on screen; the live picture shows grain with the same strength across tones (coarser shadows, finer highlights), drawn by the GPU.	Cristalli: le foto RAW vengono sviluppate attraverso un'emulsione simulata. Tre strati di cristalli di alogenuro d'argento, quello sensibile al blu in alto e quello sensibile al rosso sulla base; la luce si diffonde un po' di più in ogni strato più profondo. Un cristallo che cattura 4 fotoni si sviluppa in una nuvola di colorante, e i cristalli grandi catturano la luce per primi, quindi le ombre hanno una grana più grossa e le alte luci più fine. I cristalli seguono la pellicola del look: cristalli tabulari piatti per le pellicole a colori moderne, cubici per il bianco e nero e la Kodachrome (tocca il microscopio per vederli entrambi). Ogni foto RAW richiede qualche secondo in più; puoi continuare a scattare intanto. La quantità è la Grana del look, come sullo schermo; l'immagine dal vivo mostra la grana con la stessa forza sui toni (ombre più grosse, luci più fini), disegnata dalla GPU.
+Blue-sensitive layer (top) → yellow dye	Strato sensibile al blu (in alto) → colorante giallo
+Green-sensitive layer → magenta dye	Strato sensibile al verde → colorante magenta
+Red-sensitive layer (on the base) → cyan dye	Strato sensibile al rosso (sulla base) → colorante ciano
+The negative: all three dyes (tap: before development)	Il negativo: i tre coloranti (tocca: prima dello sviluppo)
+Before development: white = crystals that caught 4 photons (tap)	Prima dello sviluppo: bianco = cristalli che hanno catturato 4 fotoni (tocca)
+Tabular crystals (modern colour film)	Cristalli tabulari (pellicola a colori moderna)
+Cubic crystals (Kodachrome)	Cristalli cubici (Kodachrome)
+Cubic crystals, silver image (black and white)	Cristalli cubici, immagine d'argento (bianco e nero)
+top of the emulsion	parte alta dell'emulsione
+Middle	Centro
+Bottom (on the base) → developed silver	Fondo (sulla base) → argento sviluppato
+blue-sensitive layer (top) → yellow dye	strato sensibile al blu (in alto) → colorante giallo
+The negative: all the silver (tap: before development)	Il negativo: tutto l'argento (tocca: prima dello sviluppo)
+Bleach bypass	Bleach bypass
+Bleach bypass: {0}	Bleach bypass: {0}
+the look's own	quello del look
+Skips the bleach: the silver stays in the film with the dyes. Less colour, harder contrast, deeper blacks.	Salta la sbianca: l'argento resta nella pellicola insieme ai coloranti. Meno colore, contrasto più duro, neri più profondi.
+Bleach bypass needs a colour film stock: a black-and-white image is silver already.	Il bleach bypass richiede una pellicola a colori: un'immagine in bianco e nero è già argento.
+Filters & process	Filtri e trattamento
+Not saved	Non salvato
+Grain type	Tipo di grana
+Saved with this look: picking the look turns these on (or off). A tap on their Q menu tile changes them until you pick another look; • on the tile marks the look's own value. Crystals grain is for RAW photos. White balance Daylight or Tungsten keeps the film's own balance: a daylight film goes warm under lamps, a tungsten film blue in daylight.	Salvati con questo look: scegliendo il look si accendono (o spengono). Un tocco sul loro riquadro del menu Q li cambia finché non scegli un altro look; • sul riquadro indica il valore del look. La grana Cristalli è per le foto RAW. Il bilanciamento Luce diurna o Tungsteno mantiene quello della pellicola: una pellicola daylight diventa calda sotto le lampade, una tungsten blu alla luce del giorno.
+Custom	Personalizzato
+Kelvin	Kelvin
+WB tint	Tinta WB
+Filter warmth	Calore filtro
+Filter tint	Tinta filtro
+No looks.	Nessun look.
+Search looks or film stocks	Cerca look o pellicole
+All looks in one list	Tutti i look in un solo elenco
+Tap to choose another	Tocca per sceglierne un altro
+Subfolders in the shoot screen's Looks menu	Sottocartelle nel menu Look della schermata di scatto
+Off: the Looks menu shows your top-level folders only; each one holds all the looks of its subfolders in one set. Folders hidden from the Looks menu stay out either way.	Spento: il menu Look mostra solo le cartelle principali; ognuna raccoglie insieme tutti i look delle sue sottocartelle. Le cartelle nascoste dal menu Look restano fuori in ogni caso.
+With subfolders	Con sottocartelle
+Set by the look: picking it again brings this back.	Impostato dal look: sceglierlo di nuovo lo ripristina.
+The look sets	Il look imposta
+: changed until you pick a look again.	: cambiato finché non scegli di nuovo un look.
+No app can open this file	Nessuna app può aprire questo file
+Videos	Video
+As shot	Come scattata
+Search looks	Cerca look
+Select all	Seleziona tutte
+Clear	Deseleziona
+Show more	Mostra altre
+new	nuova
+Tick	Seleziona
+Untick	Deseleziona
+shot with	scattata con
+Pick a RAW photo below	Scegli una foto RAW qui sotto
+No RAW photos yet	Ancora nessuna foto RAW
+Reading the RAW…	Lettura del RAW…
+Can't develop this DNG	Impossibile sviluppare questo DNG
+Tick a photo first	Prima seleziona una foto
+Develop RAW photos	Sviluppa foto RAW
+RAW photos · tick to develop several	Foto RAW · selezionane più di una per svilupparle insieme
+RAW photos and videos with any look	Foto e video RAW con qualsiasi look
+Develop 1 photo	Sviluppa 1 foto
+Develop {0} photos	Sviluppa {0} foto
+Developing {0} of {1}	Sviluppo {0} di {1}
+1 photo saved to Pictures/Safelight	1 foto salvata in Pictures/Safelight
+{0} photos saved to Pictures/Safelight	{0} foto salvate in Pictures/Safelight
+{0} failed	{0} non riuscite
+Turn on Settings › Photo › Files › DNG + XMP; photos taken with it can be developed again here.	Attiva Impostazioni › Foto › File › DNG + XMP; le foto scattate così si possono sviluppare di nuovo qui.
+Look tiles	Riquadri dei look
+Photo preview	Anteprima su foto
+Film canister	Rullino
+What the tiles in the shoot screen's Looks menu show. Film canister: a canister in the film's colours with its speed, easy to tell apart at a glance. Either way the coloured edge is the film type (colour, cine, slide, B&W, styled) and a moon marks looks balanced for tungsten light.	Cosa mostrano i riquadri nel menu Look della schermata di scatto. Rullino: un rullino nei colori della pellicola con la sua sensibilità, facile da riconoscere al volo. In entrambi i casi il bordo colorato è il tipo di pellicola (colore, cinema, diapositiva, B&N, stilizzato) e una luna indica i look bilanciati per la luce al tungsteno.
+Swipe ↔ next look · ↕ next type	Scorri ↔ look successivo · ↕ tipo successivo
+Daylight looks only	Solo look per luce diurna
+Tungsten looks only	Solo look per tungsteno
+No looks for that light	Nessun look per quella luce
+No looks here.	Nessun look qui.
+Next film type	Tipo di pellicola successivo
+Previous film type	Tipo di pellicola precedente
+Cine	Cinema
+Slide	Diapositiva
+Styled	Stilizzati
+Colour negative	Negativo a colori
+Cinema film	Pellicola cinema
+Slide film	Diapositiva
+Styled looks	Look stilizzati
+Spektrafilm stocks	Pellicole spektrafilm
+tungsten	tungsteno
+base stock	pellicola base
+Black & white	Bianco e nero
+Strip	Striscia
+Tap a look	Tocca un look
+Swipe ↔ looks · ↕ type	Scorri ↔ look · ↕ tipo
+Show the looks as a strip	Mostra i look in una striscia
+Show the looks as a grid	Mostra i look in una griglia
+Film types	Tipi di pellicola
+Base stocks	Pellicole base
+Favourites	Preferiti
+hold a look to add it	tieni premuto un look per aggiungerlo
+empty	vuoto
+removed from favourites	tolto dai preferiti
+added to favourites	aggiunto ai preferiti
+tap for the next view	tocca per la vista successiva
+Tap a look · hold for favourites	Tocca un look · tieni premuto per i preferiti
+Swipe ↔ looks · ↕ views · hold ♥	Scorri ↔ look · ↕ viste · tieni premuto ♥
+No favourites yet. Hold a look in the strip to add it here.	Ancora nessun preferito. Tieni premuto un look nella striscia per aggiungerlo qui.
+Col+BW	Col+BN
+Colour looks only	Solo look a colori
+Black-and-white looks only	Solo look in bianco e nero
+Colour and B&W	Colore e B&N
+Any light	Qualsiasi luce
+tap to change	tocca per cambiare
+No looks for that filter	Nessun look per quel filtro
+Any	Tutte
+Day	Giorno
+Swipe views	Viste da scorrere
+Swiping up or down on the film strip in the shoot screen's Looks menu goes through these views in this order and wraps round. Switch a view off to skip it; drag ≡ to move it. Your folders that show in the Looks menu are views too, and so are smart views: saved filters of where the looks come from, film type, light and colour. Photo and video keep their own list. On the shoot screen, hold the view's name under the strip to do the same there.	Scorrendo in su o in giù sulla striscia di pellicola nel menu Look della schermata di scatto si passa per queste viste in quest'ordine, ricominciando dall'inizio. Spegni una vista per saltarla; trascina ≡ per spostarla. Anche le tue cartelle visibili nel menu Look sono viste, e così le viste smart: filtri salvati per provenienza dei look, tipo di pellicola, luce e colore. Foto e video hanno ciascuno la propria lista. Nella schermata di scatto, tieni premuto il nome della vista sotto la striscia per fare lo stesso lì.
+Smart view	Vista smart
+Smart view…	Vista smart…
+Smart view · tap to edit	Vista smart · tocca per modificare
+Your folder	La tua cartella
+Hold a look in the strip to add it	Tieni premuto un look nella striscia per aggiungerlo
+The last ones you used	Gli ultimi che hai usato
+The bare spektrafilm stocks	Le pellicole spektrafilm pure
+Colour · Cine · Slide · B&W · Styled	Colore · Cinema · Diapositiva · B&N · Stilizzati
+One view has to stay on	Almeno una vista deve restare attiva
+New smart view	Nuova vista smart
+Name (optional)	Nome (facoltativo)
+Looks from	Look da
+Film type	Tipo di pellicola
+5 types	5 tipi
+look	look
+Views	Viste
+Edit views	Modifica viste
+Back to the strip	Torna alla striscia
+Hide	Nascondi
+Drag to move	Trascina per spostare
+Hidden · tap to add back	Nascoste · tocca per riaggiungere
+Tap for the next view, hold for all views	Tocca per la vista successiva, tieni premuto per tutte le viste
+Daylight only	Solo luce diurna
+Tungsten only	Solo tungsteno
+Colour only	Solo colore
+B&W only	Solo BN
+Colour + B&W	Colore + BN
+Colour mark	Colore etichetta
+The film strip	La striscia di pellicola
+Views and the Look editor	Viste ed editor dei look
+Swipe sideways through your looks. The one that stops in the middle is on.	Scorri di lato tra i tuoi look. Quello che si ferma al centro è attivo.
+Hold a look to add it to Favourites, or to take it out.	Tieni premuto un look per aggiungerlo ai Preferiti, o per toglierlo.
+Sun: daylight looks only. Moon: tungsten looks only. Tap to change.	Sole: solo look per luce diurna. Luna: solo look per tungsteno. Tocca per cambiare.
+Colour looks, black-and-white looks, or both.	Look a colori, in bianco e nero, o entrambi.
+A grid shows more looks at once.	Una griglia mostra più look insieme.
+Tap the look's name to open your looks, sorted by film. Each one is a drawn canister or the look on a photo: choose in Settings › Looks, editor & develop › Library.	Tocca il nome del look per aprire i tuoi look, ordinati per pellicola. Ognuno è un rullino disegnato o il look su una foto: scegli in Impostazioni › Look, editor e sviluppo › Libreria.
+A look is one of 22 spektrafilm film stocks plus your own tone, colour and grain. Your folders show up as views too.	Un look è una delle 22 pellicole spektrafilm più il tuo tono, colore e grana. Anche le tue cartelle diventano viste.
+The view: swipe up or down on the strip, or tap here, for the next. Hold for all views.	La vista: scorri su o giù sulla striscia, o tocca qui, per la prossima. Tieni per tutte.
+In Settings › Swipe views, turn views on or off and drag ≡ to reorder them.	In Impostazioni › Viste da scorrere accendi o spegni le viste e trascina ≡ per riordinarle.
++ Smart view: a saved filter (source, film type, light, colour) with its own colour.	+ Vista smart: un filtro salvato (origine, pellicola, luce, colore) col suo colore.
+The Look editor: tune a look on a photo or live. Photos kept with RAW can take another look.	L'editor dei look: regola un look su una foto o dal vivo. Le foto con RAW possono cambiare look.
+Both	Entrambi
+Day/Night	Giorno/Notte
+C/B&W	C/BN
+Viewfinder	Mirino
+RAW sensor	Sensore RAW
+Phone stream	Flusso del telefono
+RAW sensor: the live picture is developed from the same sensor data as your RAW photos, so it matches them. Phone stream: the phone's processed preview, lighter on the battery. The front camera always uses the phone stream.	Sensore RAW: l'immagine dal vivo è sviluppata dagli stessi dati del sensore delle foto RAW, quindi corrisponde a quelle. Flusso del telefono: l'anteprima elaborata dal telefono, consuma meno batteria. La fotocamera frontale usa sempre il flusso del telefono.
+Look from a photo…	Look da una foto…
+That photo has no Safelight look in it	Quella foto non contiene un look di Safelight
+Paper preflash	Preflash della carta
+Flashes the paper with a little even light before printing: highlights print a touch greyer and keep their detail, shadows stay. A softer print.	Dà alla carta un breve lampo di luce uniforme prima della stampa: le alte luci escono un po' più grigie e conservano il dettaglio, le ombre restano. Una stampa più morbida.
+Edge effects	Effetti di bordo
+As the film develops, dense areas hold back development next to them: edges come out crisper, with a fine light and dark rim. Colour film stocks.	Durante lo sviluppo le zone dense frenano lo sviluppo accanto a sé: i bordi escono più nitidi, con un sottile alone chiaro e scuro. Pellicole a colori.
+Scanner glare	Riflessi dello scanner
+Stray light in the scanner or enlarger: a faint even veil that lifts the blacks and softens the deepest shadows.	Luce parassita nello scanner o nell'ingranditore: un velo uniforme e leggero che alza i neri e ammorbidisce le ombre più profonde.
+Printed on	Stampata su
+the film's own	quella della pellicola
+Portra Endura	Portra Endura
+Supra Endura	Supra Endura
+Ultra Endura	Ultra Endura
+Endura Premier	Endura Premier
+Ektacolor Edge	Ektacolor Edge
+Crystal Archive II	Crystal Archive II
+2383 cinema print	Copia cinema 2383
+2393 cinema print	Copia cinema 2393
+Kodak's portrait paper: soft contrast, gentle colour, kind to skin.	La carta da ritratto di Kodak: contrasto morbido, colori delicati, gentile con la pelle.
+Kodak's punchier portrait paper: more contrast and colour than Portra Endura.	La carta da ritratto più incisiva di Kodak: più contrasto e colore della Portra Endura.
+Kodak's most saturated colour paper: vivid, contrasty prints.	La carta a colori più satura di Kodak: stampe vivaci e contrastate.
+Kodak's newer all-round paper: rich colour, deep blacks.	La carta universale più recente di Kodak: colori ricchi, neri profondi.
+Kodak's everyday lab paper: bright, a little warm.	La carta da laboratorio di tutti i giorni di Kodak: luminosa, un po' calda.
+Fujifilm's paper: cooler greens and blues, crisp whites.	La carta di Fujifilm: verdi e blu più freddi, bianchi netti.
+Kodak's cinema release print: deep blacks, warm highlights, the film-theatre look.	La copia cinema di Kodak: neri profondi, alte luci calde, l'aspetto della sala cinematografica.
+Kodak's premier cinema print: richer blacks and more saturation than 2383.	La copia cinema premium di Kodak: neri più ricchi e più saturazione della 2383.
+Auto WB	WB automatico
+Looks come in this order	I look arrivano in quest'ordine
+Within each group a view keeps its own order: slow to fast film, Recent by use.	In ogni gruppo una vista tiene il suo ordine: dalla pellicola più lenta alla più veloce, Recenti per uso.
+Standard order	Ordine standard
+Your order	Il tuo ordine
+Order of the looks in	Ordine dei look in
+No looks in this view yet.	Ancora nessun look in questa vista.
+Start again from the standard order	Riparti dall'ordine standard
+Order	Ordine
+Standard order of looks	Ordine standard dei look
+The order set in Settings › Looks, editor & develop › Swipe views, the same in every view:	L'ordine impostato in Impostazioni › Look, editor e sviluppo › Viste da scorrere, uguale in ogni vista:
+Drag ≡ to move a look. Looks added to this view later go after yours, in the standard order.	Trascina ≡ per spostare un look. I look aggiunti in seguito a questa vista vanno dopo i tuoi, nell'ordine standard.
+Every view lists its looks in this order unless you give it your own (⇅ beside the view). Drag ≡ to choose which link sorts first; hold a tile and drag it sideways to move it.	Ogni vista elenca i suoi look in quest'ordine, a meno che tu non le dia il tuo (⇅ accanto alla vista). Trascina ≡ per scegliere quale anello ordina per primo; tieni premuta una casella e trascinala di lato per spostarla.
+Picture from	Immagine da
+RAW sensor: every frame is developed from the sensor's own data through the film, like your RAW photos, with no noise reduction, sharpening or stabilisation from the phone. Up to 30 fps and the size of the binned sensor (about 2K); faster or bigger formats, the front camera and HEVC + RAW use the phone stream. Phone stream: the phone's processed video, lighter on battery and heat.	Sensore RAW: ogni fotogramma è sviluppato dai dati del sensore attraverso la pellicola, come le tue foto RAW, senza riduzione del rumore, nitidezza o stabilizzazione del telefono. Fino a 30 fps e alla dimensione del sensore raggruppato (circa 2K); formati più veloci o più grandi, la fotocamera frontale e HEVC + RAW usano il flusso del telefono. Flusso del telefono: il video elaborato dal telefono, più leggero su batteria e calore.
+Film video from RAW isn't possible in this mode; using the phone's video stream	Il video su pellicola da RAW non è possibile in questa modalità; uso il flusso video del telefono
+Unprocessed	Non elaborato
+Camcorder	Videocamera
+Live music	Musica dal vivo
+Unprocessed: the microphones as they are, no noise reduction or automatic level (quieter, natural). Camcorder: the phone's video tuning. Standard: the phone's usual processing. Live music: tuned for loud music and singing. If the phone refuses one, Camcorder is used.	Non elaborato: i microfoni così come sono, senza riduzione del rumore né livello automatico (più basso, naturale). Videocamera: la taratura video del telefono. Standard: l'elaborazione abituale del telefono. Musica dal vivo: tarato per musica forte e canto. Se il telefono ne rifiuta uno, si usa Videocamera.
+Recording · exposure and colour locked	Registrazione · esposizione e colore bloccati
+Blend into {0} fps	Fondi in {0} fps
+Records at {0} fps and blends each two frames into one: a {1} fps clip with natural motion blur, as from a film camera's open shutter, and less noise. Uses the phone stream (film video from RAW runs at up to 30 fps).	Registra a {0} fps e fonde ogni due fotogrammi in uno: una clip a {1} fps con un mosso naturale, come dall'otturatore aperto di una cinepresa, e meno rumore. Usa il flusso del telefono (il video su pellicola da RAW arriva a 30 fps).
+Uncompressed sound (WAV)	Audio non compresso (WAV)
+Also saves the sound as it was recorded, 48 kHz 16-bit, as a WAV named like the clip in Documents/Safelight, starting with the clip's first frame, for editing. The clip keeps its own compressed sound.	Salva anche l'audio così com'è stato registrato, 48 kHz 16 bit, come WAV con lo stesso nome della clip in Documents/Safelight, a partire dal primo fotogramma della clip, per il montaggio. La clip mantiene il suo audio compresso.
+Safelight (gyro)	Safelight (giroscopio)
+Phone's	Del telefono
+Safelight (gyro): the clip follows a smoothed copy of how the phone moved, from the gyroscope, zoomed in about 12 % to hide the edges; works with film video from RAW. While recording the screen shows it stabilised too, and the sensor's row-by-row readout (rolling shutter) is corrected. Phone's: the camera's own stabilisation (phone stream only). Not in slow motion or on the front camera.	Safelight (giroscopio): la clip segue una copia ammorbidita dei movimenti del telefono, dal giroscopio, ingrandita di circa il 12 % per nascondere i bordi; funziona con il video su pellicola da RAW. Durante la registrazione anche lo schermo la mostra stabilizzata, e la lettura riga per riga del sensore (rolling shutter) viene corretta. Del telefono: la stabilizzazione della fotocamera (solo flusso del telefono). Non al rallentatore né con la fotocamera frontale.
+Gyroflow motion log	Registro di movimento Gyroflow
+Saves the gyroscope and accelerometer readings of each clip as a .gcsv file named like it in Documents/Safelight, so Gyroflow on a computer can stabilise it again (with lens profile and rolling shutter).	Salva le letture di giroscopio e accelerometro di ogni clip in un file .gcsv con lo stesso nome in Documents/Safelight, così Gyroflow su un computer può stabilizzarla di nuovo (con profilo dell'obiettivo e rolling shutter).
+# 1.5.127: camera-body themes, Look editor, Develop with the looks
+Theme's own	Del tema
+Editor	Editor
+Develop photos and videos kept with RAW again, with any look. The originals stay as they are.	Sviluppa di nuovo foto e video salvati con RAW, con qualsiasi look. Gli originali restano come sono.
+Leica M6	Leica M6
+Nikon FM2	Nikon FM2
+Zorki 4	Zorki 4
+Yashica FX-3	Yashica FX-3
+Contax T2	Contax T2
+Olympus Pen F	Olympus Pen F
+Olympus OM-1	Olympus OM-1
+Hasselblad 500C/M	Hasselblad 500C/M
+Canon AE-1 Program	Canon AE-1 Program
+Nikon F3	Nikon F3
+Polaroid SX-70	Polaroid SX-70
+Olympus Trip 35	Olympus Trip 35
+Pentax 67	Pentax 67
+Rolleiflex 2.8F	Rolleiflex 2.8F
+Holga 120N	Holga 120N
+Silver chrome over vulcanite; the Summicron's mustard-yellow feet scale.	Cromo argento su vulcanite; la scala in piedi giallo senape del Summicron.
+Chrome and black; the orange smallest aperture of AI-S Nikkors.	Cromo e nero; il diaframma più chiuso in arancione degli obiettivi Nikkor AI-S.
+Soviet chrome and black engraving; Jupiter-8. The red is a choice: the camera has no colour.	Cromo sovietico e incisioni nere; Jupiter-8. Il rosso è una scelta: la fotocamera non ha colori.
+Plain black; the green middle LED of its meter.	Nero semplice; il LED verde centrale del suo esposimetro.
+Champagne titanium; the sapphire release and Zeiss T* red.	Titanio champagne; il pulsante di scatto in zaffiro e il rosso Zeiss T*.
+Flat chrome top over black, half frame. The warm tone is a choice: the body has no colour.	Calotta piatta cromata su nero, mezzo formato. Il tono caldo è una scelta: il corpo non ha colori.
+Chrome and black; Zuiko green (focal length) and orange (feet scale).	Cromo e nero; il verde Zuiko (lunghezza focale) e l'arancione (scala in piedi).
+Satin chrome and black, all square; the Zeiss T* red.	Cromo satinato e nero, tutto quadrato; il rosso Zeiss T*.
+Black body; the red LED digits in its finder.	Corpo nero; le cifre LED rosse nel mirino.
+Matte black; Giugiaro's thin red stripe.	Nero opaco; la sottile riga rossa di Giugiaro.
+Brushed chrome and tan leather; the red shutter button.	Cromo spazzolato e pelle color cuoio; il pulsante di scatto rosso.
+Silver top over black; the red flag in its finder.	Calotta argento su nero; la bandierina rossa nel mirino.
+Big black body; the walnut grip.	Grande corpo nero; l'impugnatura in noce.
+Chrome and black leatherette; the violet glint of the coated Planar.	Cromo e similpelle nera; il riflesso viola del Planar trattato.
+Black plastic; the yellow of the sunny symbol.	Plastica nera; il giallo del simbolo del sole.
+RAW photos	Foto RAW
+RAW videos	Video RAW
+Silver chrome over vulcanite; the red dot.	Cromo argento su vulcanite; il bollino rosso.
+Body texture	Rivestimento
+Brushed	Spazzolato
+Leather	Pelle
+Plain	Liscio
+Silver chrome over vulcanite; the red dot.	Cromo argento su vulcanite; il bollino rosso.
+Flat chrome top over black, half frame; the gothic F. The camera has no colour: the accent is its chrome.	Calotta piatta cromata sul nero, mezzo formato; la F gotica. La fotocamera non ha colori: l'accento è il suo cromo.
+Chrome prism over pebbled black; the orange smallest aperture of AI-S Nikkors.	Prisma cromato sul nero zigrinato; l'arancione del diaframma più chiuso dei Nikkor AI-S.
+Chrome and black; the green A of FD lenses.	Cromo e nero; la A verde degli obiettivi FD.
+Champagne titanium; the sapphire shutter release.	Titanio champagne; il pulsante di scatto in zaffiro.
+Soviet chrome and coarse black leatherette; the red П of a coated lens.	Cromo sovietico e similpelle nera a grana grossa; la П rossa di un obiettivo trattato.
+Satin chrome and black leatherette, all square; the red T* of its Zeiss lenses.	Cromo satinato e similpelle nera, tutto squadrato; la T* rossa dei suoi obiettivi Zeiss.
+Small chrome prism over black; Zuiko green (focal length).	Piccolo prisma cromato sul nero; il verde Zuiko (lunghezza focale).
+All black, no chrome; Giugiaro's thin red stripe.	Tutta nera, senza cromo; la sottile striscia rossa di Giugiaro.
+Brushed chrome on tan leather; the red shutter button.	Cromo spazzolato su pelle color cuoio; il pulsante di scatto rosso.
+Black chrome	Cromo nero
+Black paint, worn	Vernice nera, consumata
+Silver chrome	Cromo argento
+Chrome	Cromo
+Black paint	Vernice nera
+Black	Nero
+Titanium	Titanio
+Black titanium	Titanio nero
+Titanium (F3/T)	Titanio (F3/T)
+Chrome and tan	Cromo e cuoio
+Chrome and black	Cromo e nero
+Leica M6: silver chrome over vulcanite; the red dot.	Leica M6: cromo argento su vulcanite; il bollino rosso.
+Leica M6: black chrome over vulcanite, white engraving; the red dot.	Leica M6: cromo nero su vulcanite, incisioni bianche; il bollino rosso.
+Leica M6 in black paint, worn through to the brass at the edges; the red dot.	Leica M6 verniciata nera, consumata fino all'ottone sui bordi; il bollino rosso.
+Olympus Pen F: flat chrome top over black, half frame; the gothic F. The camera has no colour: the accent is its chrome.	Olympus Pen F: calotta piatta cromata sul nero, mezzo formato; la F gotica. La fotocamera non ha colori: l'accento è il suo cromo.
+Olympus Pen F in black: black top over black, half frame; the gothic F.	Olympus Pen F nera: calotta nera sul nero, mezzo formato; la F gotica.
+Nikon FM2: chrome prism over pebbled black; the orange smallest aperture of AI-S Nikkors.	Nikon FM2: prisma cromato sul nero zigrinato; l'arancione del diaframma più chiuso dei Nikkor AI-S.
+Nikon FM2 in black; the orange smallest aperture of AI-S Nikkors.	Nikon FM2 nera; l'arancione del diaframma più chiuso dei Nikkor AI-S.
+Canon AE-1 Program: chrome and black; the green A of FD lenses.	Canon AE-1 Program: cromo e nero; la A verde degli obiettivi FD.
+Canon AE-1 Program in black; the green A of FD lenses.	Canon AE-1 Program nera; la A verde degli obiettivi FD.
+Contax T2: champagne titanium; the sapphire shutter release.	Contax T2: titanio champagne; il pulsante di scatto in zaffiro.
+Contax T2 in black titanium; the sapphire shutter release.	Contax T2 in titanio nero; il pulsante di scatto in zaffiro.
+Zorki 4: Soviet chrome and coarse black leatherette; the red П of a coated lens.	Zorki 4: cromo sovietico e similpelle nera a grana grossa; la П rossa di un obiettivo trattato.
+Hasselblad 500C/M: satin chrome and black leatherette, all square; the red T* of its Zeiss lenses.	Hasselblad 500C/M: cromo satinato e similpelle nera, tutto squadrato; la T* rossa dei suoi obiettivi Zeiss.
+Hasselblad 500C/M in black, all square; the red T* of its Zeiss lenses.	Hasselblad 500C/M nera, tutto squadrato; la T* rossa dei suoi obiettivi Zeiss.
+Olympus OM-1: small chrome prism over black; Zuiko green (focal length).	Olympus OM-1: piccolo prisma cromato sul nero; il verde Zuiko (lunghezza focale).
+Olympus OM-1 in black; Zuiko green (focal length).	Olympus OM-1 nera; il verde Zuiko (lunghezza focale).
+Nikon F3: all black, no chrome; Giugiaro's thin red stripe.	Nikon F3: tutta nera, senza cromo; la sottile striscia rossa di Giugiaro.
+Nikon F3/T: champagne titanium over black; Giugiaro's thin red stripe.	Nikon F3/T: titanio champagne sul nero; la sottile striscia rossa di Giugiaro.
+Polaroid SX-70: brushed chrome on tan leather; the red shutter button.	Polaroid SX-70: cromo spazzolato su pelle color cuoio; il pulsante di scatto rosso.
+Polaroid SX-70 Alpha 1: brushed chrome on black leather; the red shutter button.	Polaroid SX-70 Alpha 1: cromo spazzolato su pelle nera; il pulsante di scatto rosso.
+Negative	Negativo
+All film types	Tutti i tipi di pellicola
+Negative film	Pellicola negativa
+Pick as many as you like in each row.	Scegline quante vuoi in ogni riga.
+Film types: all, negative, cine, slide or styled, in colour and B&W alike.	Tipi di pellicola: tutti, negativo, cine, diapositiva o stilizzati, a colori e in BN.
+Updates	Aggiornamenti
+Updates · {0}	Aggiornamenti · {0}
+Safelight looks for new builds in the releases of a GitHub repository, downloads the newest and asks Android to install it over this one. Looks and settings stay.	Safelight cerca nuove versioni tra le release di un repository GitHub, scarica la più recente e chiede ad Android di installarla sopra questa. Look e impostazioni restano.
+Downloading {0} %	Download {0} %
+Checking GitHub…	Controllo su GitHub…
+Version {0} is ready to install.	La versione {0} è pronta da installare.
+Up to date ({0})	Aggiornata ({0})
+Installed: {0}	Installata: {0}
+Install {0}	Installa {0}
+Check now	Controlla ora
+Check when Settings opens	Controlla all'apertura delle Impostazioni
+Repository	Repository
+Access token	Token di accesso
+owner/name	proprietario/nome
+Only for a private repository	Solo per un repository privato
+For a private repository: on github.com, Settings › Developer settings › Fine-grained tokens, give it this repository only, with Contents: Read-only, and paste it here. It stays on this phone.	Per un repository privato: su github.com, Settings › Developer settings › Fine-grained tokens, dagli solo questo repository, con Contents: Read-only, e incollalo qui. Resta su questo telefono.
+Allow Safelight to install apps, then come back and tap Install again	Consenti a Safelight di installare app, poi torna qui e tocca di nuovo Installa
+Installing… Android may ask you to confirm.	Installazione… Android potrebbe chiederti di confermare.
+Updated.	Aggiornata.
+Update cancelled.	Aggiornamento annullato.
+Android didn't install the update: {0}	Android non ha installato l'aggiornamento: {0}
+Android didn't install the update.	Android non ha installato l'aggiornamento.
+GitHub refused the access token. Check it in Updates.	GitHub ha rifiutato il token di accesso. Controllalo in Aggiornamenti.
+GitHub refused the request (rate limit or token without access).	GitHub ha rifiutato la richiesta (limite di richieste o token senza accesso).
+Repository not found. A private repository needs an access token.	Repository non trovato. Un repository privato richiede un token di accesso.
+Repository not found, or the token can't read it.	Repository non trovato, o il token non può leggerlo.
+GitHub answered {0}.	GitHub ha risposto {0}.
+No connection to GitHub ({0}).	Nessuna connessione a GitHub ({0}).
+The download was cut short. Try again.	Il download si è interrotto. Riprova.
+The download isn't a readable app package.	Il file scaricato non è un pacchetto app leggibile.
+The download is a different app ({0}).	Il file scaricato è un'altra app ({0}).
+The download isn't newer than the installed version.	Il file scaricato non è più recente della versione installata.
+The download is signed with a different key; Android would refuse it.	Il file scaricato è firmato con un'altra chiave; Android lo rifiuterebbe.

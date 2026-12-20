@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <layer-list>
+            <item><shape android:shape="oval"><stroke android:width="4dp" android:color="@color/paper"/></shape></item>
+            <item android:inset="10dp"><shape android:shape="oval"><solid android:color="@color/accent"/></shape></item>
+        </layer-list>
+    </item>
+    <item android:state_enabled="false">
+        <layer-list>
+            <item><shape android:shape="oval"><stroke android:width="4dp" android:color="@color/muted"/></shape></item>
+            <item android:inset="10dp"><shape android:shape="oval"><solid android:color="@color/muted"/></shape></item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item><shape android:shape="oval"><stroke android:width="4dp" android:color="@color/paper"/></shape></item>
+            <item android:inset="8dp"><shape android:shape="oval"><solid android:color="@color/paper"/></shape></item>
+        </layer-list>
+    </item>
+</selector>

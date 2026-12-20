@@ -1,0 +1,25 @@
+# Safelight - Leica-inspired looks v3 (8 Dec 2026): v2 re-checked on the 1.4.4 film engine (lab-scan finish).
+# 1.5.84: L · Bleach and L · Silver use the real bleach bypass (silver left in the film) instead of desaturation.
+# The scan finish already lifts black a little, so the looks that added fade or open shadows on top now add less.
+# Delete the old "L · ..." looks first, or these import as "L · ... (2)"
+
+sfl1:L+%C2%B7+Standard:b=portra400;c=1;h=1;sh=35;mh=0.0.0.0.1.0.0.1.2.0.0.0
+sfl1:L+%C2%B7+Natural:b=portra160;h=-1;s=1;sa=-1;mh=0.0.0.0.0.0.0.1.1.0.0.0
+sfl1:L+%C2%B7+Vivid:b=ektar100;c=2;h=1;sh=40;m=1.0.0.0.0.0.0.1.1.0.0.0;mh=0.0.0.0.0.0.0.1.1.0.0.0
+sfl1:L+%C2%B7+Mono+Natural:b=doublex;c=-1;h=-1
+sfl1:L+%C2%B7+Mono+High+Contrast:b=doublex;c=4;h=1;s=-2;sh=45;g=10
+sfl1:L+%C2%B7+Pure:b=portra160;c=-1;p=1;sh=20
+sfl1:L+%C2%B7+Classic:b=vision250d;c=3;h=-1;w=2;sa=-2;g=10;ha=10;f=18;tl=1.8;m=0.0.0.0.0.0.0.-1.-1.0.0.0;mh=1.0.0.0.0.0.0.0.0.0.0.0
+sfl1:L+%C2%B7+Contemporary:b=portra400;c=-1;s=2;w=1;ts=0.6;tl=0.5;m=1.0.0.0.0.0.0.0.0.0.0.1
+sfl1:L+%C2%B7+Eternal:b=ektar100;c=3;s=-1;t=1;ts=10.10;tl=10.8;m=0.0.0.0.0.0.0.0.0.0.2.2
+sfl1:L+%C2%B7+Chrome:b=pro400h;c=2;h=-1;s=-1;sa=-2;sh=35
+sfl1:L+%C2%B7+Teal:b=vision250d;c=1;s=-1;t=-1;sa=-1;ts=6.8;tl=1.5;m=0.1.0.0.-1.0.1.1.0.0.0.0;mh=0.0.-1.2.3.2.0.-1.-2.0.0.0
+sfl1:L+%C2%B7+Brass:b=gold200;c=1;h=1;s=-1;w=2;ha=15;tb=2;tl=1.10;m=0.1.1.0.0.0.0.-1.-2.0.0.0
+sfl1:L+%C2%B7+Bleach:b=vision250d;c=1;h=-1;w=-1;sa=-3;bb=100;g=15;ts=7.12;tl=7.4
+sfl1:L+%C2%B7+Silver:b=pro400h;h=1;s=1;w=-2;sa=-3;bb=40;f=7;ts=7.8;tl=7.5;m=0.0.0.0.0.0.0.1.1.0.0.0
+sfl1:L+%C2%B7+Cine:b=vision250d;c=-1;p=1;w=2;sa=-1;g=15;gs=1;ha=25;f=3;tl=1.6
+sfl1:L+%C2%B7+Sepia:b=doublex;c=-1;g=20;gs=1;ts=1.60;tl=1.45
+sfl1:L+%C2%B7+Blue:b=doublex;c=1;ts=7.55;tl=7.40
+sfl1:L+%C2%B7+Selenium:b=doublex;c=-1;ts=9.10;tl=8.5
+sfl1:L+%C2%B7+Williams+%28mono%29:b=doublex;c=2;s=-1;sh=25;g=35;gs=1;ts=1.8;tl=1.8
+sfl1:L+%C2%B7+McCurry:b=ektar100;c=2;s=-1;w=1;sh=35;m=2.1.1.0.0.0.0.0.1.0.0.0;mh=0.0.0.0.0.0.0.1.1.0.0.0

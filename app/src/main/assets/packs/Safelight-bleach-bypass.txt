@@ -1,0 +1,13 @@
+# Safelight bleach bypass - looks with the silver left in the film (1.5.84, 15 Dec 2026)
+# Bleach bypass (skip bleach) leaves the developed silver next to the dyes: less colour, harder contrast, deep
+# blacks, as in the films of the late 1990s. Set on any look in the Lab (Develop > Filters & process) or with the
+# Bleach bypass Q menu tile. Spektrafilm stocks only; no digital finishing.
+
+# --- Negative ---
+sfl1:Bleach+bypass+250D:b=vision250d;bb=100;g=20;ha=10;wb=1
+sfl1:Bleach+bypass+500T:b=vision500t;pu=1;bb=100;g=30;gs=1;ha=30;wb=4
+sfl1:Half+bleach+Portra+400:b=portra400;bb=50;g=18;ha=8;wb=0
+sfl1:Skip+bleach+Ektar+100:b=ektar100;bb=70;g=10;ha=8;wb=0
+
+# --- Slide ---
+sfl1:Bleach+bypass+Provia:b=provia100f;bb=60;g=8;ha=6;wb=0

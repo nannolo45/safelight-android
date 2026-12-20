@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Safelight 1.0: IBM Plex Sans everywhere; colours come from Theme.kt at runtime. -->
+    <style name="Safelight" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:fontFamily">@font/plex_sans</item>
+        <item name="android:windowBackground">@color/ink</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="iconStroke">1.5</item>
+    </style>
+    <!-- 1.5.3: Settings › Appearance › Typeface (Fonts.CHOICES). -->
+    <style name="Safelight.System"><item name="android:fontFamily">sans-serif</item></style>
+    <style name="Safelight.Condensed"><item name="android:fontFamily">sans-serif-condensed</item></style>
+    <style name="Safelight.Serif"><item name="android:fontFamily">serif</item></style>
+    <style name="Safelight.Mono"><item name="android:fontFamily">@font/plex_mono</item></style>
+    <!-- 1.5.127: camera-body themes' own typefaces (Typeface: Theme's own). -->
+    <style name="Safelight.T_m6"><item name="android:fontFamily">@font/tf_m6</item></style>
+    <style name="Safelight.T_fm2"><item name="android:fontFamily">@font/tf_fm2</item></style>
+    <style name="Safelight.T_zorki"><item name="android:fontFamily">@font/tf_zorki</item></style>
+    <style name="Safelight.T_fx3"><item name="android:fontFamily">@font/tf_fx3</item></style>
+    <style name="Safelight.T_t2"><item name="android:fontFamily">@font/tf_t2</item></style>
+    <style name="Safelight.T_penf"><item name="android:fontFamily">@font/tf_penf</item></style>
+    <style name="Safelight.T_om1"><item name="android:fontFamily">@font/tf_om1</item></style>
+    <style name="Safelight.T_hb"><item name="android:fontFamily">@font/tf_hb</item></style>
+    <style name="Safelight.T_ae1"><item name="android:fontFamily">@font/tf_ae1</item></style>
+    <style name="Safelight.T_f3"><item name="android:fontFamily">@font/tf_f3</item></style>
+    <style name="Safelight.T_sx70"><item name="android:fontFamily">@font/tf_sx70</item></style>
+    <style name="Safelight.T_trip"><item name="android:fontFamily">@font/tf_trip</item></style>
+    <style name="Safelight.T_p67"><item name="android:fontFamily">@font/tf_p67</item></style>
+    <style name="Safelight.T_rollei"><item name="android:fontFamily">@font/tf_rollei</item></style>
+    <style name="Safelight.T_holga"><item name="android:fontFamily">@font/tf_holga</item></style>
+    <!-- 1.5.127: icon line weight per theme, laid over the activity theme (Themes.apply). -->
+    <style name="IconStroke" />
+    <style name="IconStroke.Thin"><item name="iconStroke">1.25</item></style>
+    <style name="IconStroke.Regular"><item name="iconStroke">1.5</item></style>
+    <style name="IconStroke.Medium"><item name="iconStroke">1.75</item></style>
+    <style name="IconStroke.Bold"><item name="iconStroke">2.0</item></style>
+</resources>

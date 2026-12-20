@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.5.120: Auto white balance (a ringed A) for the look-order chain, beside the sun and moon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M12 2.75a9.25 9.25 0 1 1 0 18.5a9.25 9.25 0 1 1 0 -18.5z" android:strokeColor="#FFF2EDE4" android:strokeWidth="?attr/iconStroke"/>
+    <path android:pathData="M8.25 17l3.75 -10l3.75 10M9.6 13.5h4.8" android:strokeColor="#FFF2EDE4" android:strokeWidth="?attr/iconStroke" android:strokeLineCap="square" android:strokeLineJoin="miter"/>
+</vector>

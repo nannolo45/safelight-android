@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spektra Cam – Round 9 mockups</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1b1917;font-family:Inter,system-ui,sans-serif;color:#F2EDE4}
+.wrap{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding:20px 8px}
+.col h2{font:600 12px system-ui;letter-spacing:.12em;color:#8F887E;margin:0 0 8px 4px;text-transform:uppercase;max-width:390px;line-height:1.5}
+.ph{width:390px;max-width:100vw;height:844px;background:#0E0D0C;border-radius:28px;position:relative;overflow:hidden;display:flex;flex-direction:column;user-select:none}
+.cond{font-family:"Barlow Condensed","Roboto Condensed",system-ui}
+.cap{font-size:11px;letter-spacing:.14em;color:#8F887E;text-transform:uppercase}
+.acc{color:#E8A13A}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:#1E1B19;white-space:nowrap}
+.on{background:#E8A13A!important;color:#2a1a04!important}
+.top{height:64px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 14px 6px 16px;gap:8px}
+.ico{width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;flex:none}
+.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:#2A2622;padding:8px 14px;border-radius:10px;font-size:13px;display:none;white-space:nowrap;z-index:9}
+/* shoot */
+.pv{position:relative;height:520px;flex:none;background:linear-gradient(#59646d 0 40%,#6b5d4f 40% 72%,#463b31 72%);overflow:hidden}
+.face{position:absolute;left:54%;top:30%;width:84px;height:104px;border-radius:42px 42px 38px 38px;background:#c9a184}
+.face i{position:absolute;top:40px;width:10px;height:6px;border-radius:3px;background:#3b2a22}
+.frame{position:absolute;border:1.5px solid #F2EDE4;border-radius:5px;pointer-events:none;transition:all .15s}
+.badges{position:absolute;left:10px;top:10px;display:flex;gap:5px}.badge{background:rgba(14,13,12,.8);border-radius:6px;padding:3px 7px;font-size:12px}
+.qm{position:absolute;inset:auto 0 0 0;background:#141210f2;padding:12px;display:none}
+.qgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.qt{background:#1E1B19;border-radius:10px;padding:8px 4px;text-align:center;cursor:pointer;min-height:58px}
+.qt .cap{font-size:10px;letter-spacing:.06em}.qt b{display:block;font-weight:500;font-size:14px;margin-top:3px}
+.qt.lit b{color:#E8A13A}
+.pin{display:flex;align-items:center;gap:8px;padding:8px 14px;height:56px;flex:none}
+.pill{border-radius:10px;padding:3px 9px;text-align:center;line-height:1.2;min-width:58px;background:#1E1B19}.pill b{display:block;font-weight:500;font-size:14px;color:#B9B1A5}
+input[type=range]{accent-color:#E8A13A;flex:1;min-width:0}
+.bot{flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+.shut{width:76px;height:76px;border-radius:50%;background:#F2EDE4}
+.dpad{display:grid;grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px);gap:2px}.dpad button{font-size:10px;border-radius:8px;padding:0}
+/* lab */
+.labimg{height:300px;flex:none;position:relative;overflow:hidden}
+.labimg .half{position:absolute;top:0;bottom:0}
+.labimg span.tag{position:absolute;top:8px;background:#0E0D0Ccc;border-radius:6px;padding:3px 8px;font-size:11px;letter-spacing:.12em;z-index:2}
+.refbar{display:flex;gap:6px;align-items:center;padding:8px 12px;flex:none}
+.refbar button{border-radius:14px;padding:6px 11px;font-size:13px}
+.lib{display:flex;gap:8px;padding:6px 12px;flex:1;min-height:0}
+.folders{width:100px;flex:none;display:flex;flex-direction:column;gap:3px}
+.folders button{background:transparent;text-align:left;border-radius:9px;padding:8px 9px;font-size:13px;display:flex;justify-content:space-between}
+.folders button.cur{background:#2A2622}
+.grid{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start;overflow:auto}
+.card{font-size:12px;cursor:pointer;border-radius:8px;padding:2px;border:2px solid transparent;line-height:1.25}
+.card .sw{height:46px;border-radius:6px;margin-bottom:3px}
+.card.act{border-color:#E8A13A}
+.acts{display:flex;gap:6px;padding:8px 12px 14px}.acts button{flex:1;border-radius:10px;padding:10px 2px;font-size:13px}
+.tabsL{display:flex;justify-content:space-between;padding:0 14px;border-bottom:1px solid #2A2622}
+.tabsL button{background:none;padding:12px 2px;font-size:12px;letter-spacing:.12em;color:#8F887E}.tabsL button.cur{color:#F2EDE4;border-bottom:2px solid #E8A13A}
+.sl{display:flex;align-items:center;gap:10px;padding:9px 16px;font-size:14px}.sl span:first-child{width:90px;color:#B9B1A5}.sl b{width:34px;text-align:right;font-weight:500}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#171513;border-radius:18px 18px 0 0;padding:14px;display:none;z-index:5;max-height:70%;overflow:auto}
+.shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.shot{position:relative;height:62px;border-radius:7px;cursor:pointer;border:2px solid transparent}
+.shot.cur{border-color:#E8A13A}.shot .st{position:absolute;right:3px;top:2px;font-size:14px;color:#F2EDE4;text-shadow:0 0 3px #000}.shot .st.pinned{color:#E8A13A}
+/* settings */
+.stabs{display:flex;gap:6px;padding:0 14px 10px;overflow-x:auto;scrollbar-width:none;flex:none}
+.stabs button{flex:none;border-radius:15px;padding:7px 13px;font-size:13px}
+.body{flex:1;overflow:auto;padding:0 14px 20px}
+.sec{background:#1A1816;border-radius:14px;padding:12px;margin-top:10px}
+.seg{display:flex;gap:6px;margin-top:8px}.seg button{flex:1;min-width:0;border-radius:10px;padding:9px 2px;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.note{font-size:12px;color:#8F887E;margin-top:8px;line-height:1.45}
+.chip{display:inline-block;border-radius:13px;padding:5px 11px;margin:5px 5px 0 0;font-size:13px;background:#24211e;cursor:pointer}
+.rowt{display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px;border-bottom:1px solid #24211e}
+.sw2{width:40px;height:22px;border-radius:11px;background:#3A3531;position:relative;cursor:pointer;flex:none}.sw2::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#B9B1A5;transition:left .12s}
+.sw2.on{background:#E8A13A!important}.sw2.on::after{left:21px;background:#2a1a04}
+.slot{background:#24211e;border-radius:9px;min-height:50px;padding:6px 3px;font-size:11px;text-align:center;cursor:pointer}
+.slot.pick{outline:2px solid #E8A13A}
+</style></head><body>
+<div class="wrap">
+
+<div class="col"><h2>Shoot · swipe up or press Q for the quick menu · tap the face · eye AF in the quick menu</h2>
+<div class="ph" id="shoot">
+ <div class="top"><div><div class="cap">Look · Gold 200</div><div class="cond" style="font-size:24px;font-weight:700">Daily Neg</div></div><div style="display:flex;gap:8px"><button class="ico">⟲</button><button class="cond" style="border-radius:18px;padding:8px 14px;font-weight:700">LAB</button><button class="ico" id="gogear">⚙</button></div></div>
+ <div class="pv" id="pv"><div class="face"><i style="left:22px"></i><i style="left:52px"></i></div>
+  <div class="frame" id="frame" style="left:164px;top:229px;width:62px;height:62px"></div><div class="badges" id="badges"></div>
+  <div class="qm" id="qm"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cap acc">Quick menu</span><span style="display:flex;gap:6px"><button style="border-radius:12px;padding:4px 10px;font-size:12px" id="qedit">Edit</button><button class="ico" style="width:28px;height:28px" id="qx">✕</button></span></div><div class="qgrid" id="qgrid"></div></div>
+ </div>
+ <div class="pin"><span class="cap">EV</span><input type="range" min="-9" max="9" value="0"><b style="width:30px;font-weight:500">±0</b><div class="pill"><span class="cap">S</span><b>A 1/60</b></div><div class="pill"><span class="cap">ISO</span><b>A 400</b></div></div>
+ <div class="bot"><div style="width:46px;height:46px;border:2px solid #F2EDE4;border-radius:9px;background:#5b5045"></div><button class="ico" style="width:52px;height:52px;border-radius:26px;font-size:11px;flex-direction:column" id="lockb">🔒<span>AE·AF</span></button><div class="shut"></div>
+  <div class="dpad"><span></span><button id="dq">Q</button><span></span><button>FOC</button><span></span><button>WB</button><span></span><button>EXP</button><span></span></div></div>
+ <div class="toast" id="stoast"></div>
+</div></div>
+
+<div class="col"><h2>Lab · tap a look to try it · double tap or Edit to edit · Photo ▾ for references</h2>
+<div class="ph" id="lab">
+ <div class="top"><button style="background:none;font-size:15px" id="lback">‹ Shoot</button><div style="flex:1;padding-left:8px"><div class="cap" id="lmode">Lab · Library</div><div class="cond" style="font-size:22px;font-weight:700" id="lname">Portra 400</div></div><button style="background:#E8A13A;color:#2a1a04;border-radius:18px;padding:8px 16px">Save</button></div>
+ <div class="labimg" id="limg"><div class="half" id="hl" style="left:0;width:45%"></div><div class="half" id="hr" style="left:45%;right:0"></div><span class="tag" style="left:8px">No look</span><span class="tag acc" style="right:8px">Look</span></div>
+ <div class="refbar"><button id="photob">Photo ▾ <span id="photon" style="color:#8F887E">Ref 1</span></button><span style="flex:1"></span><button>100% view</button></div>
+ <div id="libv" style="flex:1;display:flex;flex-direction:column;min-height:0">
+  <div style="padding:2px 12px;display:flex;justify-content:space-between;align-items:center"><span class="cap" id="ltitle">Library · Film stocks</span><span style="display:flex;gap:6px"><button style="border-radius:12px;padding:4px 10px;font-size:12px">Import</button><button style="border-radius:12px;padding:4px 10px;font-size:12px">+ Folder</button></span></div>
+  <div class="lib"><div class="folders" id="folders"></div><div class="grid" id="grid"></div></div>
+  <div class="acts" id="acts"></div>
+ </div>
+ <div id="edv" style="flex:1;display:none;flex-direction:column"><div class="tabsL" id="etabs"></div><div id="esl"></div></div>
+ <div class="sheet" id="psheet"><div style="display:flex;justify-content:space-between"><span class="cap acc">Reference photos</span><button class="ico" style="width:28px;height:28px" id="px">✕</button></div>
+  <div class="note">Tap a photo to use it. ★ pins it as a reference; pinned photos stay first and are never pushed out by new shots.</div>
+  <div class="cap" style="margin-top:10px">Pinned</div><div class="shots" id="pinned"></div>
+  <div class="cap" style="margin-top:10px">Recent shots</div><div class="shots" id="recent"></div>
+  <button style="width:100%;margin-top:12px;border-radius:10px;padding:10px">+ From gallery</button></div>
+ <div class="toast" id="ltoast"></div>
+</div></div>
+
+<div class="col"><h2>Settings · tabs · tap “Lock button” on Controls to jump · build the quick menu</h2>
+<div class="ph" id="set">
+ <div class="top"><span class="cond" style="font-size:28px;font-weight:700">Settings</span><button class="ico">✕</button></div>
+ <div class="stabs" id="stabs"></div>
+ <div class="body" id="sbody"></div>
+</div></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function toast(el,t){el.textContent=t;el.style.display='block';clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',1700)}
+/* ---------- shared state ---------- */
+const S={grid:false,level:true,hist:false,clip:false,peak:false,eye:true,face:true,af:'Continuous',meter:'Average',drive:'Single',frame:'4:3',raw:true,wb:'Auto',timer:'Off',space:'sRGB'};
+const TILES={grid:['Grid',()=>S.grid?'On':'Off',()=>S.grid=!S.grid],level:['Level',()=>S.level?'On':'Off',()=>S.level=!S.level],hist:['Histogram',()=>S.hist?'On':'Off',()=>S.hist=!S.hist],clip:['Clipping',()=>S.clip?'On':'Off',()=>S.clip=!S.clip],peak:['Peaking',()=>S.peak?'On':'Off',()=>S.peak=!S.peak],
+ eye:['Eye AF',()=>S.eye?'On':'Off',()=>S.eye=!S.eye],face:['Face AF',()=>S.face?'On':'Off',()=>S.face=!S.face],af:['Focus',()=>S.af,()=>S.af={Continuous:'Single',Single:'Manual',Manual:'Continuous'}[S.af]],meter:['Metering',()=>S.meter,()=>S.meter={Average:'Centre',Centre:'Spot',Spot:'Average'}[S.meter]],
+ drive:['Drive',()=>S.drive,()=>S.drive={Single:'Burst',Burst:'Single'}[S.drive]],timer:['Timer',()=>S.timer,()=>S.timer={Off:'2 s','2 s':'10 s','10 s':'Off'}[S.timer]],frame:['Frame',()=>S.frame,()=>S.frame={'4:3':'3:2','3:2':'1:1','1:1':'16:9','16:9':'65:24','65:24':'4:3'}[S.frame]],
+ raw:['Format',()=>S.raw?'JPEG+RAW':'JPEG',()=>S.raw=!S.raw],wb:['WB',()=>S.wb,()=>S.wb={Auto:'Daylight',Daylight:'Cloudy',Cloudy:'Tungsten',Tungsten:'Auto'}[S.wb]],space:['Colour',()=>S.space,()=>S.space=S.space==='sRGB'?'P3':'sRGB'],look:['Look',()=>'Daily Neg',()=>toast($('stoast'),'Opens the Looks menu')]};
+let QM=['af','eye','face','meter','drive','timer','frame','raw','grid','level','hist','clip'];
+let lockMode='both',lockPos='shutter',dt='Quick menu',ae=false,af=false;
+/* ---------- shoot ---------- */
+function drawQ(){$('qgrid').innerHTML=QM.map((k,i)=>{const t=TILES[k];const v=t[1]();return `<div class="qt ${v==='On'?'lit':''}" data-k="${k}"><span class="cap">${t[0]}</span><b>${v}</b></div>`}).join('');drawShoot()}
+function drawShoot(){const f=$('frame');
+ if(S.eye&&S.face&&S.af!=='Manual'){Object.assign(f.style,{left:'222px',top:'184px',width:'26px',height:'22px',borderColor:'#E8A13A'})}
+ else if(S.face&&S.af!=='Manual'){Object.assign(f.style,{left:'205px',top:'150px',width:'92px',height:'112px',borderColor:'#F2EDE4'})}
+ $('badges').innerHTML=(S.eye&&S.face?'<span class="badge acc">EYE</span>':'')+(ae?'<span class="badge acc">AE-L</span>':'')+(af?'<span class="badge acc">AF-L</span>':'')+(S.grid?'<span class="badge">GRID</span>':'');}
+$('qgrid').onclick=e=>{const t=e.target.closest('.qt');if(!t)return;TILES[t.dataset.k][2]();drawQ()};
+const openQ=()=>{$('qm').style.display=$('qm').style.display==='block'?'none':'block';drawQ()};
+$('dq').onclick=openQ;$('qx').onclick=()=>$('qm').style.display='none';
+$('qedit').onclick=()=>{setTab('Quick menu');toast($('stoast'),'Opens Settings › Quick menu')};
+let sy=null;$('pv').addEventListener('pointerdown',e=>sy=e.clientY);$('pv').addEventListener('pointerup',e=>{if(sy!==null&&sy-e.clientY>60&&!$('qm').contains(e.target))openQ();sy=null});
+$('pv').addEventListener('click',e=>{if($('qm').contains(e.target))return;const r=$('pv').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ if(S.face&&x>200&&x<300&&y>140&&y<270){toast($('stoast'),S.eye?'Tracking the eye of this face':'Tracking this face');return}
+ Object.assign($('frame').style,{left:(x-31)+'px',top:(y-31)+'px',width:'62px',height:'62px',borderColor:'#F2EDE4'});$('badges').innerHTML=(ae?'<span class="badge acc">AE-L</span>':'')+(af?'<span class="badge acc">AF-L</span>':'')});
+$('lockb').onclick=()=>{const v=!(ae&&af);ae=af=v;drawShoot()};
+$('gogear').onclick=()=>setTab('Controls');
+/* ---------- lab ---------- */
+const COL={portra160:'#d8bfa8',portra400:'#c9a58a',portra800:'#b98a76',ektar100:'#c4553d',gold200:'#d6a24f',ultramax400:'#d98a4a',c200:'#b8a060',pro400h:'#8fb3a1',xtra400:'#5f9a6a',vision250d:'#6f8aa0',vision500t:'#4f6f9a',doublex:'#9a9a9a'};
+const FILMS={'Portra 160':'portra160','Portra 400':'portra400','Portra 800':'portra800','Ektar 100':'ektar100','Gold 200':'gold200','UltraMax 400':'ultramax400','C200':'c200','Pro 400H':'pro400h','Xtra 400':'xtra400','Vision3 250D':'vision250d','Vision3 500T':'vision500t','Double-X':'doublex'};
+const MINE={'Daily Neg':'gold200','Rich Day':'ektar100','Quiet':'pro400h','Mono Street':'doublex','L · Standard':'portra400','L · Teal':'vision250d','L · Brass':'gold200','L · Cine':'vision250d'};
+const F={'Quick':['Daily Neg','Rich Day','Quiet','Mono Street'],'All mine':Object.keys(MINE),'Film stocks':Object.keys(FILMS),'Leica':['L · Standard','L · Teal','L · Brass','L · Cine']};
+const base=n=>MINE[n]||FILMS[n];
+const PH={a:['#7d6f62','#4b5a63'],b:['#4b5a63','#8a7a5d'],c:['#9a8f84','#5a4d43'],d:['#3f4d3a','#a09481'],e:['#6a5446','#c6b8a3'],f:['#2f3438','#6f6a62'],g:['#8c6f55','#3d3a36']};
+let shots=['a','b','c','d','e','f','g'],pins=['b'],photo='b',cur='Film stocks',sel='Portra 400',mode='lib',etab='TONE',lastTap=0;
+function tint(c,b){return `linear-gradient(${c[0]} 0 55%,${c[1]} 55%), ${COL[b]}`}
+function drawLab(){const ph=PH[photo];$('hl').style.background=`linear-gradient(${ph[0]} 0 55%,${ph[1]} 55%)`;
+ $('hr').style.background=`linear-gradient(${ph[0]} 0 55%,${ph[1]} 55%)`;$('hr').style.backgroundBlendMode='multiply';$('hr').style.boxShadow=`inset 0 0 0 999px ${COL[base(sel)]}55`;
+ $('photon').textContent=pins.includes(photo)?'Ref '+(pins.indexOf(photo)+1):'Shot '+(shots.indexOf(photo)+1);
+ $('lname').textContent=sel;$('lmode').textContent=mode==='lib'?'Lab · Library':'Lab · Editing';$('lback').textContent=mode==='lib'?'‹ Shoot':'‹ Library';
+ $('libv').style.display=mode==='lib'?'flex':'none';$('edv').style.display=mode==='lib'?'none':'flex';
+ if(mode==='lib'){$('ltitle').textContent='Library · '+cur;
+  $('folders').innerHTML=Object.keys(F).map(f=>`<button class="${f===cur?'cur':''}" data-f="${f}"><span>${f}</span><span style="color:#8F887E">${F[f].length}</span></button>`).join('');
+  $('grid').innerHTML=F[cur].map(n=>`<div class="card ${n===sel?'act':''}" data-n="${n}"><div class="sw" style="background:linear-gradient(${ph[0]} 0 55%,${ph[1]} 55%);box-shadow:inset 0 0 0 99px ${COL[base(n)]}66"></div>${n}</div>`).join('');
+  $('acts').innerHTML='<button class="on" data-x="edit">Edit</button>'+(MINE[sel]?'<button data-x="ren">Rename</button>':'')+'<button data-x="dup">Duplicate</button><button data-x="share">Share</button><button data-x="pin">'+(F.Quick.includes(sel)?'Unpin':'Pin')+'</button>';
+ } else {$('etabs').innerHTML=['BASE','TONE','COLOUR','DETAIL','TEXTURE'].map(t=>`<button class="${t===etab?'cur':''}" data-t="${t}">${t}</button>`).join('');
+  const R={BASE:[['Film',Object.keys(FILMS).find(k=>FILMS[k]===base(sel))],['Strength','100']],TONE:[['Contrast','±0'],['Highlights','±0'],['Shadows','±0'],['Fade','0%'],['Protect','0']],COLOUR:[['Warmth','±0'],['Tint','±0'],['Saturation','±0'],['Toning','off']],DETAIL:[['Sharpen','30'],['Size','1'],['Noise red.','3']],TEXTURE:[['Grain','0'],['Grain size','0'],['Halation','0'],['Vignette','0']]}[etab];
+  $('esl').innerHTML=R.map(([k,v])=>`<div class="sl"><span>${k}</span><input type="range"><b>${v}</b></div>`).join('')}}
+$('folders').onclick=e=>{const b=e.target.closest('button');if(b){cur=b.dataset.f;drawLab()}};
+$('grid').onclick=e=>{const c=e.target.closest('.card');if(!c)return;const now=Date.now();if(c.dataset.n===sel&&now-lastTap<350){mode='edit';drawLab();return}lastTap=now;sel=c.dataset.n;drawLab()};
+$('acts').onclick=e=>{const x=e.target.dataset.x;if(!x)return;if(x==='edit'){mode='edit'}else if(x==='pin'){F.Quick.includes(sel)?F.Quick=F.Quick.filter(n=>n!==sel):F.Quick.push(sel)}else toast($('ltoast'),{ren:'Rename ',dup:'Duplicated ',share:'Share code for '}[x]+sel);drawLab()};
+$('etabs').onclick=e=>{if(e.target.dataset.t){etab=e.target.dataset.t;drawLab()}};
+$('lback').onclick=()=>{if(mode==='edit'){mode='lib';drawLab()}else toast($('ltoast'),'Back to Shoot')};
+function drawSheet(){const cell=(s)=>`<div class="shot ${s===photo?'cur':''}" data-s="${s}" style="background:linear-gradient(${PH[s][0]} 0 55%,${PH[s][1]} 55%)"><span class="st ${pins.includes(s)?'pinned':''}" data-p="${s}">${pins.includes(s)?'★':'☆'}</span></div>`;
+ $('pinned').innerHTML=pins.length?pins.map(cell).join(''):'<div class="note" style="grid-column:1/-1">No references yet.</div>';$('recent').innerHTML=shots.filter(s=>!pins.includes(s)).slice(0,8).map(cell).join('')}
+$('photob').onclick=()=>{$('psheet').style.display='block';drawSheet()};$('px').onclick=()=>$('psheet').style.display='none';
+$('psheet').onclick=e=>{if(e.target.dataset.p){const p=e.target.dataset.p;pins.includes(p)?pins=pins.filter(x=>x!==p):pins.push(p);drawSheet();drawLab();return}const s=e.target.closest('.shot');if(s){photo=s.dataset.s;drawSheet();drawLab()}};
+/* ---------- settings ---------- */
+const TABS=['Controls','Quick menu','Display','Looks','Capture','Files'];let tab='Controls',pickSlot=null;
+const ACTIONS={'Menus':['Quick menu','Looks','Exposure','White balance','Focus and metering','Drive','Frame','Display','Format'],'Camera':['AE + AF lock','AE lock','AF lock','Eye AF on/off','Flip camera'],'Looks':['Next look','Previous look','Toggle No look'],'Display':['Grid','Level','Histogram','Clipping'],'Other':['Open the Lab','Nothing']};
+function setTab(t){tab=t;drawSet(t==='Controls'&&arguments[1])}
+function sw(k,on){return `<span class="sw2 ${on?'on':''}" data-k="${k}"></span>`}
+function drawSet(jump){$('stabs').innerHTML=TABS.map(t=>`<button class="${t===tab?'on':''}" data-t="${t}">${t}</button>`).join('');let h='';
+ if(tab==='Controls'){h=`<div style="display:flex;gap:6px;flex-wrap:wrap">${[['dsec','D-pad'],['tsec','Double tap'],['psec','Pinned'],['locksec','Lock button']].map(([id,l])=>`<span class="chip" data-go="${id}">${l} ›</span>`).join('')}</div><div class="sec" id="dsec"><div class="cap acc">D-pad and swipes</div>${['Up','Right','Down','Left'].map((d,i)=>`<div class="rowt"><span>${d}</span><span class="acc">${['Quick menu','White balance','Exposure','Looks'][i]}</span></div>`).join('')}<div class="rowt" style="border:0"><span>On-screen d-pad</span>${sw('pad',true)}</div></div>
+ <div class="sec" id="tsec"><div class="cap acc">Double tap</div><div>${Object.entries(ACTIONS).map(([g,a])=>`<div class="cap" style="margin-top:8px">${g}</div>`+a.map(x=>`<span class="chip ${x===dt?'on':''}" data-dt="${x}">${x}</span>`).join('')).join('')}</div></div>
+ <div class="sec" id="psec"><div class="cap acc">Always on screen · up to 3</div>${['Exposure','Shutter','ISO','White balance','Look','AE lock','AF lock'].map((x,i)=>`<span class="chip ${i<3?'on':''}">${x}</span>`).join('')}</div>
+ <div class="sec" id="locksec"><div class="cap acc">Lock button</div><div class="seg" id="lm">${[['off','Off'],['both','AE + AF'],['ae','AE only'],['af','AF only']].map(([v,l])=>`<button data-lm="${v}" class="${v===lockMode?'on':''}">${l}</button>`).join('')}</div>
+  <div class="cap" style="margin-top:12px">Position</div><div class="seg">${[['shutter','Next to shutter'],['dpad','D-pad slot']].map(([v,l])=>`<button data-lp="${v}" class="${v===lockPos?'on':''}">${l}</button>`).join('')}</div><div class="note">In the d-pad slot with the on-screen d-pad off, AE-L and AF-L get a button each.</div></div>`}
+ if(tab==='Quick menu'){h=`<div class="sec"><div class="cap acc">Your quick menu · 12 slots</div><div class="note">Tap a slot, then pick what goes in it. Opened by any swipe, d-pad direction or double tap set to “Quick menu”.</div><div class="qgrid" style="margin-top:10px">${QM.map((k,i)=>`<div class="slot ${pickSlot===i?'pick':''}" data-slot="${i}"><span class="cap" style="font-size:10px">${i+1}</span><br>${TILES[k][0]}</div>`).join('')}</div></div>
+ <div class="sec"><div class="cap acc">${pickSlot===null?'Pick a slot first':'Slot '+(pickSlot+1)+' shows'}</div>${Object.keys(TILES).map(k=>`<span class="chip ${pickSlot!==null&&QM[pickSlot]===k?'on':''}" data-tile="${k}">${TILES[k][0]}</span>`).join('')}</div>`}
+ if(tab==='Display'){h=`<div class="sec"><div class="cap acc">On the preview</div>${[['grid','Grid'],['level','Level'],['hist','Histogram'],['clip','Clipping stripes'],['peak','Focus peaking (manual focus)']].map(([k,l])=>`<div class="rowt"><span>${l}</span>${sw(k,S[k])}</div>`).join('')}<div class="note">Also as tiles in the quick menu and in the Display swipe menu.</div></div>
+ <div class="sec"><div class="cap acc">Focus</div><div class="rowt"><span>Face detection</span>${sw('face',S.face)}</div><div class="rowt" style="border:0"><span>Eye AF (needs face detection)</span>${sw('eye',S.eye)}</div><div class="note">Focus frame jumps to the nearest eye of a detected face. Tap a face to pick it.</div></div>`}
+ if(tab==='Looks'){h=`<div class="sec"><div class="rowt" style="border:0"><span>📚 Looks library</span><span class="acc">Open in the Lab ›</span></div></div><div class="sec"><div class="cap acc">Looks menu</div><div class="seg"><button class="on">Grid</button><button>Row</button><button>List</button></div>${['Rows in the grid · 2','Looks across · 4','Rows in the list · 4'].map(x=>`<div class="rowt"><span>${x.split(' · ')[0]}</span><span>− ${x.split(' · ')[1]} +</span></div>`).join('')}</div>`}
+ if(tab==='Capture'||tab==='Files'){h=`<div class="sec"><div class="note">Unchanged from 0.9.4 (${tab==='Capture'?'Develop from RAW, Neutral preview, calibration':'Save, Colour, Quality, phone JPEG'}).</div></div>`}
+ $('sbody').innerHTML=h;if(jump){$('locksec').scrollIntoView({block:'start'});$('locksec').style.outline='2px solid #E8A13A';setTimeout(()=>$('locksec').style.outline='',900)}}
+$('stabs').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;drawSet()}};
+$('sbody').onclick=e=>{const d=e.target.dataset;
+ if(d.go){const el=$(d.go);el.scrollIntoView({block:'start'});el.style.outline='2px solid #E8A13A';setTimeout(()=>el.style.outline='',900);return}
+ if(d.k){S[d.k]=!S[d.k];drawSet();drawQ()}else if(d.dt){dt=d.dt;drawSet()}else if(d.lm){lockMode=d.lm;drawSet()}else if(d.lp){lockPos=d.lp;drawSet()}
+ else if(e.target.closest('.slot')){pickSlot=+e.target.closest('.slot').dataset.slot;drawSet()}else if(d.tile&&pickSlot!==null){QM[pickSlot]=d.tile;drawSet();drawQ()}};
+$('lockb').addEventListener('contextmenu',e=>{e.preventDefault();tab='Controls';drawSet(true)});
+drawQ();drawLab();drawSet();
+/* settings entry rows: “Lock button” on Controls jumps */
+window.jumpLock=()=>{tab='Controls';drawSet(true)};
+</script></body></html>

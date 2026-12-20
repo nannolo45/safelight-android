@@ -1,0 +1,100 @@
+package dev.spektracam
+
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.ln
+import kotlin.math.max
+
+/**
+ * 1.5.65 (Tom, 13 Dec: flash photos still had the wrong white balance; "pre-flash, decide the white balance, then flash
+ * straight away if it hasn't changed"). Until 1.5.64 the pre-flash measured only how bright the torch made the scene;
+ * the flash photo's colour was a mix of a *calculated* daylight (the sensor calibration's D65) and the room's gains, so
+ * the LED's real colour was never looked at, and a shot taken straight away (cached tap reading) or with full manual
+ * exposure had no measurement at all.
+ *
+ * Now the pre-flash also reads the white balance meter on the torch-lit frames. Knowing how much of that light was the
+ * torch's (from the exposure reading), the LED's own colour follows; it is learned across shots (it is the phone's LED,
+ * it doesn't change), and every flash photo mixes the LED's colour with the room's by the flash's share. A reading stays
+ * valid while the scene does: same brightness (within [SCENE_STOPS]) and the room's white balance not drifting (within
+ * [WB_DRIFT]), for at most [MAX_AGE_MS]. Then the flash fires at once; otherwise the shutter pre-flashes first.
+ *
+ * 1.5.66: RAW flash photos no longer re-measure their white on the frame (a scene of warm wood read as the light and
+ * turned the picture blue) and no longer teach the LED's colour: only the pre-flash does.
+ *
+ * Neutrals are camera-native (R, 1, B): the camera RGB a white surface gives under that light.
+ */
+object FlashWb {
+    /** Below this share of torch light in the pre-flash frames the LED's colour can't be told from the room's. */
+    const val MIN_SHARE = 0.45
+    /** The LED's measured neutral is kept within this (ln, per channel) of the calibration's daylight. */
+    const val MAX_DEV = 0.35
+    /** 1.5.67: the LED's amber–blue offset from daylight is kept within this (ln R/B: ≈ 4300–7500 K). */
+    const val MAX_AB = 0.3
+    /** Weight of a new measurement in the learned LED colour, once a few are in (first ones count more). */
+    const val LEARN_MIN = 0.25
+    /** A pre-flash reading is reused for at most this long... */
+    const val MAX_AGE_MS = 120_000L
+    /** ...while the room's brightness stays within this many stops... */
+    const val SCENE_STOPS = 0.5
+    /** ...and its white balance gains within this (ln). */
+    const val WB_DRIFT = 0.1
+
+    /**
+     * The light's neutral from the gains in use and the cast the meter still sees through them ([ab] = ln R/B left on
+     * near-neutral surfaces, [gm] = ln G/√(R·B), see [PhotoWb.step]).
+     */
+    fun lightNeutral(gainsNeutral: FloatArray, ab: Float, gm: Float): FloatArray {
+        if (ab.isNaN() || gm.isNaN()) return gainsNeutral.copyOf()
+        return floatArrayOf(gainsNeutral[0] * exp(ab / 2f - gm), 1f, gainsNeutral[2] * exp(-ab / 2f - gm))
+    }
+
+    /** Geometric mix: [share] of [a], the rest [b]. */
+    fun mix(a: FloatArray, b: FloatArray, share: Float): FloatArray {
+        val s = share.coerceIn(0f, 1f)
+        return FloatArray(3) { if (it == 1) 1f else exp(s * ln(a[it]) + (1 - s) * ln(b[it])) }
+    }
+
+    /**
+     * The LED's neutral from a frame lit by it and the room together ([mixed], with [share] of the light the LED's) and
+     * the room's own [room] neutral. Null when the LED's share is too small to tell.
+     */
+    fun ledFromMix(mixed: FloatArray, room: FloatArray, share: Double): FloatArray? {
+        if (share < MIN_SHARE || share > 1.0) return null
+        val s = share.toFloat()
+        val n = FloatArray(3) { if (it == 1) 1f else exp((ln(mixed[it]) - (1 - s) * ln(room[it])) / s) }
+        return if (n.all { it.isFinite() && it > 0f }) n else null
+    }
+
+    /**
+     * 1.5.67 (Tom's 1.5.66 flash photos: white tiles and bowls mint green, shadows teal, ≈ +0.2 ln G): the pre-flash's
+     * green–magenta reading, divided by the torch's share of the light, is too noisy to trust, and a phone LED sits
+     * close to the daylight line anyway. Only the amber–blue part of a measurement away from [ref] (the calibration's
+     * daylight) is kept, within [maxAb] (ln R/B); green–magenta stays the daylight's.
+     */
+    fun onDaylightLine(n: FloatArray, ref: FloatArray, maxAb: Double = MAX_AB): FloatArray {
+        val ab = (ln(n[0] / ref[0]) - ln(n[2] / ref[2])).toDouble().coerceIn(-maxAb, maxAb).toFloat()
+        return floatArrayOf(ref[0] * exp(ab / 2f), 1f, ref[2] * exp(-ab / 2f))
+    }
+
+    /** [n] moved to within [dev] (ln, per channel) of [ref]. */
+    fun clampToward(n: FloatArray, ref: FloatArray, dev: Double): FloatArray =
+        FloatArray(3) { if (it == 1) 1f else ref[it] * exp(ln(n[it] / ref[it]).toDouble().coerceIn(-dev, dev)).toFloat() }
+
+    /** The learned LED colour after one more measurement ([count] measurements so far). */
+    fun learn(old: FloatArray?, count: Int, new: FloatArray): FloatArray {
+        if (old == null || count <= 0) return new.copyOf()
+        val w = max(LEARN_MIN, 1.0 / (count + 1)).toFloat()
+        return mix(new, old, w)
+    }
+
+    /** A pre-flash reading taken [ageMs] ago at room product [prodThen] and gains [gainsThen] still holds now. */
+    fun stillValid(ageMs: Long, prodNow: Double, prodThen: Double, gainsNow: FloatArray?, gainsThen: FloatArray?): Boolean {
+        if (ageMs < 0 || ageMs > MAX_AGE_MS) return false
+        if (prodNow <= 0 || prodThen <= 0) return false
+        if (abs(ln(prodNow / prodThen)) / ln(2.0) > SCENE_STOPS) return false
+        if (gainsNow != null && gainsThen != null) {
+            if (abs(ln(gainsNow[0] / gainsThen[0])) > WB_DRIFT || abs(ln(gainsNow[2] / gainsThen[2])) > WB_DRIFT) return false
+        }
+        return true
+    }
+}

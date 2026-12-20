@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tr.kt (1.2.9): what the translator last saw on a view, and views it leaves alone. -->
+    <item name="tr_text" type="id" />
+    <item name="tr_hint" type="id" />
+    <item name="tr_desc" type="id" />
+    <item name="tr_skip" type="id" />
+    <item name="tr_attached" type="id" />
+    <!-- SystemBars.kt (1.2.9) -->
+    <item name="bars_attached" type="id" />
+    <!-- SettingsActivity (1.4.5): a look shown as a list row -->
+    <item name="look_row" type="id" />
+</resources>

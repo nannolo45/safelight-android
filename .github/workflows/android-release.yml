@@ -1,0 +1,82 @@
+# Safelight Android: builds every pushed version and publishes it as a GitHub release
+# (tag android-<versionName>, asset Safelight-<versionName>.apk). The app's Settings › App › Updates
+# reads these releases. A version that already has a release is skipped, so pushes without a
+# version bump cost almost nothing.
+name: Android release
+
+# The signing key is not in this public repository: it comes from the secret SAFELIGHT_KEYSTORE_B64.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SRC: .
+  # SHA-256 of the permanent release key (app/spektracam.jks); a build signed with anything else is not published.
+  SIGNER: fe15f64ed9c4714bffd61cbaa66f7f8cf3444212e200dcf5cdca6397909babe4
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(grep -oP 'versionName\s*=\s*"\K[^"]+' "$SRC/app/build.gradle.kts")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "android-$v" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "android-$v is already released; nothing to do."; echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore signing key from secret (only when it isn't in the repo)
+        if: steps.v.outputs.skip != 'true'
+        env:
+          KEY_B64: ${{ secrets.SAFELIGHT_KEYSTORE_B64 }}
+        run: |
+          if [ ! -f "$SRC/app/spektracam.jks" ]; then
+            [ -n "$KEY_B64" ] || { echo "No app/spektracam.jks and no SAFELIGHT_KEYSTORE_B64 secret"; exit 1; }
+            echo "$KEY_B64" | base64 -d > "$SRC/app/spektracam.jks"
+          fi
+
+      - uses: actions/setup-java@v4
+        if: steps.v.outputs.skip != 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.v.outputs.skip != 'true'
+
+      - name: Build
+        if: steps.v.outputs.skip != 'true'
+        working-directory: ${{ env.SRC }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Check signer and publish
+        if: steps.v.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=${{ steps.v.outputs.version }}
+          apk="$SRC/app/build/outputs/apk/release/app-release.apk"
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$bt/apksigner" verify --print-certs "$apk" | tr -d ':' | tr 'A-F' 'a-f' | grep -q "$SIGNER" || { echo "Wrong signer"; exit 1; }
+          cp "$apk" "Safelight-$v.apk"
+          notes="$SRC/RELEASE-NOTES.md"; [ -f "$notes" ] || { echo "Safelight $v" > /tmp/notes.md; notes=/tmp/notes.md; }
+          gh release create "android-$v" "Safelight-$v.apk" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Safelight $v" --notes-file "$notes" --latest

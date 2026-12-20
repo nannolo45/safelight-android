@@ -1,0 +1,23 @@
+# Safelight film pack 4 - 11 looks from t3mujinpack, on Safelight's film engine (9 Dec 2026)
+# t3mujinpack (João Almeida, MIT licence, github.com/t3mujin/t3mujinpack) is a set of darktable film styles. Its
+# filters aren't used as they are: the difference between two of its stocks (e.g. Agfa Vista 200 against Kodak Gold
+# 200) is put on Safelight's own rendering of the matching real stock, and the look is fitted on the film engine
+# (development, print filtration first; a little digital finishing where needed). Grain and halation by film speed.
+# Needs Safelight 1.4.8 or later. Import: Settings > Looks > + Add > Import a file of codes...
+
+# --- Colour negative ---
+sfl1:Agfa+Vista+200:b=gold200;h=-1;s=-1;t=-1;fw=-2;ft=4;g=14;ha=10;wb=0
+sfl1:Fuji+Superia+200:b=xtra400;c=1;h=-1;fw=-1;ft=1;g=14;ha=8;wb=0
+sfl1:Fuji+Superia+1600:b=xtra400;c=-1;h=1;fw=-1;g=40;gs=1;ha=12;wb=0
+sfl1:Kodak+Portra+400+VC:b=portra400;fw=-1;g=18;ha=8;wb=0
+sfl1:Kodak+Portra+400+UC:b=portra400;c=-1;g=18;ha=8;wb=0
+
+# --- Slide (reversal) ---
+sfl1:Kodak+Ektachrome+100VS:b=ektachrome100;h=-1;s=-1;w=-1;ft=5;g=6;ha=5;wb=0
+sfl1:Kodachrome+25:b=kodachrome64;c=1;fw=-1;ft=-2;g=4;ha=4;wb=0
+sfl1:Kodak+Elite+Chrome+400:b=ektachrome100;h=-1;s=-3;fw=-1;ft=3;g=16;ha=6;wb=0
+
+# --- Black & white (on Double-X) ---
+sfl1:Fuji+Neopan+Acros+100:b=doublex;h=-1;s=-3;pu=-1;g=8
+sfl1:Kodak+T-Max+3200:b=doublex;s=-1;g=48;gs=2
+sfl1:Agfa+APX+100:b=doublex;h=2;s=1;pu=-1;g=12

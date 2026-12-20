@@ -1,0 +1,11 @@
+# Safelight film physics - looks for the layer-depth halation of 1.5.79 (15 Dec 2026)
+# Halation is light that goes through the film, bounces off the base and exposes the layer next to it again.
+# On real colour film that is the red layer, so lights get a red-orange glow; motion-picture film without its
+# backing shows it most. The Impossible looks swap the layer order ("inverted physics"): the blue layer sits on
+# the base, so the glow comes out blue. Halation layers can be set on any look in the Lab (Texture).
+# 1.5.84: these looks save Crystals grain (RAW photos); Bare 500T saves Tungsten white balance.
+
+# --- Halation ---
+sfl1:Bare+500T:b=vision500t;g=26;ha=55;gt=1;wb=4
+sfl1:Impossible+500T:b=vision500t;g=26;ha=60;hi=1;gt=1;wb=4
+sfl1:Impossible+800:b=portra800;g=30;ha=45;hi=1;gt=1;wb=0

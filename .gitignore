@@ -1,0 +1,8 @@
+build/
+app/build/
+.gradle/
+.kotlin/
+local.properties
+*.iml
+.idea/
+app/spektracam.jks

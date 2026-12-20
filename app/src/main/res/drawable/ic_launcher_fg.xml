@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Safelight: a 35 mm cassette with its leader pulled out -->
+    <path android:fillColor="#4A3631" android:pathData="M37,28h10v7h-10z"/>
+    <path android:fillColor="#4A3631" android:pathData="M33,34h18a3,3 0,0 1,3 3v36a3,3 0,0 1,-3 3h-18a3,3 0,0 1,-3 -3v-36a3,3 0,0 1,3 -3z"/>
+    <path android:fillColor="#2E1F1C" android:pathData="M30,42h24v2h-24zM30,66h24v2h-24z"/>
+    <path android:fillColor="#C4402F" android:pathData="M54,44H78L82,50V64H54z"/>
+    <path android:fillColor="#180D0B" android:pathData="M57,46.5h3v3h-3zM64,46.5h3v3h-3zM71,46.5h3v3h-3zM57,59h3v3h-3zM64,59h3v3h-3zM71,59h3v3h-3zM78,59h3v3h-3z"/>
+</vector>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spektra Cam – Round 10 mockups</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1b1917;font-family:Inter,system-ui,sans-serif;color:#F2EDE4}
+.wrap{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding:20px 8px}
+.col h2{font:600 12px system-ui;letter-spacing:.1em;color:#8F887E;margin:0 0 8px 4px;text-transform:uppercase;max-width:390px;line-height:1.5}
+.ph{width:390px;max-width:100vw;height:844px;background:#0E0D0C;border-radius:28px;position:relative;overflow:hidden;display:flex;flex-direction:column;user-select:none}
+.cond{font-family:"Barlow Condensed","Roboto Condensed",system-ui}
+.cap{font-size:11px;letter-spacing:.14em;color:#8F887E;text-transform:uppercase}.acc{color:#E8A13A}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:#1E1B19;white-space:nowrap}
+.on{background:#E8A13A!important;color:#2a1a04!important}
+.top{height:64px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 14px 6px 16px;gap:8px}
+.ico{width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;flex:none}
+.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:#2A2622;padding:8px 14px;border-radius:10px;font-size:13px;display:none;white-space:nowrap;z-index:9}
+svg.i{width:20px;height:20px;fill:none;stroke:#E8A13A;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* lab */
+.img{height:290px;flex:none;position:relative;overflow:hidden;background:linear-gradient(#7d6f62 0 55%,#4b5a63 55%)}
+.half{position:absolute;top:0;bottom:0}
+.div{position:absolute;top:0;bottom:0;width:2px;background:#F2EDE4;left:50%}
+.lbl{position:absolute;top:8px;z-index:3;display:flex;gap:4px}
+.lbl button{border-radius:8px;padding:5px 9px;font-size:12px;background:#0E0D0Cd9}
+.lbl button.tgt{outline:2px solid #E8A13A}
+.cbar{display:flex;gap:6px;align-items:center;padding:8px 12px;flex:none}
+.cbar button{border-radius:14px;padding:6px 11px;font-size:13px}
+.lib{display:flex;gap:8px;padding:6px 12px;flex:1;min-height:0}
+.folders{width:100px;flex:none;display:flex;flex-direction:column;gap:3px}
+.folders button{background:transparent;text-align:left;border-radius:9px;padding:8px 9px;font-size:13px;display:flex;justify-content:space-between}
+.folders button.cur{background:#2A2622}
+.grid{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start;overflow:auto}
+.card{position:relative;font-size:12px;cursor:pointer;border-radius:8px;padding:2px;border:2px solid transparent;line-height:1.25}
+.card .sw{height:46px;border-radius:6px;margin-bottom:3px}
+.card.a{border-color:#8FB3C8}.card.b{border-color:#E8A13A}
+.card .tag{position:absolute;left:5px;top:5px;font-size:10px;border-radius:4px;padding:1px 4px;background:#0E0D0Ccc}
+.acts{display:flex;gap:6px;padding:8px 12px 14px}.acts button{flex:1;border-radius:10px;padding:10px 2px;font-size:13px}
+.note{font-size:12px;color:#8F887E;line-height:1.45}
+/* settings variants */
+.vpick{display:flex;gap:6px;justify-content:center;margin:0 0 8px}.vpick button{border-radius:14px;padding:6px 12px;font-size:12px}
+.body{flex:1;overflow:auto;padding:0 14px 20px;position:relative}
+.grp{background:#1A1816;border-radius:14px;margin-top:10px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:13px 12px;font-size:15px;border-bottom:1px solid #24211e;cursor:pointer}
+.row:last-child{border-bottom:0}.row .v{margin-left:auto;color:#8F887E;font-size:13px}.row .chev{color:#5f5952}
+.gh{margin:16px 4px 0}
+.sw2{width:40px;height:22px;border-radius:11px;background:#3A3531;position:relative;cursor:pointer;flex:none;margin-left:auto}.sw2::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#B9B1A5;transition:left .12s}
+.sw2.on::after{left:21px;background:#2a1a04}
+.seg{display:flex;gap:6px;padding:4px 12px 12px}.seg button{flex:1;min-width:0;border-radius:10px;padding:9px 2px;font-size:13px}
+.rail{width:86px;flex:none;display:flex;flex-direction:column;gap:2px;padding:4px 0}
+.rail button{background:transparent;border-radius:12px;padding:10px 4px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;color:#B9B1A5}
+.rail button.cur{background:#2A2622;color:#F2EDE4}
+.acc2{border-bottom:1px solid #24211e}
+.acc2 .h{display:flex;align-items:center;gap:12px;padding:14px 4px;font-size:16px;cursor:pointer}
+.acc2 .h .v{margin-left:auto;color:#8F887E;font-size:12px;max-width:150px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search{display:flex;align-items:center;gap:8px;background:#1A1816;border-radius:12px;padding:10px 12px;margin-top:4px;font-size:14px;color:#8F887E}
+.search input{background:none;border:0;color:#F2EDE4;font:inherit;flex:1;outline:none}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-ctl" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+<symbol id="i-q" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+<symbol id="i-disp" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14M15 5v14M3 12h18"/></symbol>
+<symbol id="i-look" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M7 6v12M17 6v12M3 9h2M3 15h2M19 9h2M19 15h2"/></symbol>
+<symbol id="i-cap" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-tap" viewBox="0 0 24 24"><path d="M12 11v9M9 14l3-3 3 3M7 7a5 5 0 0 1 10 0"/></symbol>
+<symbol id="i-pad" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></symbol>
+</defs></svg>
+<div class="wrap">
+
+<div class="col"><h2>Lab compare · tap the left or right label, then tap a look to put it there · ⇄ swaps · “No look” chip puts it back</h2>
+<div class="ph" id="lab">
+ <div class="top"><span style="font-size:15px">‹ Shoot</span><div style="flex:1;padding-left:8px"><div class="cap">Lab · Library</div><div class="cond" style="font-size:22px;font-weight:700" id="lname">Portra 400</div></div><button style="background:#E8A13A;color:#2a1a04;border-radius:18px;padding:8px 16px">Save</button></div>
+ <div class="img" id="img"><div class="half" id="ha" style="left:0;width:50%"></div><div class="half" id="hb" style="left:50%;right:0"></div><div class="div" id="dv"></div>
+  <div class="lbl" style="left:8px"><button id="la"></button></div><div class="lbl" style="right:8px"><button id="lb"></button></div></div>
+ <div class="cbar"><button id="photo">Photo ▾ <span style="color:#8F887E">Ref 1</span></button><span style="flex:1"></span><button id="swap">⇄ Swap</button><button id="nolook">No look</button><button id="mode">Split</button></div>
+ <div class="note" style="padding:0 14px 4px" id="hint"></div>
+ <div class="lib"><div class="folders" id="folders"></div><div class="grid" id="grid"></div></div>
+ <div class="acts"><button class="on">Edit</button><button>Duplicate</button><button>Share</button><button>Pin</button></div>
+ <div class="toast" id="lt"></div>
+</div></div>
+
+<div class="col"><h2>Settings · three layouts to compare · every button that opens something closes it again</h2>
+<div class="vpick" id="vpick"><button data-v="list" class="on">1 · Grouped list</button><button data-v="rail">2 · Side rail</button><button data-v="acc">3 · Search + sections</button></div>
+<div class="ph" id="set">
+ <div class="top"><span class="cond" style="font-size:28px;font-weight:700" id="stitle">Settings</span><button class="ico" id="sback" style="display:none">‹</button></div>
+ <div class="body" id="sbody"></div>
+</div></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function toast(t){const e=$('lt');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',1600)}
+/* ---------- lab compare ---------- */
+const COL={none:'#00000000',portra160:'#d8bfa8',portra400:'#c9a58a',ektar100:'#c4553d',gold200:'#d6a24f',pro400h:'#8fb3a1',doublex:'#9a9a9a',vision250d:'#6f8aa0',vision500t:'#4f6f9a',xtra400:'#5f9a6a'};
+const L={'No look':'none','Daily Neg':'gold200','Rich Day':'ektar100','Quiet':'pro400h','Mono Street':'doublex','L · Teal':'vision250d','L · Brass':'gold200','Portra 160':'portra160','Portra 400':'portra400','Ektar 100':'ektar100','Gold 200':'gold200','Vision3 500T':'vision500t','Double-X':'doublex'};
+const F={'Quick':['No look','Daily Neg','Rich Day','Quiet','Mono Street'],'All mine':['Daily Neg','Rich Day','Quiet','Mono Street','L · Teal','L · Brass'],'Film stocks':['Portra 160','Portra 400','Ektar 100','Gold 200','Vision3 500T','Double-X']};
+let A='No look',B='Portra 400',target='B',cur='Film stocks',cmp='split',last=0;
+const tint=n=>L[n]==='none'?'none':`inset 0 0 0 999px ${COL[L[n]]}66`;
+function draw(){
+ $('ha').style.boxShadow=tint(A);$('hb').style.boxShadow=tint(B);
+ if(cmp==='split'){$('ha').style.width='50%';$('hb').style.left='50%';$('dv').style.display='block'}else{$('ha').style.width=cmp==='A'?'100%':'0';$('hb').style.left=cmp==='A'?'100%':'0';$('dv').style.display='none'}
+ $('la').innerHTML=`<span style="color:#8FB3C8">A</span> · ${A} ▾`;$('lb').innerHTML=`<span class="acc">B</span> · ${B} ▾`;
+ $('la').classList.toggle('tgt',target==='A');$('lb').classList.toggle('tgt',target==='B');
+ $('lname').textContent=B;$('mode').textContent={split:'Split',A:'Only A',B:'Only B'}[cmp];
+ $('nolook').style.display=A==='No look'?'none':'inline-block';
+ $('hint').innerHTML=`Tapping a look puts it on side <b style="color:${target==='A'?'#8FB3C8':'#E8A13A'};font-weight:500">${target}</b>. The look you edit and save is always B.`;
+ $('folders').innerHTML=Object.keys(F).map(f=>`<button class="${f===cur?'cur':''}" data-f="${f}"><span>${f}</span><span style="color:#8F887E">${F[f].length}</span></button>`).join('');
+ $('grid').innerHTML=F[cur].map(n=>`<div class="card ${n===A?'a':''} ${n===B?'b':''}" data-n="${n}"><div class="sw" style="background:linear-gradient(#7d6f62 0 55%,#4b5a63 55%);box-shadow:${tint(n)}"></div>${n===A?'<span class="tag" style="color:#8FB3C8">A</span>':''}${n===B?'<span class="tag acc">B</span>':''}${n}</div>`).join('')}
+$('la').onclick=()=>{target=target==='A'?'B':'A';draw()};$('lb').onclick=()=>{target='B';draw()};
+$('swap').onclick=()=>{if(A==='No look'){toast('No look can only be side A');return}[A,B]=[B,A];draw()};
+$('nolook').onclick=()=>{A='No look';draw();toast('Side A is No look again')};
+$('mode').onclick=()=>{cmp={split:'A',A:'B',B:'split'}[cmp];draw()};
+$('folders').onclick=e=>{const b=e.target.closest('button');if(b){cur=b.dataset.f;draw()}};
+$('grid').onclick=e=>{const c=e.target.closest('.card');if(!c)return;const n=c.dataset.n,now=Date.now();
+ if(n===B&&target==='B'&&now-last<350){toast('Double tap → edit '+n);return}last=now;
+ if(target==='A'){A=n;target='B'}else{if(n==='No look'){A='No look';toast('No look goes on side A')}else B=n}draw()};
+$('photo').onclick=()=>toast('Photo sheet (Round 9) · tap again to close');
+draw();
+/* ---------- settings ---------- */
+const SEC=[
+ {id:'controls',name:'Controls',ic:'i-ctl',sum:'D-pad, double tap, pinned, lock',sub:[['i-pad','D-pad and swipes','Q · WB · EXP · LOOK'],['i-tap','Double tap','Quick menu'],['i-pin','Always on screen','EV, S, ISO'],['i-lock','Lock button','AE + AF · next to shutter']]},
+ {id:'quick',name:'Quick menu',ic:'i-q',sum:'12 tiles',sub:[['i-q','Tiles and order','Focus, Eye AF, Metering…']]},
+ {id:'display',name:'Display',ic:'i-disp',sum:'Level on · grid off',tog:[['Grid',0],['Level',1],['Histogram',0],['Clipping stripes',0],['Focus peaking',1],['Face detection',1],['Eye AF',1]]},
+ {id:'looks',name:'Looks',ic:'i-look',sum:'Library, menu layout',sub:[['i-look','Looks library','Opens in the Lab'],['i-q','Looks menu layout','Grid · 2 rows · 4 across']]},
+ {id:'capture',name:'Capture',ic:'i-cap',sum:'From RAW · neutral preview',tog:[['Develop from RAW',1],['Neutral preview',1]]},
+ {id:'files',name:'Files',ic:'i-file',sum:'JPEG + RAW · sRGB · Fine',seg:[['Save',['JPEG','JPEG + RAW'],1],['Colour',['sRGB','P3'],0],['Quality',['Standard','Fine','Max'],1]]},
+ {id:'about',name:'About',ic:'i-info',sum:'0.9.5 · camera info',sub:[['i-info','Camera info',''],['i-info','Reset calibration','']]}];
+let V='list',open=null,openAcc='controls',q='';
+const ic=i=>`<svg class="i"><use href="#${i}"/></svg>`;
+function content(s){let h='';
+ if(s.sub)h+=`<div class="grp">${s.sub.map(r=>`<div class="row">${ic(r[0])}<span>${r[1]}</span><span class="v">${r[2]}</span><span class="chev">›</span></div>`).join('')}</div>`;
+ if(s.tog)h+=`<div class="grp">${s.tog.map((r,i)=>`<div class="row" data-t="${s.id}:${i}"><span>${r[0]}</span><span class="sw2 ${r[1]?'on':''}" style="${r[1]?'background:#E8A13A':''}"></span></div>`).join('')}</div>`;
+ if(s.seg)h+=`<div class="grp">${s.seg.map((r,i)=>`<div class="row" style="border:0;padding-bottom:2px"><span>${r[0]}</span></div><div class="seg">${r[1].map((o,j)=>`<button class="${j===r[2]?'on':''}" data-g="${s.id}:${i}:${j}">${o}</button>`).join('')}</div>`).join('')}</div>`;
+ return h}
+function drawSet(){const b=$('sbody');$('sback').style.display=V==='list'&&open?'flex':'none';$('stitle').textContent=V==='list'&&open?SEC.find(s=>s.id===open).name:'Settings';
+ if(V==='list'){b.style.display='block';
+  if(!open)b.innerHTML=`<div class="grp">${SEC.slice(0,4).map(s=>`<div class="row" data-o="${s.id}">${ic(s.ic)}<span>${s.name}</span><span class="v">${s.sum}</span><span class="chev">›</span></div>`).join('')}</div><div class="grp">${SEC.slice(4).map(s=>`<div class="row" data-o="${s.id}">${ic(s.ic)}<span>${s.name}</span><span class="v">${s.sum}</span><span class="chev">›</span></div>`).join('')}</div><div class="note" style="margin:12px 4px">Each row opens its own page; ‹ or Back returns.</div>`;
+  else b.innerHTML=content(SEC.find(s=>s.id===open))}
+ if(V==='rail'){b.style.display='flex';b.style.gap='10px';const s=SEC.find(x=>x.id===(open||'controls'));
+  b.innerHTML=`<div class="rail">${SEC.map(x=>`<button class="${x===s?'cur':''}" data-r="${x.id}">${ic(x.ic)}${x.name}</button>`).join('')}</div><div style="flex:1;min-width:0"><div class="cap acc" style="margin-top:8px">${s.name}</div>${content(s)}</div>`}
+ if(V==='acc'){b.style.display='block';const m=q.toLowerCase();
+  b.innerHTML=`<div class="search">⌕ <input id="q" placeholder="Search settings" value="${q}"></div>`+SEC.filter(s=>!m||(s.name+s.sum+JSON.stringify(s.sub||s.tog||s.seg)).toLowerCase().includes(m)).map(s=>`<div class="acc2"><div class="h" data-a="${s.id}">${ic(s.ic)}<span>${s.name}</span><span class="v">${openAcc===s.id?'':s.sum}</span><span style="color:#5f5952">${openAcc===s.id?'▴':'▾'}</span></div>${openAcc===s.id||m?`<div style="padding:0 0 12px">${content(s)}</div>`:''}</div>`).join('');
+  const qi=$('q');qi.oninput=e=>{q=e.target.value;drawSet();const n=$('q');n.focus();n.setSelectionRange(q.length,q.length)}}}
+$('vpick').onclick=e=>{const v=e.target.dataset.v;if(!v)return;V=v;open=null;document.querySelectorAll('#vpick button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));drawSet()};
+$('sback').onclick=()=>{open=null;drawSet()};
+$('sbody').onclick=e=>{const t=e.target.closest('[data-o],[data-r],[data-a],[data-t],[data-g]');if(!t)return;const d=t.dataset;
+ if(d.o){open=d.o}else if(d.r){open=d.r}else if(d.a){openAcc=openAcc===d.a?null:d.a}
+ else if(d.t){const[id,i]=d.t.split(':');const r=SEC.find(s=>s.id===id).tog[+i];r[1]=r[1]?0:1}
+ else if(d.g){const[id,i,j]=d.g.split(':');SEC.find(s=>s.id===id).seg[+i][2]=+j}drawSet()};
+drawSet();
+</script></body></html>
