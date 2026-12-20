@@ -114,7 +114,31 @@ class ShootTour15134Test {
         val target = View(a); screen.addView(target, FrameLayout.LayoutParams(200, 200))
         val tour = ShootTour(a, listOf(ShootTour.Step("One", "x", target = { target }, onLeave = { left++ }), ShootTour.Step("Two", "y"))) { ended = true }
         tour.start(screen); idle()
-        click(a.window.decorView, "Skip tour")
+        click(a.window.decorView, "End tour")
         assertTrue(ended); assertEquals("what the step opened is closed", 1, left)
+    }
+
+    /** 1.5.135: parts, each skippable on its own. */
+    @Test fun skipThisPartJumpsToTheNextPart() {
+        val a = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val screen = FrameLayout(a); a.setContentView(screen); idle()
+        var left = 0
+        val steps = listOf(
+            ShootTour.Step("Hello", "x"),
+            ShootTour.Step("A1", "x", part = "Alpha", onLeave = { left++ }), ShootTour.Step("A2", "x", part = "Alpha"),
+            ShootTour.Step("B1", "x", part = "Beta"), ShootTour.Step("B2", "x", part = "Beta"),
+            ShootTour.Step("C1", "x", part = "Gamma"),
+        )
+        var ended = false
+        val tour = ShootTour(a, steps) { ended = true }
+        tour.start(screen); idle()
+        val root = a.window.decorView
+        click(root, "Next")
+        assertTrue(shown(root).toString(), "ALPHA  ·  1 / 2" in shown(root))
+        click(root, "Skip this part")
+        assertEquals("B1", steps[tour.step].title); assertEquals(1, left)
+        click(root, "Next"); assertTrue("BETA  ·  2 / 2" in shown(root))
+        click(root, "Skip this part"); assertEquals("C1", steps[tour.step].title)
+        click(root, "Done"); assertTrue(ended)
     }
 }

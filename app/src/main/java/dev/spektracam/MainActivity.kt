@@ -510,50 +510,67 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         closeMenu()
         store.syncControls()
         val boxes = store.boxesFor(store.videoOn)
+        val change = Tr.t("Change it: Settings › Controls › Your screen.")
+        fun boxStep(title: String, id: String, view: () -> View?, part: String) = boxLine(id)?.let { line ->
+            ShootTour.Step(title, Tr.t(line) + "\n" + change, target = view, part = part)
+        }
         val steps = ArrayList<ShootTour.Step>()
-        steps += ShootTour.Step("Your camera", "A short walk around the shoot screen, with your own controls. Tap Next, or leave at any step.")
+        steps += ShootTour.Step("Your camera", "A walk around Safelight in parts: the look, the controls, gestures, exposure, and how to make it all yours. Skip a part you know, or end the tour at any step.")
+
+        // Part 1: the look.
+        val pLook = "The look"
         steps += ShootTour.Step("The look in use", "The film look on the picture now. Tap its name to open your looks.",
-            target = { findViewById(R.id.lookBox) }, next = "Open the looks", onNext = { toggleMenu("looks", 'u') })
+            target = { findViewById(R.id.lookBox) }, next = "Open the looks", onNext = { toggleMenu("looks", 'u') }, part = pLook)
         steps += if (store.looksLayout == "strip") ShootTour.Step("The film strip",
             "Swipe sideways through your looks: the one in the middle is on. Hold a look to add it to Favourites. Swipe up or down on the strip for the next view. Above it: daylight or tungsten looks, colour or B&W, and a grid.",
-            target = { tray }, onLeave = { closeMenu() })
-            else ShootTour.Step("Your looks", "Tap a look to use it. Settings › Looks chooses film strip, grid, row or list.", target = { tray }, onLeave = { closeMenu() })
-        val top = boxes.take(3).mapNotNull { boxLine(it) }
-        if (top.isNotEmpty()) steps += ShootTour.Step("Exposure and boxes", top.joinToString("\n") { Tr.t(it) }, target = { pinnedBar })
+            target = { tray }, onLeave = { closeMenu() }, part = pLook)
+            else ShootTour.Step("Your looks", "Tap a look to use it. Settings › Looks chooses film strip, grid, row or list.", target = { tray }, onLeave = { closeMenu() }, part = pLook)
+
+        // Part 2: every control, one at a time (Tom: "each element of the lower controls should be addressed individually").
+        val pCtl = "The controls"
+        val top = boxes.take(3).filter { it != "none" }
+        top.forEachIndexed { k, id ->
+            boxStep(listOf("First box", "Second box", "Third box")[k] + " · " + Tr.t("above the shutter"), id, { pinnedBar.getChildAt(k) }, pCtl)?.let { steps += it }
+        }
         steps += ShootTour.Step(if (store.videoOn) "Record" else "The shutter",
-            if (store.videoOn) "Tap to start and stop. Hold it to record with exposure and colour locked."
-            else "Takes the photo. The volume keys take one too.", target = { shutter })
-        val side = listOfNotNull(
-            Tr.t("Left: your last photo; tap to open it."),
-            boxLine(boxes[3])?.let { Tr.t("Left of the shutter: {0}").replace("{0}", Tr.t(it)) },
-            boxLine(boxes[4])?.let { Tr.t("Right of the shutter: {0}").replace("{0}", Tr.t(it)) },
-            boxLine(boxes.getOrElse(Boxes.SMALL) { "none" })?.let { Tr.t("Far right: {0}").replace("{0}", Tr.t(it)) },
-        )
-        steps += ShootTour.Step("Beside the shutter", side.joinToString("\n") + "\n" + Tr.t("Choose every box in Settings › Controls."), target = { findViewById(R.id.shutterRow) })
-        val bar = listOfNotNull(
-            if (lensBtn?.visibility == View.VISIBLE) Tr.t("{0}: tap for the next lens, hold to pick one.").replace("{0}", lensBtn?.text?.toString() ?: "1×") else null,
-            if (modeSwitchTop != null) Tr.t("Photo or video.") else null,
-            Tr.t("Flip: front or back camera."),
-            Tr.t("The gear: Settings."),
-        )
-        steps += ShootTour.Step("At the top", bar.joinToString("\n"), target = { findViewById<View>(R.id.flip)?.parent as? View })
+            (if (store.videoOn) Tr.t("Tap to start and stop. Hold it to record with exposure and colour locked.")
+            else Tr.t("Takes the photo. The volume keys take one too.")) + "\n" + Tr.t("Its look and sound: Settings › Controls › Feel."),
+            target = { shutter }, part = pCtl)
+        steps += ShootTour.Step("Your last photo", "Tap it to open the photo. Photos are in Pictures/Safelight, RAW files in Documents/Safelight.", target = { thumb }, part = pCtl)
+        boxStep("Left of the shutter", boxes[3], { boxL }, pCtl)?.let { steps += it }
+        boxStep("Right of the shutter", boxes[4], { boxR }, pCtl)?.let { steps += it }
+        boxStep("Far right", boxes.getOrElse(Boxes.SMALL) { "none" }, { boxE }, pCtl)?.let { steps += it }
+        steps += ShootTour.Step("Lens", Tr.t("{0}: tap for the next lens, hold to pick one.").replace("{0}", lensBtn?.text?.toString() ?: "1×"),
+            target = { lensBtn?.takeIf { it.visibility == View.VISIBLE } }, part = pCtl)
+        steps += ShootTour.Step("Photo or video", "Switches between photo and video; each keeps its own boxes and quick menus.\nShown or hidden in Settings › Controls › Your screen.",
+            target = { modeSwitchTop }, part = pCtl)
+        steps += ShootTour.Step("Flip", "Front or back camera. A two-finger sideways swipe does the same.", target = { findViewById(R.id.flip) }, part = pCtl)
+        steps += ShootTour.Step("Settings", "Everything else, including how to change all of the above. The last part of this tour goes there.", target = { findViewById(R.id.info) }, part = pCtl)
+
+        // Part 3: gestures.
+        val pGest = "Gestures"
         val dirName = mapOf('u' to "up", 'r' to "right", 'd' to "down", 'l' to "left")
         steps += ShootTour.Step("Swipes on the view", "Swipe on the picture to open a menu; swipe or tap again to close it. Change them in Settings › Controls › Gestures.",
-            target = { findViewById(R.id.previewFrame) },
+            target = { findViewById(R.id.previewFrame) }, part = pGest,
             gestures = listOf('u', 'r', 'd', 'l').map { d -> ShootTour.Gesture(d, 1, Tr.t("Swipe ${dirName[d]}: {0}").replace("{0}", Tr.t(Controls.menuName(store.dpad(d))))) })
-        steps += ShootTour.Step("Taps and two fingers", "", target = { findViewById(R.id.previewFrame) }, gestures = listOf(
+        steps += ShootTour.Step("Taps and two fingers", "Change them in Settings › Controls › Gestures.", target = { findViewById(R.id.previewFrame) }, part = pGest, gestures = listOf(
             ShootTour.Gesture('t', 1, Tr.t("Tap: focus and meter there")),
             ShootTour.Gesture('2', 1, Tr.t("Double-tap: {0}").replace("{0}", Tr.t(Controls.menuName(store.doubleTap)))),
             ShootTour.Gesture('r', 2, Tr.t("Two fingers sideways: {0}").replace("{0}", Tr.t(Controls.menuName(store.two('r'))))),
             ShootTour.Gesture('u', 2, Tr.t("Two fingers up or down: {0}").replace("{0}", Tr.t(Controls.menuName(store.two('u'))))),
         ))
+
+        // Part 4: exposure.
         steps += ShootTour.Step("Exposure and creative modes",
             Tr.t("Auto exposure protects bright areas, like film. Min shutter, in the exposure menu, keeps it from going too slow.") + "\n" +
-                Tr.t("Creative modes: Live ND, graduated ND, multi exposure, live composite, HDR bracket, focus stack.") + " " + creativeWhere())
-        steps += ShootTour.Step("Settings and the Look editor",
-            "Controls, gestures and boxes, swipe views, your looks and the Look editor (tune a look on a photo or live, or develop a RAW photo again with another look), photo, video and the app. Search finds any setting.",
-            target = { findViewById(R.id.info) })
-        steps += ShootTour.Step("That's it", "Setup and this walk are in Settings › App whenever you want them again.", next = "Start shooting")
+                Tr.t("Creative modes: Live ND, graduated ND, multi exposure, live composite, HDR bracket, focus stack.") + " " + creativeWhere(),
+            part = "Exposure")
+
+        // Part 5: Settings has its own walk (SettingsActivity.startTour).
+        steps += ShootTour.Step("Make it yours",
+            "Boxes, gestures and quick menus, the look of the app, your looks and the Look editor, and developing photos and videos again: the tour goes on in Settings, pointing at each.",
+            next = "Open Settings", part = "Make it yours",
+            onNext = { startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_TOUR, true)) })
         val host = findViewById<ViewGroup>(android.R.id.content)
         tour = ShootTour(this, steps) { tour = null }.also { it.start(host) }
     }
@@ -5532,7 +5549,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.134"
+        const val VERSION = "1.5.135"
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"
         const val NIGHT_HINT = "DIM · NIGHT?"

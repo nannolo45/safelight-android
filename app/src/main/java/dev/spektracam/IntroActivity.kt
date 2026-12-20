@@ -174,7 +174,8 @@ class IntroActivity : ComponentActivity() {
     private fun finishIntro(tour: Boolean) {
         prefs.edit().putInt(PREF, VERSION).putBoolean("tutorial08", true).putBoolean(ShootTour.PREF_PENDING, tour).apply()
         // The shoot screen (or Settings) is underneath; it asks for the camera itself if it still isn't allowed.
-        // From Settings the tour starts once Settings is closed and the shoot screen is back.
+        // 1.5.135 (Tom: from Settings "Show me around" stayed in Settings): go back to the shoot screen, which starts it.
+        if (tour && fromSettings) startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         finish()
     }
 

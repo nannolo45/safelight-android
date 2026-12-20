@@ -1,5 +1,6 @@
-Safelight 1.5.134
+Safelight 1.5.135
 
-- Setup is shorter and checks your phone: after the language and camera access, "Your phone" reads every camera Safelight can use (RAW and its bit depth, how fast the RAW stream runs, manual shutter and ISO range, focus, the maker's colour data, flash, stabilisation) and the phone itself (chip, memory, graphics, free space, best video format, HEVC 10-bit). It then sets RAW photos, the RAW viewfinder and film video to what the phone can do, without touching anything you already chose.
-- After setup, "Show me around" walks over the real shoot screen: everything but one control is dimmed, a card says what it does, with your own boxes, gestures and lenses. Gestures are drawn as a finger on the live view, and the film strip step opens your looks. Skip or Back ends it at any step.
-- The screenshot pages of the old intro are gone (their content is in the walk). Settings › App has "Set up again" and "Show me around".
+- "Show me around" at the end of "Set up again" (from Settings) now goes back to the camera and starts the tour there, instead of staying in Settings.
+- The tour is in parts (the look, the controls, gestures, exposure, make it yours), and each part has "Skip this part"; "End tour" stops it.
+- Every control gets its own step: each box above the shutter, the shutter, your last photo, the box left and right of the shutter, the far-right box, the lens button, the Photo/Video switch, flip and the gear, each with where to change it.
+- New: the tour continues in Settings and points at the real groups: your screen's boxes, gestures, quick menus, feel, DISP views, appearance (themes, accent, typeface), the Look editor, library, swipe views, global adjustments, developing photos and videos again, development and files, creative modes, video, updates and setup.
