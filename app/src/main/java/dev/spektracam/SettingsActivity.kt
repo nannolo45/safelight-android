@@ -442,6 +442,8 @@ class SettingsActivity : ComponentActivity() {
 
     /** What a page holds, in a line: the first value of its first groups, read from the page built off screen. */
     private fun hubSummary(id: String): String {
+        // 1.5.140: a found update leads the App row, so it shows on the Settings home.
+        if (id == "more") Updater.pending(this)?.let { return Tr.t("Update ${it.version} ready to install") }
         if (id == "looks") return Tr.t("Using") + " ${lib.active?.name ?: Tr.t("No look")} · ${"${lib.visibleFolders().size} " + Tr.t("folders")} · " +
             Tr.t(if (GlobalLook.SLIDERS.any { GlobalLook.value(it) != it.default }) "global adjusted" else "global at zero")
         val keepContent = content
@@ -2719,6 +2721,10 @@ class SettingsActivity : ComponentActivity() {
         c.addView(flow(chips, contentW - dp(24f)))
         if (pending != null && pending.notes.isNotBlank()) c.addView(note(pending.notes.lines().take(8).joinToString("\n")))
         c.addView(switchRow("Check when Settings opens", Updater.autoCheck(this)) { Updater.setAutoCheck(this, it) })
+        // 1.5.140 (Tom): say how often it looks, and when it last did.
+        val last = Updater.lastCheck(this).takeIf { it > 0 }?.let { java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(it)) }
+        c.addView(note("At most once an hour; Check now looks straight away."))
+        last?.let { c.addView(note("Last checked at $it")) }
         // 1.5.138 (Tom: no prompt while away, no reopening): Android only lets these come up by themselves with this permission.
         c.addView(switchRow("Prompt and reopen by themselves", Updater.mayOpenFromBackground(this)) { startActivity(Updater.overlayIntent(this)) })
         c.addView(note("Android lets Safelight bring up the install prompt while you're in another app, and reopen the camera after an update, only with \"Display over other apps\". Without it, a notification does both: tap it."))
@@ -2752,7 +2758,7 @@ class SettingsActivity : ComponentActivity() {
                 is Updater.Check.UpToDate -> Tr.t("Up to date (${Updater.installedVersion(this@SettingsActivity)})")
                 is Updater.Check.Failed -> if (manual) Tr.t(r.message) else null
             }
-            if (manual || r is Updater.Check.Available) refreshUpdates()
+            if (manual || r is Updater.Check.Available) { refreshUpdates(); if (section == "home") build() }
         }
     }
 

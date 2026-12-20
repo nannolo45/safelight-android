@@ -35,7 +35,7 @@ object Updater {
     private const val K_AUTO = "autoCheck"
     private const val K_LAST = "lastCheck"
     private const val K_LATEST = "latestJson"
-    const val AUTO_EVERY_MS = 3L * 60 * 60 * 1000
+    const val AUTO_EVERY_MS = 60L * 60 * 1000  // 1.5.140 (Tom): once an hour, said in the Updates card
 
     /** A build to install: either one release asset ([assetApiUrl]) or, from the [BRANCH] branch, [parts] joined in order. */
     class Release(val version: String, val tag: String, val notes: String, val assetName: String,

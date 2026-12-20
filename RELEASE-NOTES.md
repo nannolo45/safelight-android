@@ -1,3 +1,3 @@
-Safelight 1.5.139
+Safelight 1.5.140
 
-- Test update only: same app as 1.5.138, to try the update notification/prompt and reopening.
+- Updates: the card now says Safelight checks GitHub at most once an hour when Settings opens (it was every 3 hours), and when it last checked. A found update also shows on the Settings home, on the App row.
