@@ -106,6 +106,7 @@ class SettingsActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         CrashLog.install(this)
+        Updater.watch(this)  // 1.5.138: a held update prompt shows when Safelight comes back
         Ui.sliderButtons = getSharedPreferences("spektracam", MODE_PRIVATE).getBoolean("sliderButtons", false)
         super.onCreate(savedInstanceState)
         // 1.5.22: the training status is measured differently now: work it out again where it is missing.
@@ -212,7 +213,7 @@ class SettingsActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // The Lab may have changed the library.
-        if (::content.isInitialized) { lib = store.loadLibrary(); if (section == "looks" || section == "home" || section == "capture") build() }
+        if (::content.isInitialized) { lib = store.loadLibrary(); if (section == "looks" || section == "home" || section == "capture" || section == "more") build() }
         // 1.5.133: a quiet look at GitHub now and then; the result only shows in Settings › App, never as a pop-up.
         if (!updBusy && Updater.dueForAutoCheck(this) && !SettingsActivity.unfoldAllForTest) checkUpdates(manual = false)
     }
@@ -2718,6 +2719,9 @@ class SettingsActivity : ComponentActivity() {
         c.addView(flow(chips, contentW - dp(24f)))
         if (pending != null && pending.notes.isNotBlank()) c.addView(note(pending.notes.lines().take(8).joinToString("\n")))
         c.addView(switchRow("Check when Settings opens", Updater.autoCheck(this)) { Updater.setAutoCheck(this, it) })
+        // 1.5.138 (Tom: no prompt while away, no reopening): Android only lets these come up by themselves with this permission.
+        c.addView(switchRow("Prompt and reopen by themselves", Updater.mayOpenFromBackground(this)) { startActivity(Updater.overlayIntent(this)) })
+        c.addView(note("Android lets Safelight bring up the install prompt while you're in another app, and reopen the camera after an update, only with \"Display over other apps\". Without it, a notification does both: tap it."))
         c.addView(sub("Repository"))
         c.addView(updField(Updater.repo(this), "owner/name", false) { Updater.setRepo(this, it); updStatus = null })
         c.addView(sub("Access token"))
@@ -2757,6 +2761,8 @@ class SettingsActivity : ComponentActivity() {
             toast("Allow Safelight to install apps, then come back and tap Install again")
             startActivity(Updater.allowInstallsIntent(this)); return
         }
+        if (Updater.needsNotificationPermission(this) && !Updater.mayOpenFromBackground(this))
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7101)
         val ready = updFile?.takeIf { it.exists() && it.name == r.assetName.replace('/', '_') }
         updBusy = true; updProgress = 0f; updStatus = null; Updater.lastInstallMessage = null; refreshUpdates()
         lifecycleScope.launch {
