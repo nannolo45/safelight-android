@@ -47,6 +47,10 @@ class ShootTour(private val activity: Activity, private val steps: List<Step>, p
         val onLeave: (() -> Unit)? = null,
         /** Must be on screen, or the step is passed over. */
         val required: Boolean = true,
+        /** 1.5.135 (Tom: "each part of the tutorial should be skippable"): the part this step belongs to. */
+        val part: String = "",
+        /** Runs when the walk arrives at this step, before the control is looked for (open a page, scroll to it). */
+        val onEnter: (() -> Unit)? = null,
     )
 
     private fun dp(v: Float) = Ui.dp(activity, v)
@@ -64,6 +68,7 @@ class ShootTour(private val activity: Activity, private val steps: List<Step>, p
     private val now: TextView
     private val backBtn: TextView
     private val nextBtn: TextView
+    private val skipPart: TextView
     private var anim: ValueAnimator? = null
     private var phase = 0f
     private var gestureAt = -1
@@ -86,15 +91,22 @@ class ShootTour(private val activity: Activity, private val steps: List<Step>, p
             background = Ui.rounded(Ui.SEL_FILL, dp(Ui.R_CONTROL).toFloat(), Ui.ACCENT, dp(1f))
             setOnClickListener { nextGesture() }
         }
-        card.addView(eyebrow)
+        val topRow = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
+        topRow.addView(eyebrow, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        topRow.addView(TextView(activity).apply {
+            text = "End tour"; textSize = 13f; setTextColor(Ui.SOFT); typeface = Fonts.sansMedium; gravity = Gravity.CENTER
+            setPadding(dp(10f), dp(6f), 0, dp(6f)); setOnClickListener { end() }
+        })
+        card.addView(topRow)
         card.addView(title, Ui.matchWrap().apply { topMargin = dp(4f) })
         card.addView(body, Ui.matchWrap().apply { topMargin = dp(6f) })
         card.addView(now, Ui.matchWrap().apply { topMargin = dp(10f) })
         val buttons = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
-        buttons.addView(TextView(activity).apply {
-            text = "Skip tour"; textSize = 14f; setTextColor(Ui.SOFT); typeface = Fonts.sansMedium; gravity = Gravity.CENTER
-            setPadding(0, 0, dp(12f), 0); setOnClickListener { end() }
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44f)))
+        skipPart = TextView(activity).apply {
+            text = "Skip this part"; textSize = 14f; setTextColor(Ui.SOFT); typeface = Fonts.sansMedium; gravity = Gravity.CENTER
+            setPadding(0, 0, dp(12f), 0); setOnClickListener { skipPart() }
+        }
+        buttons.addView(skipPart, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44f)))
         buttons.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
         backBtn = TextView(activity).apply {
             text = "Back"; textSize = 14f; setTextColor(Ui.SOFT); typeface = Fonts.sansMedium; gravity = Gravity.CENTER
@@ -145,20 +157,43 @@ class ShootTour(private val activity: Activity, private val steps: List<Step>, p
         return v.isShown && (!v.isLaidOut || v.width > 0 && v.height > 0) || !s.required
     }
 
-    /** Moves [dir] steps (±1), passing over steps whose control isn't on screen. */
-    fun go(dir: Int) {
-        var i = index
-        val old = steps.getOrNull(index)
+    /** Jumps to the first step of the next part (or ends the walk after the last part). */
+    fun skipPart() {
+        val part = steps.getOrNull(index)?.part ?: return
+        val first = (index + 1..steps.lastIndex).firstOrNull { steps[it].part != part } ?: run { end(); return }
+        go(1, from = first - 1)
+    }
+
+    /** Moves [dir] steps (±1) from [from], passing over steps whose control isn't on screen. */
+    fun go(dir: Int, from: Int = index) {
+        var i = from
+        var old = steps.getOrNull(index)
+        fun leave() { old?.onLeave?.invoke(); old = null }
         while (true) {
             i += dir
-            if (i < 0) return
+            if (i < 0) { if (old == null) show(index, enteredAlready = false); return }
             if (i > steps.lastIndex) { end(); return }
+            // A step that opens its own page or scrolls first: let it, then look for its control.
+            if (steps[i].onEnter != null && steps[i].target != null) {
+                leave(); steps[i].onEnter?.invoke()
+                if (shown(steps[i])) { show(i, enteredAlready = true); return }
+                steps[i].onLeave?.invoke()
+                continue
+            }
             if (shown(steps[i])) break
         }
-        old?.onLeave?.invoke()
+        leave()
+        show(i, enteredAlready = false)
+    }
+
+    private fun show(i: Int, enteredAlready: Boolean) {
         index = i
         val s = steps[i]
-        eyebrow.text = Tr.t("SHOW ME AROUND") + "  ·  ${i + 1} / ${steps.size}"
+        if (!enteredAlready) s.onEnter?.invoke()
+        val partSteps = steps.indices.filter { steps[it].part == s.part }
+        val label = if (s.part.isEmpty()) Tr.t("SHOW ME AROUND") else Tr.t(s.part).uppercase()
+        eyebrow.text = label + "  ·  ${partSteps.indexOf(i) + 1} / ${partSteps.size}"
+        skipPart.visibility = if (s.part.isNotEmpty() && i < steps.lastIndex) View.VISIBLE else View.INVISIBLE
         title.text = s.title
         body.text = s.body
         body.visibility = if (s.body.isEmpty()) View.GONE else View.VISIBLE
@@ -168,6 +203,7 @@ class ShootTour(private val activity: Activity, private val steps: List<Step>, p
         nextGesture()
         // Targets can move when a step opens something: place the card once the screen has settled.
         post { place() }
+        postDelayed({ if (index == i) place() }, 320)
         if (ValueAnimator.areAnimatorsEnabled()) { card.alpha = 0f; card.animate().alpha(1f).setDuration(200).setInterpolator(DecelerateInterpolator()).start() }
     }
 

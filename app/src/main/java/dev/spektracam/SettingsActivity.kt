@@ -120,6 +120,7 @@ class SettingsActivity : ComponentActivity() {
         // Back goes up a folder in the library before it leaves Settings (1.2.6).
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                tour?.let { it.end(); return }
                 if (section == "looks" && folderUp()) return
                 // 1.5.31 (mockup C): a page goes back to the Settings home first.
                 if (section != "home") { goSection("home"); return }
@@ -262,6 +263,66 @@ class SettingsActivity : ComponentActivity() {
 
     private var backBtn: View? = null
     private var titleView: TextView? = null
+
+    // ---------- 1.5.135 (Tom: show "how to customize them and generally how to customize interface, looks, developing
+    // photos/videos"): the part of the walk that happens in Settings, group by group, each part skippable. ----------
+
+    private var tour: ShootTour? = null
+    private var tourAsked = false
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && !tourAsked && intent?.getBooleanExtra(EXTRA_TOUR, false) == true) {
+            tourAsked = true
+            window.decorView.postDelayed({ if (!isFinishing) startTour() }, 300)
+        }
+    }
+
+    /** Opens [page], scrolls its group [key] near the top, and gives the group for the walk to point at. */
+    private fun tourShow(page: String, key: String) {
+        if (section != page) { section = page; openBox = -1; openKey = null; openTile = -1; build() }
+        val v = groups[key] ?: return
+        scroll.scrollTo(0, 0)
+        scroll.post {
+            val r = android.graphics.Rect(0, 0, v.width, v.height)
+            runCatching { scroll.offsetDescendantRectToMyCoords(v, r) }
+            scroll.scrollTo(0, (r.top - dp(12f)).coerceAtLeast(0))
+        }
+    }
+
+    fun startTour() {
+        if (tour != null || isFinishing) return
+        fun at(title: String, body: String, page: String, key: String, part: String) =
+            ShootTour.Step(title, body, target = { groups[key] }, onEnter = { tourShow(page, key) }, part = part)
+        val steps = ArrayList<ShootTour.Step>()
+        steps += ShootTour.Step("Settings", "Every page of settings, and Search at the top finds any setting by name. Here is where each part of the camera is made yours.",
+            target = { content }, onEnter = { if (section != "home") { section = "home"; build() }; scroll.scrollTo(0, 0) }, part = "Settings")
+        val pC = "Your controls"
+        steps += at("Your screen", "Every box of the shoot screen: tap a box, double-tap it to pick what it shows. Hold one and drag it onto another to swap them. Photo and video each have their own boxes; the Photo/Video switch and lens button are here too.", "controls", "screen", pC)
+        steps += at("Gestures", "What each swipe, two-finger swipe, double tap and hold on the picture does. Tap a key, double-tap it to change it.", "controls", "gestures", pC)
+        steps += at("Quick menus", "As many quick menus as you like, each with its own name and tiles. Open one with a Q box or a gesture.", "controls", "quick", pC)
+        steps += at("Feel", "How exposure, shutter and ISO are set: dials or sliders, clicks, haptics, the volume keys.", "controls", "feel", pC)
+        val pI = "Screen and app"
+        steps += at("DISP views", "What DISP shows over the picture, view by view: grid, levels, histogram, focus peaking and more.", "display", "disp", pI)
+        steps += at("Appearance", "Themes from camera bodies, accent colour, typeface, dark or light. The shoot screen always stays dark.", "more", "appearance", pI)
+        val pL = "Looks"
+        steps += at("The Look editor", "Tune a look on your photos or live, side by side with another. Save it to the look or as a new one; a film stock keeps your settings until you restore it.", "looks", "lab", pL)
+        steps += at("Library", "Every look in folders. Hold to drag, ⋯ for folder options, + Add looks to make, paste or import one. Search finds a look by name or film stock.", "looks", "library", pL)
+        steps += at("Swipe views", "The views you swipe through on the film strip, in this order. Switch views off, drag ≡ to move them, or add a smart view.", "looks", "swipeviews", pL)
+        steps += at("Global adjustments", "Sliders on top of every film look: saturation, contrast, warmth, brightness, grain, halation and more.", "looks", "global", pL)
+        val pD = "Developing photos and videos"
+        steps += at("Develop again", "Photos and videos kept with RAW can be developed again with any look. The originals stay as they are.", "looks", "develop", pD)
+        steps += at("Development", "Develop from RAW, the RAW viewfinder, and how the preview matches your photos.", "capture", "processing", pD)
+        steps += at("Files", "What is saved with each photo: the film JPEG always, RAW (DNG + XMP) if you want it.", "capture", "files", pD)
+        steps += at("Creative modes", "Live ND, multi exposure, HDR bracket, live composite, focus stack, and filters: graduated ND, bloom, mist.", "capture", "creative", pD)
+        steps += at("Video", "Format, frame rate, codec, film video from RAW, sound, stabilisation.", "video", "video", pD)
+        val pA = "The app"
+        steps += at("Updates", "Safelight updates itself from GitHub: check here, or it checks when Settings opens.", "more", "updates", pA)
+        steps += at("Safelight", "Set up again (with the phone check), Show me around for this tour, and Camera info.", "more", "about", pA)
+        steps += ShootTour.Step("That's it", "Setup and this tour are in Settings › App whenever you want them again.", next = "Back to the camera",
+            onNext = { finish() })
+        tour = ShootTour(this, steps) { tour = null }.also { it.start(findViewById(android.R.id.content)) }
+    }
 
     private fun goSection(id: String) {
         if (section == id) return
@@ -2847,6 +2908,8 @@ class SettingsActivity : ComponentActivity() {
         /** Tests that read every group's text unfold them all. */
         @JvmStatic var unfoldAllForTest = false
         const val EXTRA_SECTION = "section"
+        /** 1.5.135: open on the Settings part of the walk. */
+        const val EXTRA_TOUR = "tour"
         /** "screen" · "gestures" · "feel" (old: "lock" · "pins" · "dpad" · "tap"). */
         const val EXTRA_GROUP = "group"
         const val EXTRA_KEEP_GROUP = "keepGroup"
