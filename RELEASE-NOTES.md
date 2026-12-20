@@ -1,4 +1,3 @@
-Safelight 1.5.136
+Safelight 1.5.137
 
-- Updates: if you leave Safelight while an update downloads, Android's install prompt now comes up by itself when the download finishes (it used to wait until you tapped Install again).
-- After an update installs, Safelight reopens the camera instead of just closing.
+- Test update only: same app as 1.5.136, to try the install prompt and the camera reopening after an update.
