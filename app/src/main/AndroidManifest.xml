@@ -64,8 +64,20 @@
             android:name=".CapabilitiesActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
+        <!-- 1.5.136: PackageInstaller's answers come to an invisible activity, so the confirmation shows even from the background. -->
+        <activity
+            android:name=".InstallStatusActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <receiver
-            android:name=".InstallReceiver"
-            android:exported="false" />
+            android:name=".UpdatedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
