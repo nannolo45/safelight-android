@@ -4,7 +4,8 @@
 # version bump cost almost nothing.
 name: Android release
 
-# The signing key is not in this public repository: it comes from the secret SAFELIGHT_KEYSTORE_B64.
+# The signing key is not in this public repository: it comes from the secret SAFELIGHT_KEYSTORE_B64
+# (base64 of app/spektracam.jks, added by Tom on 20 Dec).
 on:
   push:
     branches: [main]
