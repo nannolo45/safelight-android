@@ -41,4 +41,11 @@ class Updater15133Test {
         assertEquals(r.parts, Updater.Release.fromJson(r.toJson()).parts)
         assertNull(Updater.fromManifest("""{"version":"1","parts":[]}""", "o/r"))
     }
+
+    @Test fun whatsNewTakesBulletsWithoutHeading() {
+        val notes = "Safelight 1.5.143\n\n- First thing.\n- Second thing.\n\nSome trailing text"
+        assertEquals(listOf("First thing.", "Second thing."), Updater.whatsNew(notes))
+        assertEquals(listOf("Plain line"), Updater.whatsNew("Safelight 2.0\nPlain line"))
+        assertEquals(1, Updater.whatsNew("- a\n- b\n- c", max = 1).size)
+    }
 }
