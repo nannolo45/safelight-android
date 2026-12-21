@@ -242,6 +242,10 @@ class Store(private val context: Context) {
         set(v) = prefs.edit().putString("screenFlash", v).apply()
     /** Video light (the flash as a steady torch). */
     /** 1.5.14: with flash Auto/On, a tap fires the metering pre-flash and holds its reading for the shot. */
+    /** 1.5.144: flash photos get the flash's white balance whatever the look's / WB menu's (default on). */
+    var flashWbOverLook: Boolean
+        get() = prefs.getBoolean("flashWbOverLook", true)
+        set(v) = prefs.edit().putBoolean("flashWbOverLook", v).apply()
     var tapPreflash: Boolean
         get() = prefs.getBoolean("tapPreflash", true)
         set(v) = prefs.edit().putBoolean("tapPreflash", v).apply()

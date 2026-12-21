@@ -1740,3 +1740,5 @@ At most once an hour, when the camera or Settings opens; Check now looks straigh
 Notify me about new versions	Avvisami delle nuove versioni
 Safelight {0} is available	Safelight {0} è disponibile
 Tap to update	Tocca per aggiornare
+Flash white balance	Bilanciamento del bianco col flash
+On: photos with the flash use the flash's own white balance, even when the look or the WB menu says Daylight, Tungsten or a Kelvin. Off: only with WB on Auto.	Attivo: le foto col flash usano il bilanciamento del bianco del flash, anche quando il look o il menu WB dicono Luce diurna, Tungsteno o un valore in Kelvin. Disattivo: solo con WB su Auto.
