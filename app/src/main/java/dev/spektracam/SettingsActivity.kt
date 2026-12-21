@@ -2219,6 +2219,9 @@ class SettingsActivity : ComponentActivity() {
             } + " Only with WB on Auto; the look's Warmth still adds on top."
             textSize = 12f; setTextColor(Ui.MUTED)
         })
+        // 1.5.144 (Tom): flash photos use the flash's white balance, whatever the look says.
+        proc.addView(switchRow("Flash white balance", store.flashWbOverLook) { store.flashWbOverLook = it })
+        proc.addView(note("On: photos with the flash use the flash's own white balance, even when the look or the WB menu says Daylight, Tungsten or a Kelvin. Off: only with WB on Auto."))
 
         val files = card("files", "Files", "The film JPEG is always saved. Highlighted boxes are the files that get saved.")
         files.addView(FlowView(this).apply { this.raw = raw; this.dng = dng; this.phone = phone; this.neutral = true }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(150f)))

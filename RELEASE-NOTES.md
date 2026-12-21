@@ -1,5 +1,4 @@
-Safelight 1.5.143
+Safelight 1.5.144
 
-- New versions now come as a notification with a short list of what's new; tapping it starts the update.
-- Safelight also looks for updates when the camera opens (still at most once an hour), quietly: nothing appears over the camera.
-- Settings › App › Updates shows "What's new" as a list, and has a "Notify me about new versions" switch.
+- Flash photos now use the flash's own white balance, even when the look or the WB menu says Daylight, Tungsten or a Kelvin.
+- You can turn this off in Settings › Photo › Exposure and colour › Flash white balance (then only WB on Auto gets it).

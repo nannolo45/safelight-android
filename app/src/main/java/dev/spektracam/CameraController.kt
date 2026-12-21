@@ -1180,8 +1180,14 @@ class CameraController(private val context: Context, private val listener: Liste
         return floatArrayOf(n[0] / n[1], 1f, n[2] / n[1])
     }
 
+    /**
+     * 1.5.144 (Tom: "switch to flash balance when using flash, irrespective of what the look says"): Settings ›
+     * Photo › Flash white balance (on by default). On: a flash photo always gets the flash's white balance, also when
+     * the look or the WB menu says Daylight, Tungsten or a Kelvin. Off: only with WB on Auto (as before).
+     */
+    @Volatile var flashWbOverLook = true
     /** 1.5.42: the flash's white balance whenever white balance is on Auto (also with "Camera's", which left the lamp's). */
-    private val flashWbWanted get() = awbMode == CaptureRequest.CONTROL_AWB_MODE_AUTO && manualPost && manualWb == null
+    private val flashWbWanted get() = manualPost && (flashWbOverLook || (awbMode == CaptureRequest.CONTROL_AWB_MODE_AUTO && manualWb == null))
 
     /** 1.5.65: the flash photo's planned neutral and flash share (for the RAW frame check), from [applyFlashWb]. */
     private var lastFlashWb: Pair<FloatArray, Float>? = null
