@@ -1835,14 +1835,21 @@ class CameraController(private val context: Context, private val listener: Liste
                 // 1.5.65: what the flash's white balance planned, and the room's light, for the RAW frame's check.
                 lastFlashWb?.let { (n, share) -> cap.flashWb = n; cap.flashShare = share; cap.roomLight = lastAmbCast?.let { c2 -> pwb?.let { w -> FlashWb.lightNeutral(w.neutral(), c2[0], c2[1]) } } ?: pwb?.neutral() }
                 if (useRaw) stillSubmitted()
-                s.capture(b.build(), object : CameraCaptureSession.CaptureCallback() {
+                // 1.5.141 (Tom: taps right after a shot went missing): the shutter is freed once, at the earlier of the
+                // exposure's end (start + its known length) and the capture's result, which some phones send late.
+                val freed = java.util.concurrent.atomic.AtomicBoolean(false)
+                val freeShutter = { if (freed.compareAndSet(false, true)) main.post { listener.onExposureDone() } }
+                val built = b.build()
+                val knownExp = if (built.get(CaptureRequest.CONTROL_AE_MODE) == CaptureRequest.CONTROL_AE_MODE_OFF && !fire) built.get(CaptureRequest.SENSOR_EXPOSURE_TIME) else null
+                s.capture(built, object : CameraCaptureSession.CaptureCallback() {
                     override fun onCaptureStarted(ss: CameraCaptureSession, req: CaptureRequest, timestamp: Long, frameNumber: Long) {
                         if (useRaw) stillStarted(timestamp)
+                        if (knownExp != null) main.postDelayed({ freeShutter() }, knownExp / 1_000_000L + EXPOSURE_READOUT_MS)
                     }
                     override fun onCaptureCompleted(ss: CameraCaptureSession, req: CaptureRequest, res: TotalCaptureResult) {
                         cap.result = res
                         // The exposure is over: the shutter is free while the images are still on their way.
-                        main.post { listener.onExposureDone() }
+                        freeShutter()
                         deliverReady()
                     }
                     override fun onCaptureFailed(ss: CameraCaptureSession, req: CaptureRequest, failure: android.hardware.camera2.CaptureFailure) {
@@ -2378,6 +2385,8 @@ class CameraController(private val context: Context, private val listener: Liste
     }
 
     companion object {
+        /** 1.5.141: sensor readout after the exposure, before the next photo may start. */
+        private const val EXPOSURE_READOUT_MS = 40L
         private const val TAG = "CameraController"
 
         /** sRGB OETF as Camera2 tonemap points (in, out pairs), denser in the shadows. */
