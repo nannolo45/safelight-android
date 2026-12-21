@@ -325,6 +325,52 @@ object Updater {
     }
     fun cancelNote(c: Context, id: Int) { c.getSystemService(android.app.NotificationManager::class.java)?.cancel(id) }
 
+    // ---- 1.5.143 (Tom: tell me when there's a new version, with what's new) ----
+    const val NOTE_AVAILABLE = 7103
+    private const val K_NOTIFY = "notifyNew"
+    private const val K_NOTIFIED = "notifiedVersion"
+    fun notifyNew(c: Context) = prefs(c).getBoolean(K_NOTIFY, true)
+    fun setNotifyNew(c: Context, on: Boolean) = prefs(c).edit().putBoolean(K_NOTIFY, on).apply()
+
+    /** The release notes as short points: the bullet lines, without the "Safelight x.y.z" heading. */
+    fun whatsNew(notes: String, max: Int = 5): List<String> {
+        val lines = notes.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") && !Regex("^Safelight \\d").containsMatchIn(it) }
+        val bullets = lines.filter { it.startsWith("- ") || it.startsWith("* ") || it.startsWith("• ") }.map { it.drop(2).trim() }
+        return (bullets.ifEmpty { lines }).map { if (it.length > 140) it.take(137).trimEnd() + "…" else it }.take(max)
+    }
+
+    /** A notification for a newer version, once per version: what's new, and a tap that starts the update. */
+    fun notifyAvailable(c: Context, r: Release) {
+        if (!notifyNew(c) || prefs(c).getString(K_NOTIFIED, null) == r.version) return
+        val nm = c.getSystemService(android.app.NotificationManager::class.java) ?: return
+        if (!nm.areNotificationsEnabled()) return
+        if (nm.getNotificationChannel(CHANNEL) == null)
+            nm.createNotificationChannel(android.app.NotificationChannel(CHANNEL, Tr.t("Updates"), android.app.NotificationManager.IMPORTANCE_HIGH))
+        val points = whatsNew(r.notes)
+        val open = Intent(c, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_SECTION, "more")
+            .putExtra(SettingsActivity.EXTRA_GROUP, "updates").putExtra(EXTRA_INSTALL, r.version)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val tap = PendingIntent.getActivity(c, 3, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val title = Tr.t("Safelight ${r.version} is available")
+        val body = points.joinToString("\n") { "• $it" }.ifEmpty { Tr.t("Tap to update") }
+        val n = android.app.Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_update)
+            .setContentTitle(title).setContentText(points.firstOrNull() ?: Tr.t("Tap to update"))
+            .setStyle(android.app.Notification.BigTextStyle().bigText(body + "\n" + Tr.t("Tap to update")))
+            .setContentIntent(tap).setAutoCancel(true).setCategory(android.app.Notification.CATEGORY_RECOMMENDATION).build()
+        runCatching { nm.notify(NOTE_AVAILABLE, n); prefs(c).edit().putString(K_NOTIFIED, r.version).apply() }
+    }
+    const val EXTRA_INSTALL = "updaterInstall"
+
+    /** The camera's quiet hourly look at GitHub: nothing on screen, only the notification when something's new. */
+    fun quietCheck(c: Context) {
+        val app = c.applicationContext
+        if (!dueForAutoCheck(app)) return
+        prefs(app).edit().putLong(K_LAST, System.currentTimeMillis()).apply()  // no second check while this one runs
+        Thread {
+            (runCatching { check(app) }.getOrNull() as? Check.Available)?.let { notifyAvailable(app, it.release) }
+        }.apply { isDaemon = true; name = "update-check" }.start()
+    }
+
     /** Last install outcome, shown in Settings › App › Updates. */
     @Volatile var lastInstallMessage: String? = null
 }

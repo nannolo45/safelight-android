@@ -1,5 +1,5 @@
-Safelight 1.5.142
+Safelight 1.5.143
 
-- Front camera flash: on Auto and On the whole screen now lights up, edge to edge, with no circle of preview. That gives more light on your face, for the photo and for the short light when you tap to focus.
-- Torch, and the screen light in video, keep the circle of preview, now about a quarter wider.
-- Italian: the new shutter sound and vibration switches are translated.
+- New versions now come as a notification with a short list of what's new; tapping it starts the update.
+- Safelight also looks for updates when the camera opens (still at most once an hour), quietly: nothing appears over the camera.
+- Settings › App › Updates shows "What's new" as a list, and has a "Notify me about new versions" switch.

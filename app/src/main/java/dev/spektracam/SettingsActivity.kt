@@ -216,6 +216,13 @@ class SettingsActivity : ComponentActivity() {
         if (::content.isInitialized) { lib = store.loadLibrary(); if (section == "looks" || section == "home" || section == "capture" || section == "more") build() }
         // 1.5.133: a quiet look at GitHub now and then; the result only shows in Settings › App, never as a pop-up.
         if (!updBusy && Updater.dueForAutoCheck(this) && !SettingsActivity.unfoldAllForTest) checkUpdates(manual = false)
+        // 1.5.143: the "new version" notification was tapped: start that update.
+        intent?.getStringExtra(Updater.EXTRA_INSTALL)?.let { v ->
+            intent.removeExtra(Updater.EXTRA_INSTALL)
+            Updater.cancelNote(this, Updater.NOTE_AVAILABLE)
+            val r = Updater.pending(this)
+            if (r != null && !updBusy) installUpdate(r) else if (r == null && !updBusy) checkUpdates(manual = true)
+        }
     }
 
     private class Section(val id: String, val label: String, val icon: Int)
@@ -2723,11 +2730,20 @@ class SettingsActivity : ComponentActivity() {
         if (pending != null) chips += Ui.chip(this, Tr.t("Install ${pending.version}"), true) { if (!updBusy) installUpdate(pending) }
         chips += Ui.chip(this, "Check now", false) { if (!updBusy) checkUpdates(manual = true) }
         c.addView(flow(chips, contentW - dp(24f)))
-        if (pending != null && pending.notes.isNotBlank()) c.addView(note(pending.notes.lines().take(8).joinToString("\n")))
-        c.addView(switchRow("Check when Settings opens", Updater.autoCheck(this)) { Updater.setAutoCheck(this, it) })
+        if (pending != null) Updater.whatsNew(pending.notes, 8).takeIf { it.isNotEmpty() }?.let { pts ->
+            c.addView(sub("What's new"))
+            for (p in pts) c.addView(note("• $p"))
+        }
+        c.addView(switchRow("Check by itself", Updater.autoCheck(this)) { Updater.setAutoCheck(this, it) })
         // 1.5.140 (Tom): say how often it looks, and when it last did.
         val last = Updater.lastCheck(this).takeIf { it > 0 }?.let { java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(it)) }
-        c.addView(note("At most once an hour; Check now looks straight away."))
+        c.addView(note("At most once an hour, when the camera or Settings opens; Check now looks straight away."))
+        // 1.5.143 (Tom): a notification for each new version, with what's new; tapping it starts the update.
+        val notesOn = Updater.notifyNew(this) && !Updater.needsNotificationPermission(this)
+        c.addView(switchRow("Notify me about new versions", notesOn) { on ->
+            Updater.setNotifyNew(this, on)
+            if (on && Updater.needsNotificationPermission(this)) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7102)
+        })
         last?.let { c.addView(note("Last checked at $it")) }
         // 1.5.138 (Tom: no prompt while away, no reopening): Android only lets these come up by themselves with this permission.
         c.addView(switchRow("Prompt and reopen by themselves", Updater.mayOpenFromBackground(this)) { startActivity(Updater.overlayIntent(this)) })
