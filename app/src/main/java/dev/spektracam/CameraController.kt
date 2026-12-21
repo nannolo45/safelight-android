@@ -1270,6 +1270,7 @@ class CameraController(private val context: Context, private val listener: Liste
             if (inFlight.isNotEmpty()) Log.w(TAG, "camera closed with ${inFlight.size} shot(s) unfinished")
             inFlight.clear(); inFlightCount = 0
         }
+        parkedJpeg.clear(); parkedRaw.clear()
         try { session?.close() } catch (_: Exception) {}
         try { device?.close() } catch (_: Exception) {}
         session = null; device = null; highSpeed = false; vae = null; pae = null; pwb = null; pwbFrames = 0
@@ -1850,13 +1851,16 @@ class CameraController(private val context: Context, private val listener: Liste
                 s.capture(built, object : CameraCaptureSession.CaptureCallback() {
                     override fun onCaptureStarted(ss: CameraCaptureSession, req: CaptureRequest, timestamp: Long, frameNumber: Long) {
                         if (useRaw) stillStarted(timestamp)
+                        captureStarted(cap, timestamp)
                         if (knownExp != null) main.postDelayed({ freeShutter() }, knownExp / 1_000_000L + EXPOSURE_READOUT_MS)
                     }
                     override fun onCaptureCompleted(ss: CameraCaptureSession, req: CaptureRequest, res: TotalCaptureResult) {
                         cap.result = res
+                        if (cap.ts < 0) res.get(CaptureResult.SENSOR_TIMESTAMP)?.let { captureStarted(cap, it) }
                         // The exposure is over: the shutter is free while the images are still on their way.
                         freeShutter()
                         deliverReady()
+                        h.postDelayed({ giveUpOn(cap) }, STILL_IMAGE_WAIT_MS)
                     }
                     override fun onCaptureFailed(ss: CameraCaptureSession, req: CaptureRequest, failure: android.hardware.camera2.CaptureFailure) {
                         if (useRaw && !failure.wasImageCaptured()) stillLost()
@@ -1937,12 +1941,15 @@ class CameraController(private val context: Context, private val listener: Liste
             s.captureBurst(listOf(ra, rf), object : CameraCaptureSession.CaptureCallback() {
                 override fun onCaptureStarted(ss: CameraCaptureSession, req: CaptureRequest, timestamp: Long, frameNumber: Long) {
                     if (useRaw) stillStarted(timestamp)
+                    captureStarted(if (req === ra) amb else fl, timestamp)
                 }
                 override fun onCaptureCompleted(ss: CameraCaptureSession, req: CaptureRequest, res: TotalCaptureResult) {
                     val cap = if (req === ra) amb else fl
                     cap.result = res
+                    if (cap.ts < 0) res.get(CaptureResult.SENSOR_TIMESTAMP)?.let { captureStarted(cap, it) }
                     if (cap === fl) main.post { listener.onExposureDone() }
                     deliverReady()
+                    h.postDelayed({ giveUpOn(cap) }, STILL_IMAGE_WAIT_MS)
                 }
                 override fun onCaptureFailed(ss: CameraCaptureSession, req: CaptureRequest, failure: android.hardware.camera2.CaptureFailure) {
                     dropCapture(amb); dropCapture(fl)
@@ -1971,6 +1978,8 @@ class CameraController(private val context: Context, private val listener: Liste
         var raw: RawCopy? = null
         var result: TotalCaptureResult? = null
         var rawFailed = false
+        /** 1.5.145: the sensor timestamp of its exposure (onCaptureStarted); its JPEG and RAW carry the same one. */
+        var ts = -1L
         fun ready() = jpeg != null && result != null && (!useRaw || raw != null || rawFailed)
     }
     private val inFlight = ArrayDeque<InFlight>()
@@ -1980,22 +1989,65 @@ class CameraController(private val context: Context, private val listener: Liste
     /** RAW samples are turned into a frame + DNG metadata here, so the camera thread stays free for the next shot. */
     private val rawWorker = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "raw-extract").also { it.priority = Thread.NORM_PRIORITY - 1 } }
 
+    // 1.5.145 (Tom: a second photo taken while the first developed only came out when a later photo was taken): images
+    // were handed to shots strictly in order, so one image the camera never sent (or sent late) left that shot waiting
+    // and shifted every later image onto the wrong shot. Now each image goes to the shot with its own sensor timestamp;
+    // one that arrives before its shot's start is parked until then, and a shot still missing a piece a moment after
+    // its result is finished without it (RAW) or dropped with a note (JPEG) instead of waiting for the next shot.
+    private val parkedJpeg = LinkedHashMap<Long, ByteArray>()
+    private val parkedRaw = LinkedHashMap<Long, RawCopy>()
+
     private val jpegListener = ImageReader.OnImageAvailableListener { r ->
         while (true) {
             val img = try { r.acquireNextImage() } catch (e: Exception) { null } ?: break
             try {
                 val buf = img.planes[0].buffer
                 val bytes = ByteArray(buf.remaining()).also { buf.get(it) }
-                inFlight.firstOrNull { it.jpeg == null }?.jpeg = bytes
+                val ts = img.timestamp
+                val cap = inFlight.firstOrNull { it.ts == ts && it.jpeg == null }
+                if (cap != null) cap.jpeg = bytes
+                else { parkedJpeg[ts] = bytes; while (parkedJpeg.size > 4) parkedJpeg.remove(parkedJpeg.keys.first()) }
             } finally { img.close() }
         }
         deliverReady()
     }
     private val rawStillHandler: (android.media.Image) -> Unit = { img ->
-        val cap = inFlight.firstOrNull { it.useRaw && it.raw == null && !it.rawFailed }
-        try { if (cap != null) cap.raw = copyRaw(img) }
+        val ts = img.timestamp
+        val cap = inFlight.firstOrNull { it.ts == ts && it.useRaw && it.raw == null && !it.rawFailed }
+        try {
+            val copy = copyRaw(img)
+            if (cap != null) cap.raw = copy
+            else { parkedRaw[ts] = copy; while (parkedRaw.size > 2) parkedRaw.remove(parkedRaw.keys.first()) }
+        }
         catch (e: Exception) { Log.e(TAG, "RAW copy failed", e); cap?.rawFailed = true }
         finally { img.close() }
+        deliverReady()
+    }
+
+    /** 1.5.145: its exposure started at [ts] (camera thread): images that came first are given to it. */
+    private fun captureStarted(cap: InFlight, ts: Long) {
+        cap.ts = ts
+        parkedJpeg.remove(ts)?.let { if (cap.jpeg == null) cap.jpeg = it }
+        parkedRaw.remove(ts)?.let { if (cap.useRaw && cap.raw == null) cap.raw = it }
+        deliverReady()
+    }
+
+    /** 1.5.145: a shot whose result is in but an image isn't, [STILL_IMAGE_WAIT_MS] later (camera thread). */
+    private fun giveUpOn(cap: InFlight) {
+        if (cap !in inFlight || cap.ready()) return
+        // A phone whose image timestamps don't match its results: the oldest unclaimed image is this shot's.
+        if (cap.jpeg == null) parkedJpeg.keys.firstOrNull()?.let { k -> Log.w(TAG, "still: JPEG matched by order (ts $k vs ${cap.ts})"); cap.jpeg = parkedJpeg.remove(k) }
+        if (cap.useRaw && cap.raw == null && !cap.rawFailed) {
+            val k = parkedRaw.keys.firstOrNull()
+            if (k != null) { Log.w(TAG, "still: RAW matched by order (ts $k vs ${cap.ts})"); cap.raw = parkedRaw.remove(k) }
+            else { Log.w(TAG, "still: RAW never arrived, developing from the JPEG"); cap.rawFailed = true }
+        }
+        if (cap.jpeg == null) {
+            Log.w(TAG, "still: JPEG never arrived, photo lost")
+            dropCapture(cap)
+            flashNote = "The camera didn't send that photo"
+            main.post { listener.onExposureDone() }
+        }
         deliverReady()
     }
 
@@ -2393,6 +2445,8 @@ class CameraController(private val context: Context, private val listener: Liste
     companion object {
         /** 1.5.141: sensor readout after the exposure, before the next photo may start. */
         private const val EXPOSURE_READOUT_MS = 40L
+        /** 1.5.145: how long after its result a shot may wait for its JPEG / RAW before it is finished without them. */
+        private const val STILL_IMAGE_WAIT_MS = 6000L
         private const val TAG = "CameraController"
 
         /** sRGB OETF as Camera2 tonemap points (in, out pairs), denser in the shadows. */
