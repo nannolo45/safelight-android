@@ -314,6 +314,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         themeAtCreate = Themes.current.id + "|" + Fonts.chosen + "|" + Themes.current.accent
         // 1.5.128: chrome-and-black bodies sit on pebble-grain leatherette.
         Ui.leather(this)?.let { findViewById<ViewGroup>(android.R.id.content).getChildAt(0).background = it }
+        // 1.5.142: the window also reaches beside the camera cutout, so the screen flash can light that strip too.
+        window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
+        findViewById<ViewGroup>(android.R.id.content).let { it.background = CutoutStrip(it) }
         SystemBars.apply(this) { if (::pinnedBar.isInitialized) sizePreview() }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -4438,8 +4441,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private var savedBrightness = -1f
 
     /**
-     * Tom (11 Dec): like the stock camera's front "flash": the screen goes white at full brightness, with a circle
-     * left open to see yourself, the exposure settles on the lit face, then the photo is taken. [then] takes it.
+     * Tom (11 Dec): like the stock camera's front "flash": the screen goes white at full brightness, the
+     * exposure settles on the lit face, then the photo is taken. [then] takes it. 1.5.142 (Tom): all of the screen,
+     * with no circle of preview (only Torch keeps one).
      */
     private fun fireScreenFlash(then: () -> Unit) {
         // 1.5.39 (Tom: the screen never went white): the white layer now goes over the activity's own content (the
@@ -4449,9 +4453,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val keepBrightness = if (pre != null) savedBrightness else null
         if (pre != null) { (pre.parent as? ViewGroup)?.removeView(pre); screenFlashView = null }
         val host = findViewById<ViewGroup>(android.R.id.content)
-        val v = ScreenFlashView(this)
-        host.addView(v, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        v.bringToFront(); v.elevation = 1000f
+        val v = ScreenFlashView(this, hole = false)
+        ScreenFlashView.cover(host, v)
         screenFlashDiag = "fired ${java.text.SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())}, ${store.screenFlash}, layer ${host.width}×${host.height}, brightness was $savedBrightness"
         Log.i(TAG, "screen flash: $screenFlashDiag")
         screenFlashView = v
@@ -4471,9 +4474,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private fun screenPreflash() {
         if (!store.tapPreflash || !screenFlashWillFire() || screenFlashView != null || capturing) return
         val host = findViewById<ViewGroup>(android.R.id.content)
-        val v = ScreenFlashView(this).apply { isClickable = false }
-        host.addView(v, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        v.bringToFront(); v.elevation = 1000f
+        val v = ScreenFlashView(this, hole = false).apply { isClickable = false }
+        ScreenFlashView.cover(host, v)
         screenFlashView = v
         val lp = window.attributes
         savedBrightness = lp.screenBrightness
@@ -4489,21 +4491,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         lp.screenBrightness = if (screenTorchView != null) 1f else savedBrightness; window.attributes = lp
     }
 
-    /** White (slightly warm, like a soft light) everywhere but a circle in the upper part, where the face is. */
-    private class ScreenFlashView(c: android.content.Context) : View(c) {
-        // 1.5.39: a white shape with a round hole (even-odd path), no offscreen layer or CLEAR blending.
-        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFF6EC.toInt(); style = android.graphics.Paint.Style.FILL }
-        private val path = android.graphics.Path().apply { fillType = android.graphics.Path.FillType.EVEN_ODD }
-        init { isClickable = true; setWillNotDraw(false) }
-        // Torch: drawn under the controls, so taps go through to the preview below.
-        override fun onDraw(cv: android.graphics.Canvas) {
-            path.reset(); path.fillType = android.graphics.Path.FillType.EVEN_ODD
-            path.addRect(0f, 0f, width.toFloat(), height.toFloat(), android.graphics.Path.Direction.CW)
-            path.addCircle(width / 2f, height * 0.36f, width * 0.30f, android.graphics.Path.Direction.CW)
-            cv.drawPath(path, paint)
-        }
-    }
-
     private var screenTorchView: View? = null
     private var torchBrightness = -1f
 
@@ -4516,7 +4503,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val v = screenTorchView
         if (want && v == null) {
             val parent = glView.parent as ViewGroup
-            val tv = ScreenFlashView(this).apply { isClickable = false }
+            val tv = ScreenFlashView(this, hole = true)  // under the controls, taps go through to the preview
             parent.addView(tv, parent.indexOfChild(glView) + 1, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             screenTorchView = tv
             val lp = window.attributes; torchBrightness = lp.screenBrightness; lp.screenBrightness = 1f; window.attributes = lp
