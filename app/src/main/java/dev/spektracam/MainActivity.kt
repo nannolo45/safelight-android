@@ -679,6 +679,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     }
 
     override fun onDestroy() {
+        shutterSound?.release(); shutterSound = null
         eyeDetector?.close()
         camera.release()
         renderer.release()
@@ -841,6 +842,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         endScreenFlash()
         Tr.toast(this, message, Toast.LENGTH_LONG).show()
         capturing = false
+        heldTapAt = 0L
         burstLeft = 0
         night?.abort()
         composite?.let { stopComposite(it, now = true) }
@@ -857,7 +859,38 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     private fun updateBusy() {
         developing.visibility = if (pending > 0 || burstLeft > 0) View.VISIBLE else View.GONE
-        shutter.isEnabled = !capturing && queued() < MAX_PENDING
+        // 1.5.141 (Tom: taps right after a shot went missing): the button stays tappable while busy, so a tap is never
+        // swallowed by a disabled view; [shutterPressed] keeps it for when the shutter is free, or says why it can't.
+        // Dimmed only when it really can't take more (the develop queue is full), not for the moment of each shot.
+        shutter.alpha = if (queued() < MAX_PENDING) 1f else 0.5f
+    }
+
+    /** 1.5.141: a tap made while the last photo was still being exposed, fired as soon as the sensor is free. */
+    private var heldTapAt = 0L
+
+    private fun fireHeldTap() {
+        val at = heldTapAt
+        if (at == 0L || capturing) return
+        heldTapAt = 0L
+        // A tap from long ago (a slow shutter still running) isn't wanted any more.
+        if (android.os.SystemClock.uptimeMillis() - at <= HELD_TAP_MS) shutterPressed()
+    }
+
+    private var shutterSound: android.media.MediaActionSound? = null
+
+    /** 1.5.141 (Tom): the click and/or buzz when the shutter really takes the photo (each in Settings › Controls › Feel). */
+    private fun shutterFeedback() {
+        if (store.shutterSound) {
+            val snd = shutterSound ?: android.media.MediaActionSound().also { it.load(android.media.MediaActionSound.SHUTTER_CLICK); shutterSound = it }
+            snd.play(android.media.MediaActionSound.SHUTTER_CLICK)
+        }
+        if (store.shutterVibrate) {
+            // The vibrator itself, not view haptics: those follow the phone's touch-feedback switch, often off.
+            try {
+                val vib = (getSystemService(VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager).defaultVibrator
+                if (vib.hasVibrator()) vib.vibrate(android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_HEAVY_CLICK))
+            } catch (e: Exception) { glView.performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
+        }
     }
 
     override fun onExposureDone() {
@@ -865,6 +898,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         if (burstLeft == 0 && night == null && capturing) { capturing = false; updateBusy() }
         endScreenFlash()
         camera.flashNote?.let { camera.flashNote = null; flash(it) }
+        fireHeldTap()
     }
 
     private var lastStamp = ""
@@ -4841,7 +4875,13 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         if (store.videoOn) { if (recorder != null) stopRecording() else startRecording(); return }
         if (timerJob != null) { cancelTimer(); flash("Timer cancelled"); return }
         composite?.let { stopComposite(it); return }
-        if (camInfo == null || capturing) return
+        if (camInfo == null) return
+        if (capturing) {
+            // 1.5.141: a plain photo still exposing: keep the tap and take it the moment the sensor is free.
+            val plain = store.creative in setOf("off", "multi") && store.drive !in setOf("burst", "night") && burstLeft == 0 && night == null
+            if (plain) heldTapAt = android.os.SystemClock.uptimeMillis() else flash("Wait for the photo to finish")
+            return
+        }
         val burstKind = creativeBurst() != null || (store.creative == "off" && store.drive in setOf("burst", "night"))
         if (queued() >= MAX_PENDING || ((creativeBurst() != null || (store.creative == "off" && store.drive == "night")) && pending > 0)) { flash("Still developing…"); return }
         // Burst and night mode read the camera's streams themselves: let single shots still on their way arrive first.
@@ -4871,6 +4911,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     private fun fire() {
         capturing = true
+        heldTapAt = 0L
+        shutterFeedback()
         if (front && !screenFlashWillFire()) screenFlashDiag = "not fired at ${SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())}: mode ${store.screenFlash}, drive ${store.drive}, video ${store.videoOn}, scene EV ${"%.1f".format(Locale.US, renderer.sceneEv)}"
         glView.animate().alpha(0.2f).setDuration(60).withEndAction { glView.animate().alpha(1f).setDuration(160).start() }.start()
         val cb = creativeBurst()
@@ -5564,6 +5606,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         /** Shots allowed to wait for development (each holds a 25 MB RAW copy). */
         /** 1.5.19: was 2. Queued RAW frames wait on disk, so more shots can wait (Tom: shoot again right away). */
         private const val MAX_PENDING = 8
+        private const val HELD_TAP_MS = 2500L
         /** 1.5.45 Live ND: frames waiting to be merged before further ones are dropped (each ~24 MB). */
         private const val MAX_BACKLOG = 8
         /** 1.5.26: screen flash Auto fires below this scene EV; the screen stays white this long before the shot. */

@@ -342,6 +342,13 @@ class Store(private val context: Context) {
     var haptics: Boolean
         get() = prefs.getBoolean("haptics", true)
         set(v) = prefs.edit().putBoolean("haptics", v).apply()
+    /** 1.5.141 (Tom): a click and/or a buzz the moment the shutter actually takes the photo; each on its own. */
+    var shutterSound: Boolean
+        get() = prefs.getBoolean("shutterSound", false)
+        set(v) = prefs.edit().putBoolean("shutterSound", v).apply()
+    var shutterVibrate: Boolean
+        get() = prefs.getBoolean("shutterVibrate", true)
+        set(v) = prefs.edit().putBoolean("shutterVibrate", v).apply()
     var onScreenPad: Boolean
         get() = prefs.getBoolean("onScreenPad", false)
         set(v) = prefs.edit().putBoolean("onScreenPad", v).apply()

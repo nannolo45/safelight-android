@@ -926,6 +926,10 @@ class SettingsActivity : ComponentActivity() {
         feel.addView(ValueControl.make(this, store.valueStyle, "Exposure", (-9..9).map { Look.evLabel(it / 3f).replace(" EV", "") }, ev + 9, { (it - 9) % 3 == 0 },
             { Look.evLabel((it - 9) / 3f) }, store.haptics, onChange = { ev = it - 9 }, resetIndex = 9), Ui.matchWrap())
         feel.addView(switchRow("Haptic clicks", store.haptics) { store.haptics = it })
+        // 1.5.141 (Tom): know the shutter took the photo; sound and vibration each on their own.
+        feel.addView(sub("When the shutter takes a photo"))
+        feel.addView(switchRow("Shutter sound", store.shutterSound) { store.shutterSound = it })
+        feel.addView(switchRow("Shutter vibration", store.shutterVibrate) { store.shutterVibrate = it })
         // 1.5.53 (Tom: Sliders was in two places): how Settings and Lab sliders work lives here too, not in Appearance.
         // 1.5.20 (Tom): adjust values with − / + instead of dragging.
         feel.addView(sub("Sliders in Settings and the Look editor"))
