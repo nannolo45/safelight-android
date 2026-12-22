@@ -309,7 +309,7 @@ class SettingsActivity : ComponentActivity() {
         steps += at("Your screen", "Every box of the shoot screen: tap a box, double-tap it to pick what it shows. Hold one and drag it onto another to swap them. Photo and video each have their own boxes; the Photo/Video switch and lens button are here too.", "controls", "screen", pC)
         steps += at("Gestures", "What each swipe, two-finger swipe, double tap and hold on the picture does. Tap a key, double-tap it to change it.", "controls", "gestures", pC)
         steps += at("Quick menus", "As many quick menus as you like, each with its own name and tiles. Open one with a Q box or a gesture.", "controls", "quick", pC)
-        steps += at("Feel", "How exposure, shutter and ISO are set: dials or sliders, clicks, haptics, the volume keys.", "controls", "feel", pC)
+        steps += at("Feel", "How exposure, shutter and ISO are set: dials or sliders, clicks, the volume keys. The shutter's sound and vibration each have their own switch.", "controls", "feel", pC)
         val pI = "Screen and app"
         steps += at("DISP views", "What DISP shows over the picture, view by view: grid, levels, histogram, focus peaking and more.", "display", "disp", pI)
         steps += at("Appearance", "Themes from camera bodies, accent colour, typeface, dark or light. The shoot screen always stays dark.", "more", "appearance", pI)

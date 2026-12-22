@@ -1784,3 +1784,21 @@ Favourites first	Prima i Preferiti
 added to Favourites	aggiunto ai Preferiti
 removed from Favourites	tolto dai Preferiti
 Remove from Favourites?	Togliere dai Preferiti?
+# 1.5.157: Standard camera in the walk; notifications on the Access page.
+Tells you when a new version is ready, with what's new. Optional.	Ti avvisa quando c'è una nuova versione, con le novità. Facoltativo.
+EV: brighter or darker. Tap to set it; tap twice for 0. Red while it isn't 0.	EV: più chiaro o più scuro. Tocca per regolarlo; tocca due volte per 0. Rosso finché non è 0.
+S: shutter speed. A is automatic; tap to set it by hand, tap twice for automatic. Red while set by hand.	S: tempo di scatto. A è automatico; tocca per impostarlo a mano, tocca due volte per l'automatico. Rosso finché è impostato a mano.
+ISO: A is automatic; tap to set it by hand, tap twice for automatic. Red while set by hand.	ISO: A è automatico; tocca per impostarlo a mano, tocca due volte per l'automatico. Rosso finché è impostato a mano.
+Swipe sideways through your looks: the one in the middle is on. Hold a look to add it to Favourites (or, asking first, take it out). Swipe up or down on the strip or on the view's name for the next view. Above it: daylight or tungsten looks, colour or B&W, and a grid.	Scorri di lato tra i tuoi look: quello al centro è attivo. Tieni premuto un look per aggiungerlo ai Preferiti (o, dopo una conferma, toglierlo). Scorri in su o in giù sulla striscia o sul nome della vista per la vista successiva. Sopra: look luce diurna o tungsteno, colore o B/N, e una griglia.
+Its sound and vibration, each on its own: Settings › Controls › Feel.	Suono e vibrazione, ognuno a parte: Impostazioni › Comandi › Sensazione.
+How exposure, shutter and ISO are set: dials or sliders, clicks, the volume keys. The shutter's sound and vibration each have their own switch.	Come si impostano esposizione, tempo e ISO: ghiere o cursori, scatti, tasti del volume. Suono e vibrazione dello scatto hanno ognuno il proprio interruttore.
+One look isn't film: Standard camera, in the Phone view, is the phone's own picture, with none of Safelight's film. The RAW is still kept, so you can develop that photo later with any film look (Settings › Looks › Develop).	Un look non è pellicola: Fotocamera standard, nella vista Telefono, è l'immagine del telefono, senza la pellicola di Safelight. Il RAW viene comunque salvato, così puoi sviluppare quella foto più tardi con qualsiasi look pellicola (Impostazioni › Look › Sviluppa).
+In photo mode it reads QR codes: a card at the bottom of the view lets you open or copy the link. EV sets the phone's own exposure. In video it records the phone's standard video.	In modalità foto legge i codici QR: una scheda in fondo all'immagine ti fa aprire o copiare il link. EV regola l'esposizione del telefono. In video registra il video standard del telefono.
+Notifications	Notifiche
+Favourites is the first view on the film strip: the looks you reach for. Hold any look to add it; hold a favourite to take it out (it asks first). Settings › Looks › Swipe views › Favourites picks them from a grid.	Preferiti è la prima vista della striscia di pellicola: i look che usi di più. Tieni premuto un look per aggiungerlo; tieni premuto un preferito per toglierlo (chiede conferma). Impostazioni › Look › Viste da scorrere › Preferiti li sceglie da una griglia.
+A new install starts with one of each kind:	Una nuova installazione parte con uno per tipo:
+Portra 400: soft, warm colour negative; kind to skin, for people and everyday light.	Portra 400: negativo colore morbido e caldo; gentile con la pelle, per persone e luce di tutti i giorni.
+CineStill 800T: tungsten cinema film; night streets and lamps, with red glow round lights.	CineStill 800T: pellicola cinema per tungsteno; strade di notte e lampioni, con un alone rosso attorno alle luci.
+Kodak Tri-X 400: classic grainy black and white; street and strong light.	Kodak Tri-X 400: classico bianco e nero granuloso; strada e luce forte.
+Kodachrome 64: slide film, deep and saturated; bright sun and blue skies.	Kodachrome 64: diapositiva, profonda e satura; sole pieno e cieli azzurri.
+Golden Haze: a styled look, warm and softly faded; golden hour and backlight.	Golden Haze: un look stilizzato, caldo e leggermente sbiadito; ora d'oro e controluce.

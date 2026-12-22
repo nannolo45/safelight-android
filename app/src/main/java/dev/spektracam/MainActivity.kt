@@ -529,9 +529,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     /** What one box does, in a line, for the walk. */
     private fun boxLine(id: String): String? = when (id) {
         "none" -> null
-        "ev" -> "EV: brighter or darker. Tap to set it; tap twice for 0."
-        "shutter" -> "S: shutter speed. A is automatic; tap to set it by hand, tap twice for automatic."
-        "iso" -> "ISO: A is automatic; tap to set it by hand, tap twice for automatic."
+        "ev" -> "EV: brighter or darker. Tap to set it; tap twice for 0. Red while it isn't 0."
+        "shutter" -> "S: shutter speed. A is automatic; tap to set it by hand, tap twice for automatic. Red while set by hand."
+        "iso" -> "ISO: A is automatic; tap to set it by hand, tap twice for automatic. Red while set by hand."
         "wb" -> "WB: white balance, automatic or set by hand."
         "look" -> "LOOK: the look in use; tap for your looks."
         "strength" -> "STR: the look's base and strength."
@@ -574,9 +574,24 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         steps += ShootTour.Step("The look in use", "The film look on the picture now. Tap its name to open your looks.",
             target = { findViewById(R.id.lookBox) }, next = "Open the looks", onNext = { toggleMenu("looks", 'u') }, part = pLook)
         steps += if (store.looksLayout == "strip") ShootTour.Step("The film strip",
-            "Swipe sideways through your looks: the one in the middle is on. Hold a look to add it to Favourites. Swipe up or down on the strip for the next view. Above it: daylight or tungsten looks, colour or B&W, and a grid.",
+            "Swipe sideways through your looks: the one in the middle is on. Hold a look to add it to Favourites (or, asking first, take it out). Swipe up or down on the strip or on the view's name for the next view. Above it: daylight or tungsten looks, colour or B&W, and a grid.",
             target = { tray }, onLeave = { closeMenu() }, part = pLook)
             else ShootTour.Step("Your looks", "Tap a look to use it. Settings › Looks chooses film strip, grid, row or list.", target = { tray }, onLeave = { closeMenu() }, part = pLook)
+        // 1.5.157 (Tom: "a little explainer about each [starting favourite] in the tutorial (also regarding favorites in general)").
+        steps += ShootTour.Step("Favourites",
+            Tr.t("Favourites is the first view on the film strip: the looks you reach for. Hold any look to add it; hold a favourite to take it out (it asks first). Settings › Looks › Swipe views › Favourites picks them from a grid.") + "\n\n" +
+                Tr.t("A new install starts with one of each kind:") + "\n" +
+                Tr.t("Portra 400: soft, warm colour negative; kind to skin, for people and everyday light.") + "\n" +
+                Tr.t("CineStill 800T: tungsten cinema film; night streets and lamps, with red glow round lights.") + "\n" +
+                Tr.t("Kodak Tri-X 400: classic grainy black and white; street and strong light.") + "\n" +
+                Tr.t("Kodachrome 64: slide film, deep and saturated; bright sun and blue skies.") + "\n" +
+                Tr.t("Golden Haze: a styled look, warm and softly faded; golden hour and backlight."),
+            part = pLook)
+        // 1.5.157 (Tom: "add the stock camera explainer in the tutorial"): the Standard camera look of 1.5.149–1.5.155.
+        steps += ShootTour.Step("Standard camera",
+            Tr.t("One look isn't film: Standard camera, in the Phone view, is the phone's own picture, with none of Safelight's film. The RAW is still kept, so you can develop that photo later with any film look (Settings › Looks › Develop).") + "\n" +
+                Tr.t("In photo mode it reads QR codes: a card at the bottom of the view lets you open or copy the link. EV sets the phone's own exposure. In video it records the phone's standard video."),
+            target = { findViewById(R.id.lookBox) }, part = pLook)
 
         // Part 2: every control, one at a time (Tom: "each element of the lower controls should be addressed individually").
         val pCtl = "The controls"
@@ -586,7 +601,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         }
         steps += ShootTour.Step(if (store.videoOn) "Record" else "The shutter",
             (if (store.videoOn) Tr.t("Tap to start and stop. Hold it to record with exposure and colour locked.")
-            else Tr.t("Takes the photo. The volume keys take one too.")) + "\n" + Tr.t("Its look and sound: Settings › Controls › Feel."),
+            else Tr.t("Takes the photo. The volume keys take one too.")) + "\n" + Tr.t("Its sound and vibration, each on its own: Settings › Controls › Feel."),
             target = { shutter }, part = pCtl)
         steps += ShootTour.Step("Your last photo", "Tap it to open the photo. Photos are in Pictures/Safelight, RAW files in Documents/Safelight.", target = { thumb }, part = pCtl)
         boxStep("Left of the shutter", boxes[3], { boxL }, pCtl)?.let { steps += it }
@@ -6281,7 +6296,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.156"
+        const val VERSION = "1.5.157"
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"

@@ -8,6 +8,7 @@ import java.io.File
 
 /** Persistence of the look library, the control layout and Lab samples. */
 class Store(private val context: Context) {
+
     val prefs: SharedPreferences = context.getSharedPreferences("spektracam", Context.MODE_PRIVATE)
 
     // ---------- looks ----------
@@ -25,6 +26,9 @@ class Store(private val context: Context) {
             (listOf("stock=${prefs.getInt("stock", 1)}") + keys.filter { prefs.contains("p_$it") }.map { "$it=${prefs.getInt("p_$it", 100)}" }).joinToString(";")
         else null
         val lib = LookLibrary.migrate(old, current, prefs.getInt("activeSlot", -1))
+        // 1.5.157: a new install (nothing from 0.7 to carry over) starts with one favourite per film type
+        // ([seedStartFavourites], once the bundled packs are in).
+        if (old.all { it == null } && current == null) prefs.edit().putBoolean(START_FAVS_PENDING, true).apply()
         saveLibrary(lib)
         return lib
     }
@@ -137,6 +141,27 @@ class Store(private val context: Context) {
             if (changed) saveLibrary(lib)
         } catch (e: Exception) { android.util.Log.w("Store", "bundled packs", e) }
         prefs.edit().putBoolean("packs1553", true).putString("packsSeeded", seeded.sorted().joinToString(",")).apply()
+        seedStartFavourites()
+    }
+
+    /**
+     * 1.5.157 (Tom: "pick one look from each category to put in the initial favorites ... Portra 400, Cinestill 800,
+     * Tri-x"; Standard camera not among them): on a new install only, Favourites (the Quick folder) holds one look per
+     * film type, and the first is the look in use. Anyone who already has a library keeps their favourites.
+     */
+    fun seedStartFavourites() {
+        if (!prefs.getBoolean(START_FAVS_PENDING, false)) return
+        try {
+            val lib = loadLibrary()
+            val ids = START_FAVOURITES.mapNotNull { n -> if (n.startsWith(LookLibrary.FILM_PREFIX)) lib.byId(n)?.id else lib.looks.firstOrNull { it.name == n }?.id }
+            if (ids.isNotEmpty()) {
+                lib.slots.clear()
+                ids.forEach { lib.pin(it) }
+                lib.activate(ids.first())
+                saveLibrary(lib)
+            }
+        } catch (e: Exception) { android.util.Log.w("Store", "start favourites", e) }
+        prefs.edit().remove(START_FAVS_PENDING).apply()
     }
 
     /**
@@ -751,6 +776,9 @@ class Store(private val context: Context) {
     }
 
     companion object {
+        private const val START_FAVS_PENDING = "startFavs1557"
+        /** 1.5.157: negative, cine, B&W, slide, styled; the tour has a line on each ([MainActivity.startTour]). */
+        val START_FAVOURITES = listOf("film:portra400", "CineStill 800T", "Kodak Tri-X 400", "film:kodachrome64", "Golden Haze")
         /** 1.5.93 (Tom): bundled looks on daylight film save Daylight white balance, tungsten/night ones Tungsten. */
         val PACK_UPDATES_1593 = listOf(
             Triple("Kodak ColorPlus 200", "b=gold200;c=-1;h=1;pu=1;fw=-1;ft=1;g=22;ha=10", "b=gold200;c=-1;h=1;pu=1;fw=-1;ft=1;g=22;ha=10;wb=1"),
