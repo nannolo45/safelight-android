@@ -4584,9 +4584,25 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(counter, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(6f) })
             addView(TextView(this@MainActivity).apply { text = "↕"; textSize = 13f; setTextColor(Ui.SOFT) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(6f) })
-            contentDescription = stripViewName(view) + ". " + Tr.t("Tap for the next view, hold for all views")
+            contentDescription = stripViewName(view) + ". " + Tr.t("Tap or swipe up or down for the next view, hold for all views")
             setOnClickListener { stepStripView(1) }
             setOnLongClickListener { stripDeck = true; stripDeckEdit = false; refreshOpenMenu(); true }
+            // 1.5.150 (Tom): swiping up or down on the view's name changes view too, as on the strip.
+            var downX = 0f; var downY = 0f
+            setOnTouchListener { v, ev ->
+                when (ev.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> { downX = ev.rawX; downY = ev.rawY; false }
+                    MotionEvent.ACTION_MOVE -> {
+                        if (abs(ev.rawY - downY) > dp(12f) && abs(ev.rawY - downY) > abs(ev.rawX - downX)) { v.parent?.requestDisallowInterceptTouchEvent(true); v.cancelLongPress() }
+                        false
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        val sw = StripPanel.swipeOf(ev.rawX - downX, ev.rawY - downY, dp(24f).toFloat())
+                        if (sw != null && sw.second != 0) { v.isPressed = false; v.cancelLongPress(); stepStripView(sw.second); true } else false
+                    }
+                    else -> false
+                }
+            }
         }, LinearLayout.LayoutParams(0, ctlH, 1f))
         // 1.5.107 (Tom): light cycles any → ☀ daylight → ☾ tungsten; colour cycles any → colour → B&W.
         val lightNext = when (light) { LookTypes.ANY -> LookTypes.DAY; LookTypes.DAY -> LookTypes.TUNGSTEN; else -> LookTypes.ANY }

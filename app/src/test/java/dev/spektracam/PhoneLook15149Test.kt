@@ -48,11 +48,12 @@ class PhoneLook15149Test {
         assertEquals(film.toLook(0f), film.simLook(0f))
     }
 
+    /** 1.5.150 (Tom): not under Film types at all any more; it has the Phone view (Views15150Test). */
     @Test fun onTheStripUnderAllOnly() {
         val l = lib()
         fun has(set: String, light: String = LookTypes.ANY, chroma: String = LookTypes.ANY) =
             StripViews.looks(l, emptyList(), LookTypes.VIEW_TYPES, set, light, chroma).any { it.id == id }
-        assertTrue(has(LookTypes.ANY)); assertTrue(has(LookTypes.ANY, chroma = LookTypes.CHROMA_COLOUR))
+        assertFalse(has(LookTypes.ANY)); assertFalse(has(LookTypes.ANY, chroma = LookTypes.CHROMA_COLOUR))
         for (s in listOf(LookTypes.COLOUR, LookTypes.CINE, LookTypes.SLIDE, LookTypes.STYLED)) assertFalse(s, has(s))
         assertFalse(has(LookTypes.ANY, chroma = LookTypes.CHROMA_BW)); assertFalse(has(LookTypes.ANY, light = LookTypes.TUNGSTEN))
     }
