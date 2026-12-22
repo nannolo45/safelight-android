@@ -173,7 +173,7 @@ fun LookLibrary.manualIds(f: LookFolder): List<String> {
     val members: List<String> = when (f.id) {
         LookFolder.QUICK -> return slots.filter { byId(it) != null }
         LookFolder.MINE -> looks.map { it.id }
-        LookFolder.FILM -> LookLibrary.FILM_LOOKS.map { it.id }
+        LookFolder.FILM -> listOf(LookLibrary.PHONE_ENTRY.id) + LookLibrary.FILM_LOOKS.map { it.id }
         else -> return f.lookIds.filter { byId(it) != null }.distinct()
     }
     val set = members.toSet()

@@ -18,7 +18,7 @@ class LookFoldersTest {
         assertEquals(listOf("quick", "mine", "film"), l.folders.map { it.id })
         assertTrue(l.folders.all { it.visible && it.sort == "manual" })
         assertEquals(listOf("l1"), l.manualIds(l.folderById("quick")!!))
-        assertEquals(FILM_BASES.size, l.manualIds(l.folderById("film")!!).size)
+        assertEquals(FILM_BASES.size + 1, l.manualIds(l.folderById("film")!!).size)  // 1.5.149: and Standard camera
     }
 
     @Test fun encodeDecodeRoundTrip() {

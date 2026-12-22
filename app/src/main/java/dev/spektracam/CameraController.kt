@@ -633,12 +633,28 @@ class CameraController(private val context: Context, private val listener: Liste
         }
     }
 
+    // ---------- 1.5.149 (Tom): the phone's own processing ([Recipe.phone]) ----------
+    /** The next [open] leaves exposure, white balance, noise reduction and sharpening to the phone. */
+    @Volatile var phoneWanted = false
+    /** The camera as it is open now runs that way. */
+    @Volatile var phoneSession = false
+        private set
+    /** The exposure dial (EV) in that mode: the phone's own exposure compensation. */
+    @Volatile var phoneEv = 0f
+        set(v) { if (field != v) { field = v; if (phoneSession) handler?.post { updateRepeating() } } }
+    private fun phoneSteps(): Int {
+        val r = chars?.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE) ?: return 0
+        return compSteps(phoneEv, compStepEv() ?: return 0, r.lower, r.upper)
+    }
+
     fun open(facingFront: Boolean, texture: SurfaceTexture, wantRaw: Boolean, videoSetup: VideoSetup? = null) {
         handler!!.post { whenDelivered {
             closeOnThread()
             front = facingFront
             rawWanted = wantRaw && videoSetup == null
-            rawViewWanted = context.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getString("viewfinder", "raw") != "phone"
+            val ph = phoneWanted
+            phoneSession = ph
+            rawViewWanted = !ph && context.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getString("viewfinder", "raw") != "phone"
             rawVideoWanted = !rawVideoRefused && context.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getString("videoSource", "raw") != "phone"
             video = videoSetup
             openOnThread(texture, ++generation)
@@ -905,7 +921,7 @@ class CameraController(private val context: Context, private val listener: Liste
     /** Photos run our own AE: not in video, not with manual exposure, not with flash on/auto (the phone plans the flash). */
     /** Our AE keeps tracking the right exposure in photos (also under manual, to know what "auto" would be). */
     /** 1.5.27: also with the flash on Auto / On: the flash photo is planned by us ([OwnFlash]). */
-    private val paeWanted get() = video == null && manualSensor
+    private val paeWanted get() = video == null && manualSensor && !phoneSession
     private val paeTracking get() = paeWanted && pae?.running == true
     /** ...and sets the sensor when exposure is on auto. */
     private val paeActive get() = paeTracking && !isManual
@@ -942,7 +958,7 @@ class CameraController(private val context: Context, private val listener: Liste
             val stepEv = compStepEv() ?: return@post
             val range = chars?.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE) ?: return@post
             // Off, in video (its own exposure), with manual exposure (the preview's AE only meters) or AE lock (held): no guard.
-            val active = highlightGuard && video == null && !isManual && !paeActive
+            val active = highlightGuard && video == null && !isManual && !paeActive && !phoneSession
             if (!active) { if (hlSteps != 0 && !aeLock) { hlSteps = 0; updateRepeating() }; return@post }
             val now = android.os.SystemClock.elapsedRealtime()
             // A change needs the AE a few frames to show; AE lock holds what there is.
@@ -1194,7 +1210,7 @@ class CameraController(private val context: Context, private val listener: Liste
      */
     @Volatile var flashWbOverLook = true
     /** 1.5.42: the flash's white balance whenever white balance is on Auto (also with "Camera's", which left the lamp's). */
-    private val flashWbWanted get() = manualPost && (flashWbOverLook || (awbMode == CaptureRequest.CONTROL_AWB_MODE_AUTO && manualWb == null))
+    private val flashWbWanted get() = manualPost && !phoneSession && (flashWbOverLook || (awbMode == CaptureRequest.CONTROL_AWB_MODE_AUTO && manualWb == null))
 
     /** 1.5.65: the flash photo's planned neutral and flash share (for the RAW frame check), from [applyFlashWb]. */
     private var lastFlashWb: Pair<FloatArray, Float>? = null
@@ -1388,7 +1404,7 @@ class CameraController(private val context: Context, private val listener: Liste
             // 1.5.122: hold-to-record keeps the white balance too.
             if (chars?.get(CameraCharacteristics.CONTROL_AWB_LOCK_AVAILABLE) == true) b.set(CaptureRequest.CONTROL_AWB_LOCK, awbLock)
             // Highlight guard: the same compensation on the preview and the photo it meters for.
-            b.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, if (video == null) hlSteps else 0)
+            b.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, if (phoneSession) phoneSteps() else if (video == null) hlSteps else 0)
             return
         }
         val (exp, iso) = m
@@ -1453,7 +1469,7 @@ class CameraController(private val context: Context, private val listener: Liste
         b.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE, CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_OFF)
         // 1.3.9: no phone sharpening on the preview stream (and so on video): photos are developed from RAW without it,
         // and its haloed edges were part of what made the film looks read as digital. Stills keep the phone's choice.
-        if (preview) {
+        if (preview && !phoneSession) {
             // 1.4.3: our own noise reduction runs on the preview (FilmRenderer NR_FS): the camera's is off there.
             // Not in high-speed video (no GL pass budget). Stills keep the camera's (JPEG); RAW has its own.
             val nrModes = chars?.get(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES) ?: intArrayOf()
@@ -1872,7 +1888,7 @@ class CameraController(private val context: Context, private val listener: Liste
                 }
                 applyCommon(b)
                 applyExposure(b, preview = false)
-                if (!useRaw) applyOwnStillProcessing(b)
+                if (!useRaw && !phoneSession) applyOwnStillProcessing(b)
                 if (flashPlan != null) {
                     b.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
                     b.set(CaptureRequest.SENSOR_EXPOSURE_TIME, flashPlan.first)

@@ -70,7 +70,7 @@ object StripViews {
         else -> 0xFFA88A82.toInt()
     }
 
-    fun allLooks(lib: LookLibrary): List<LookEntry> = lib.looks + LookLibrary.FILM_LOOKS.mapNotNull { lib.byId(it.id) }
+    fun allLooks(lib: LookLibrary): List<LookEntry> = lib.looks + LookLibrary.PHONE_ENTRY + LookLibrary.FILM_LOOKS.mapNotNull { lib.byId(it.id) }
 
     private fun bySpeed(ls: List<LookEntry>) = ls.map { it to LookTypes.kind(it) }
         .sortedWith(compareBy({ it.second.iso }, { it.first.name.lowercase() })).map { it.first }

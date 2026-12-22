@@ -399,9 +399,9 @@ class LabActivity : ComponentActivity() {
         lifecycleScope.launch {
             val lut = Luts.get(this@LabActivity, r.base, paper = r.paper)
             liveLutBase = r.base; liveLutFinish = Luts.finish; liveLutPaper = r.paper
-            lc.show(r.toLook(0f), lut)
+            lc.show(r.simLook(0f), lut)
             if (mode == AbState.ONLY_B) lc.showA(null, null)
-            else lc.showA(ra.toLook(0f), Luts.get(this@LabActivity, ra.base, paper = ra.paper))
+            else lc.showA(ra.simLook(0f), Luts.get(this@LabActivity, ra.base, paper = ra.paper))
             if (mode == AbState.ONLY_A) lc.renderer.splitAt = 1f
             else if (lc.renderer.splitAt >= 0.999f || lc.renderer.splitAt <= 0.001f) lc.renderer.splitAt = 0.4f
             liveSplit?.active = mode == AbState.SPLIT
@@ -1268,7 +1268,7 @@ class LabActivity : ComponentActivity() {
         if (i == 3 && !loupeOn) setLoupe(true)
         panel.removeAllViews()
         if (globalMode) { globalPanel(); return }
-        if (essentials) { essentialsPanel(); return }
+        if (essentials || lib.working.phone) { essentialsPanel(); return }
         when (i) {
             // 1.4.0 (film-realism phase 4): film controls first; the digital finishing tools live under Advanced.
             0 -> basePanel(); 1 -> developPanel(); 2 -> texturePanel(); 3 -> detailPanel(); else -> advancedPanel()
@@ -1320,10 +1320,14 @@ class LabActivity : ComponentActivity() {
             setOnClickListener { v ->
                 val pm = ThemedPopup(this@LabActivity, v)
                 FILM_BASES.forEachIndexed { i, b -> pm.menu.add(0, i, i, b.name + if (b.id == r.base) "  ✓" else "") }
-                pm.setOnMenuItemClickListener { item -> val b = FILM_BASES[item.itemId]; edit { it.copy(base = b.id) }; selectTab(tab); true }
+                pm.setOnMenuItemClickListener { item -> lib.changeStock(FILM_BASES[item.itemId].id); changed(); selectTab(tab); true }
                 pm.show()
             }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56f)).apply { bottomMargin = dp(10f) })
+        if (r.phone) {
+            panel.addView(Ui.label(this, "This look is the phone's own picture, so there is nothing to adjust. Pick a film stock to start from that instead.", 12f, Ui.SOFT))
+            return
+        }
         slider("Strength", 0, 100, r.strength, saved.strength, { "$it" }) { a, x -> a.copy(strength = x) }
         choice("Push / pull", listOf("−2", "−1", "Normal", "+1", "+2"), r.push + 2) { a, x -> a.copy(push = x - 2) }
         slider("Filter warmth", -10, 10, r.warmth, saved.warmth) { a, x -> a.copy(warmth = x) }
