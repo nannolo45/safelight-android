@@ -25,6 +25,15 @@ class RawFrame(
         private set
     private var spilled: java.io.File? = null
     private var held = false
+    /** 1.5.146: where the samples start in [spilled], and whether that file belongs to a saved photo (then it stays). */
+    private var spilledAt = 0L
+    private var keepFile = false
+
+    /** 1.5.146: frees the samples (they are saved elsewhere; this frame isn't developed). */
+    @Synchronized fun drop() { data = ShortArray(0) }
+
+    /** 1.5.146: the samples are in a saved photo's [file] at [at] ([ShotStore]); [take] reads them. */
+    @Synchronized fun onDisk(file: java.io.File, at: Long) { spilled = file; spilledAt = at; keepFile = true; data = ShortArray(0) }
 
     /**
      * 1.5.19: a shot waiting in the develop queue parks its samples in [file] so many shots can wait without filling
@@ -45,12 +54,12 @@ class RawFrame(
     @Synchronized fun take(): RawFrame {
         held = true
         val f = spilled ?: return this
-        val bytes = f.readBytes()
+        val bytes = if (keepFile) ByteArray(w * h * 2).also { b -> java.io.RandomAccessFile(f, "r").use { it.seek(spilledAt); it.readFully(b) } } else f.readBytes()
         val out = ShortArray(bytes.size / 2)
         java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(out)
         data = out
         spilled = null
-        f.delete()
+        if (!keepFile) f.delete()
         return this
     }
 

@@ -1742,3 +1742,7 @@ Safelight {0} is available	Safelight {0} è disponibile
 Tap to update	Tocca per aggiornare
 Flash white balance	Bilanciamento del bianco col flash
 On: photos with the flash use the flash's own white balance, even when the look or the WB menu says Daylight, Tungsten or a Kelvin. Off: only with WB on Auto.	Attivo: le foto col flash usano il bilanciamento del bianco del flash, anche quando il look o il menu WB dicono Luce diurna, Tungsteno o un valore in Kelvin. Disattivo: solo con WB su Auto.
+Saving the last photos…	Salvo le ultime foto…
+The phone's storage is almost full	La memoria del telefono è quasi piena
+Development failed. The photo is kept and tried again later.	Sviluppo non riuscito. La foto è conservata e verrà ritentata più tardi.
+A photo couldn't be developed. Its RAW and the phone's JPEG are saved.	Una foto non si è potuta sviluppare. Il suo RAW e il JPEG del telefono sono salvati.

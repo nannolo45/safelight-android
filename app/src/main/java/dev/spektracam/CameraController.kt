@@ -111,7 +111,8 @@ class CameraController(private val context: Context, private val listener: Liste
      * [dng] is ready to write the RAW data with writeDng(); the caller must close() it.
      */
     class Shot(
-        val jpeg: ByteArray,
+        /** The phone's JPEG; empty if the camera never sent it (1.5.146: a RAW photo develops without it). */
+        jpeg: ByteArray,
         val raw: RawFrame?,
         val dng: DngCreator?,
         val rotation: Int,
@@ -124,6 +125,8 @@ class CameraController(private val context: Context, private val listener: Liste
         val compEv: Float = 0f,
         /** 1.3.6: the inverse of the tone curve the camera reported for this photo (null: not reported → sRGB). */
         val decode: CamDecode? = null,
+        /** 1.5.19: when the shot reached the app (development may come much later, in the queue). */
+        val takenAt: Long = System.currentTimeMillis(),
     ) {
         /** 1.4.1: the preview's white balance correction (AutoWb) when the shutter was pressed; set by the activity. */
         @Volatile var warm: Float? = null
@@ -131,8 +134,12 @@ class CameraController(private val context: Context, private val listener: Liste
         @Volatile var ownStillNr = false
         /** 1.5.7: centre/spot metering's shift from the whole-frame meter on screen (FilmRenderer.meterBias); set by the activity. */
         @Volatile var meterBias: Float = 1f
-        /** 1.5.19: when the shot reached the app (development may come much later, in the queue). */
-        val takenAt: Long = System.currentTimeMillis()
+        var jpeg: ByteArray = jpeg
+            private set
+        /** 1.5.146: it is saved ([ShotStore]) and will be read back for development: free its images. */
+        fun release() { jpeg = ByteArray(0); raw?.drop() }
+        /** 1.5.146: which shutter press took it ([capture]'s press), 0 = not told. */
+        @Volatile var press = 0L
         /** 1.5.19: file stamp, unique even for shots within the same second; set by the activity. */
         @Volatile var stamp: String? = null
         /** 1.5.20: the live preview (camera codes, upright, small) when the shutter was pressed; set by the activity. */
@@ -1754,10 +1761,14 @@ class CameraController(private val context: Context, private val listener: Liste
 
     // ---------- capture ----------
 
-    /** [deviceOrientation]: OrientationEventListener degrees, rounded to 0/90/180/270. */
-    fun capture(deviceOrientation: Int, wantRaw: Boolean) {
+    /** The press of the capture being set up (camera thread). */
+    private var pressNow = 0L
+
+    /** [deviceOrientation]: OrientationEventListener degrees, rounded to 0/90/180/270. [press] comes back as [Shot.press]. */
+    fun capture(deviceOrientation: Int, wantRaw: Boolean, press: Long = 0L) {
         val h = handler ?: return
         h.post {
+            pressNow = press
             // 1.5.27: our own flash: one request with our shutter / ISO and the flash pulse, fired at once (no pre-flash
             // sequence between the press and the picture). A pre-flash still running is cut short.
             // 1.5.31 (Tom's flowers: blown out without a tap): the flash photo needs a reading of how close the subject
@@ -1806,7 +1817,7 @@ class CameraController(private val context: Context, private val listener: Liste
 
             // 1.5.19: shots may overlap (Tom: the shutter was blocked until the photo had arrived). Every capture joins
             // [inFlight]; images and results are matched to captures in request order (each stream delivers in order).
-            val cap = InFlight(useRaw, rotation, ratio, c, front, fire).also { it.roomGains = pwb?.gains?.let { g -> floatArrayOf(g[0], g[2]) } }
+            val cap = InFlight(useRaw, rotation, ratio, c, front, fire).also { it.roomGains = pwb?.gains?.let { g -> floatArrayOf(g[0], g[2]) }; it.press = pressNow }
             lastFlashWb = null
             inFlight.addLast(cap)
             inFlightCount = inFlight.size
@@ -1910,7 +1921,7 @@ class CameraController(private val context: Context, private val listener: Liste
         val rotation = if (front) (sensorOrientation - deviceOrientation + 360) % 360 else (sensorOrientation + deviceOrientation) % 360
         val join = TrailJoin().also { it.flashExp = plan[2]; it.flashIso = plan[3].toInt() }
         val amb = InFlight(useRaw, rotation, 1f, c, front, false).also { it.trail = join; it.trailPart = 0 }
-        val fl = InFlight(useRaw, rotation, 1f, c, front, true).also { it.trail = join; it.trailPart = 1 }
+        val fl = InFlight(useRaw, rotation, 1f, c, front, true).also { it.trail = join; it.trailPart = 1; it.press = pressNow }
         inFlight.addLast(amb); inFlight.addLast(fl)
         inFlightCount = inFlight.size
         jpegReader!!.setOnImageAvailableListener(jpegListener, h)
@@ -1974,6 +1985,7 @@ class CameraController(private val context: Context, private val listener: Liste
         /** 1.5.35: part of a light trail (0 = the room's frame, 1 = the flash frame). */
         var trail: TrailJoin? = null
         var trailPart = 0
+        var press = 0L
         var jpeg: ByteArray? = null
         var raw: RawCopy? = null
         var result: TotalCaptureResult? = null
@@ -2042,6 +2054,8 @@ class CameraController(private val context: Context, private val listener: Liste
             if (k != null) { Log.w(TAG, "still: RAW matched by order (ts $k vs ${cap.ts})"); cap.raw = parkedRaw.remove(k) }
             else { Log.w(TAG, "still: RAW never arrived, developing from the JPEG"); cap.rawFailed = true }
         }
+        // 1.5.146: the RAW is the photo: without the phone's JPEG it is developed all the same.
+        if (cap.jpeg == null && cap.raw != null) { Log.w(TAG, "still: JPEG never arrived, developing from the RAW alone"); cap.jpeg = ByteArray(0) }
         if (cap.jpeg == null) {
             Log.w(TAG, "still: JPEG never arrived, photo lost")
             dropCapture(cap)
@@ -2095,6 +2109,7 @@ class CameraController(private val context: Context, private val listener: Liste
                         for (i in 0..3) frame.gains[i] = rg[rggb[i]]
                     }
                 }
+                shot.press = cap.press
                 main.post { listener.onShot(shot) }
             }
         }
@@ -2118,6 +2133,7 @@ class CameraController(private val context: Context, private val listener: Liste
             val jpeg = try { LightTrail.addJpeg(amb.jpeg!!, fl.jpeg!!) } catch (e: Throwable) { Log.e(TAG, "trail JPEG", e); fl.jpeg!! }
             val shot = Shot(jpeg, frame, dng, fl.rotation, fl.front, join.flashExp, join.flashIso, 1f, resultCompEv(res), decodeOf(res))
             shot.flashLit = true
+            shot.press = fl.press
             main.post { listener.onShot(shot) }
         }
     }
@@ -2467,7 +2483,7 @@ class CameraController(private val context: Context, private val listener: Liste
 
         /** Write a DNG from any samples of the frame's size (night mode writes the merged ones). */
         fun writeDng(creator: DngCreator, w: Int, h: Int, data: ShortArray, out0: java.io.OutputStream, white: Float? = null) {
-            val n = dngNeutrals.remove(creator)
+            val n = dngNeutrals[creator]  // kept: a failed write is tried again elsewhere
             val out = if (n != null || white != null) DngNeutralStream(out0, n, white) else out0
             val buf = java.nio.ByteBuffer.allocateDirect(data.size * 2).order(ByteOrder.LITTLE_ENDIAN)
             buf.asShortBuffer().put(data)
