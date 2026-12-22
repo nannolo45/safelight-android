@@ -728,10 +728,56 @@ class FilmRenderer(
         GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
         GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
 
+        attachTexture()
+    }
+
+    /** Frames handed over by the camera and not taken yet. */
+    private val waitingFrames = java.util.concurrent.atomic.AtomicInteger()
+    /** 1.5.152: when the newest camera frame was drawn (uptime ms), for [ViewfinderWatch]. */
+    @Volatile var lastFrameAt = 0L
+        private set
+
+    private fun attachTexture() {
         val st = SurfaceTexture(oesTex)
-        st.setOnFrameAvailableListener { view.requestRender() }
+        waitingFrames.set(0)
+        st.setOnFrameAvailableListener { waitingFrames.incrementAndGet(); view.requestRender() }
         surfaceTexture = st
         view.post { onSurfaceTexture(st) }
+    }
+
+    /** 1.5.152: a new, empty texture for the camera (GL thread); [onSurfaceTexture] opens the camera on it. */
+    fun renewTexture() {
+        val old = surfaceTexture ?: return
+        val t = IntArray(1)
+        GLES30.glGenTextures(1, t, 0)
+        val oldTex = oesTex
+        oesTex = t[0]
+        GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTex)
+        for (p in intArrayOf(GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_TEXTURE_MAG_FILTER))
+            GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, p, GLES30.GL_LINEAR)
+        for (p in intArrayOf(GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_TEXTURE_WRAP_T))
+            GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, p, GLES30.GL_CLAMP_TO_EDGE)
+        old.setOnFrameAvailableListener(null)
+        old.release()
+        GLES30.glDeleteTextures(1, intArrayOf(oldTex), 0)
+        attachTexture()
+    }
+
+    /**
+     * Takes the camera's newest frame. 1.5.152: every frame waiting, not one per draw. The phone's stream (unlike the RAW
+     * viewfinder, which drops frames nobody takes) keeps the frames it made while the app was leaving; they stayed in the
+     * queue, and with a full queue a newly opened camera gets no room for its first frame. While recording, and when a
+     * negative is developed, every frame counts: one per draw, as before.
+     */
+    private fun takeFrame(st: SurfaceTexture): Boolean {
+        val before = st.timestamp
+        val every = rec != null || onDrawn != null
+        val n = if (every) 1 else waitingFrames.getAndSet(0).coerceIn(1, MAX_QUEUE)
+        var ok = false
+        for (i in 0 until n) try { st.updateTexImage(); ok = true } catch (e: Exception) { Log.w(TAG, "updateTexImage failed", e) }
+        if (every) waitingFrames.set(0)
+        if (ok && st.timestamp != before) lastFrameAt = android.os.SystemClock.uptimeMillis()
+        return ok
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
@@ -760,11 +806,7 @@ class FilmRenderer(
             }
         }
         val st = surfaceTexture ?: return
-        try {
-            st.updateTexImage()
-        } catch (e: Exception) {
-            Log.w(TAG, "updateTexImage failed", e); return
-        }
+        if (!takeFrame(st)) return
         st.getTransformMatrix(texMatrix)
         if (rotateCw) { android.opengl.Matrix.multiplyMM(rotTmp, 0, texMatrix, 0, ROT_CW, 0); System.arraycopy(rotTmp, 0, texMatrix, 0, 16) }
         drawTs = st.timestamp
@@ -1478,6 +1520,8 @@ class FilmRenderer(
     companion object {
         /** 1.5.115: steadier film exposure (after Unspektrawesome's AE): median window, dead band, settle point, top speed. */
         const val MEDIAN_NS = 400_000_000L
+        /** 1.5.152: more frames than a camera queue ever holds. */
+        private const val MAX_QUEUE = 64
         const val DEAD_STOPS_PREVIEW = 0.12
         const val SETTLED_STOPS = 0.03
         const val RATE_STOPS_S = 2.5
@@ -2247,7 +2291,8 @@ void main() {
     }
     // 1.5.149: manual exposure on the phone's own picture (strength 0).
     if (uPhoneGain != 1.0) c = enc(clamp(dec(c) * uPhoneGain, 0.0, 1.0));
-    fragColor = vec4(aids(dither(mix(c, clamp(f, 0.0, 1.0), uStrength))), 1.0);
+    // 1.5.152: at strength 0 the film side isn't mixed in at all (0 x an invalid value would still be black).
+    fragColor = vec4(aids(dither(uStrength > 0.0 ? mix(c, clamp(f, 0.0, 1.0), uStrength) : c)), 1.0);
 }"""
 
         private fun floatBuf(vararg v: Float): FloatBuffer =

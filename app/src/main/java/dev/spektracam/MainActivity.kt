@@ -499,6 +499,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         applyDisplay()
         refreshOverlay()
         maybeStartCamera()
+        glView.removeCallbacks(watchTick)
+        glView.postDelayed(watchTick, ViewfinderWatch.TICK_MS)
         applyFaceAf()
         setupDiag()
     }
@@ -704,6 +706,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         endScreenFlash()
         resumed = false; syncScreenTorch()
         cameraUp = false; phoneSwitching = false; syncQr()
+        viewWatch.disarm(); viewRepair = false; glView.removeCallbacks(watchTick)
         resumed = false
         stopRecording()
         cancelTimer()
@@ -5364,6 +5367,24 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         syncLens()
         camera.neutral = neutral
         camera.open(front, st, useRaw, videoSetup())
+        if (!viewRepair) viewWatch.arm(android.os.SystemClock.uptimeMillis())
+        viewRepair = false
+    }
+
+    // 1.5.152 (Tom: black viewfinder on coming back): no picture for a few seconds: the camera starts again on a new texture.
+    private val viewWatch = ViewfinderWatch()
+    /** The next opening is the watch's own: it keeps counting its tries. */
+    private var viewRepair = false
+    private val watchTick = object : Runnable {
+        override fun run() {
+            if (!resumed) return
+            glView.postDelayed(this, ViewfinderWatch.TICK_MS)
+            val busy = capturing || burstLeft > 0 || recorder != null || night != null || composite != null || camera.inFlightCount > 0
+            if (!viewWatch.stalled(android.os.SystemClock.uptimeMillis(), renderer.lastFrameAt, busy)) return
+            Log.w(TAG, "no picture in the viewfinder: starting the camera again")
+            viewRepair = true
+            glView.queueEvent { renderer.renewTexture() }
+        }
     }
     private var lensCheck = false
     private var lensTried = false
@@ -6204,7 +6225,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.149"
+        const val VERSION = "1.5.152"
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"
         /** 1.5.149: a look for QR codes this often, and how long a code stays offered after it left the view. */
