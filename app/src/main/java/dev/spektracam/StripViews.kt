@@ -66,6 +66,7 @@ object StripViews {
         id == LookTypes.VIEW_BASE -> LookTypes.colour(LookTypes.BASE)
         id == LookTypes.VIEW_FAV -> LookTypes.colour(LookTypes.STYLED)
         id == LookTypes.VIEW_RECENT -> LookTypes.colour(LookTypes.SLIDE)
+        id == LookTypes.VIEW_PHONE -> LookTypes.colour(LookTypes.PHONE)
         id.startsWith(SMART) -> smartOf(id, smarts)?.colour?.takeIf { it != 0 } ?: SMART_COLOURS[0]
         else -> 0xFFA88A82.toInt()
     }
@@ -79,6 +80,7 @@ object StripViews {
     fun source(lib: LookLibrary, src: String): List<LookEntry> = when {
         src == LookTypes.VIEW_BASE -> bySpeed(LookLibrary.FILM_LOOKS.mapNotNull { lib.byId(it.id) })
         src == LookTypes.VIEW_FAV -> lib.folderById(LookFolder.QUICK)?.let { lib.folderLooks(it) }.orEmpty()
+        src == LookTypes.VIEW_PHONE -> allLooks(lib).filter { it.recipe.phone }
         src == LookTypes.VIEW_RECENT -> lib.lastUsed.entries.sortedByDescending { it.value }.mapNotNull { lib.byId(it.key) }.take(24)
         src.startsWith(LookTypes.VIEW_FOLDER) -> lib.folderById(src.removePrefix(LookTypes.VIEW_FOLDER))?.let { bySpeed(lib.subtreeLooks(it)) }.orEmpty()
         else -> bySpeed(allLooks(lib))
@@ -95,8 +97,11 @@ object StripViews {
         val types = multi(v.type).toMutableSet(); val lights = multi(v.light); val chromas = multi(v.chroma).toMutableSet()
         // Before 1.5.132, B&W was a film type: it is the colour filter now.
         if (types.remove(LookTypes.BW)) chromas += LookTypes.CHROMA_BW
+        // 1.5.150 (Tom): the phone look only when asked for: Phone in Film type, or the Phone view as a source.
+        val phoneOk = LookTypes.PHONE in types || LookTypes.VIEW_PHONE in srcs
         return all.filter { e ->
             val k = LookTypes.kind(e)
+            if (k.phone) return@filter phoneOk && (types.isEmpty() || LookTypes.PHONE in types) && (lights.isEmpty() || lights.any { LookTypes.lightOk(k, it) })
             k.type != null && (lights.isEmpty() || lights.any { LookTypes.lightOk(k, it) }) &&
                 (chromas.isEmpty() || chromas.any { LookTypes.chromaOk(k, it) }) &&
                 (types.isEmpty() || types.any { t -> if (t == LookTypes.STYLED) k.source == LookTypes.STYLED else k.sub == t })
@@ -164,7 +169,7 @@ object StripViews {
 
     /** What the strip shows for [view]: [set] is the film type in Film types; [light] and [chroma] are the strip's buttons. */
     fun looks(lib: LookLibrary, smarts: List<SmartView>, view: String, set: String, light: String, chroma: String, o: Ordering = Ordering()): List<LookEntry> {
-        fun ok(e: LookEntry) = LookTypes.kind(e).let { it.type != null && LookTypes.lightOk(it, light) && LookTypes.chromaOk(it, chroma) }
+        fun ok(e: LookEntry) = LookTypes.kind(e).let { it.type != null && LookTypes.lightOk(it, light) && (it.phone || LookTypes.chromaOk(it, chroma)) }
         return ordered(when {
             view == LookTypes.VIEW_TYPES -> LookTypes.set(allLooks(lib), set, light).filter(::ok)
             view.startsWith(SMART) -> smartOf(view, smarts)?.let { smartLooks(lib, it) }.orEmpty().filter(::ok)
@@ -178,7 +183,7 @@ object StripViews {
 
     /** A smart view's sources: all, base, favourites, recent, then each visible top-level folder of yours. */
     fun sources(lib: LookLibrary): List<Pair<String, String>> =
-        listOf(SRC_ALL to Tr.t("All looks"), LookTypes.VIEW_BASE to Tr.t("Base stocks"), LookTypes.VIEW_FAV to Tr.t("Favourites"), LookTypes.VIEW_RECENT to Tr.t("Recent")) +
+        listOf(SRC_ALL to Tr.t("All looks"), LookTypes.VIEW_BASE to Tr.t("Base stocks"), LookTypes.VIEW_FAV to Tr.t("Favourites"), LookTypes.VIEW_RECENT to Tr.t("Recent"), LookTypes.VIEW_PHONE to Tr.t("Phone")) +
             lib.visibleFolders().filter { !it.builtIn }.map { (LookTypes.VIEW_FOLDER + it.id) to it.name }
 
     /** A name made from the filters ("Night colour", "B&W cine + slide favourites") for a smart view left unnamed. */
@@ -274,7 +279,7 @@ object SmartViewEditor {
         val chromaSet = StripViews.multi(existing?.chroma ?: LookTypes.ANY).toMutableSet()
         if (typeSet.remove(LookTypes.BW)) chromaSet += LookTypes.CHROMA_BW
         fun src() = StripViews.joinMulti(srcSet, StripViews.SRC_ALL)
-        fun type() = StripViews.joinMulti(LookTypes.TYPES.filter { it in typeSet }, LookTypes.ANY)
+        fun type() = StripViews.joinMulti((LookTypes.TYPES + LookTypes.PHONE).filter { it in typeSet }, LookTypes.ANY)
         fun light() = StripViews.joinMulti(listOf(LookTypes.DAY, LookTypes.TUNGSTEN).filter { it in lightSet }, LookTypes.ANY)
         fun chroma() = StripViews.joinMulti(listOf(LookTypes.CHROMA_COLOUR, LookTypes.CHROMA_BW).filter { it in chromaSet }, LookTypes.ANY)
         var colour = existing?.colour?.takeIf { it != 0 } ?: StripViews.SMART_COLOURS[(store.smartViews.size) % StripViews.SMART_COLOURS.size]
@@ -337,7 +342,7 @@ object SmartViewEditor {
         }
         chipRow("Looks from", Tr.t("All looks"), StripViews.sources(lib).filter { it.first != StripViews.SRC_ALL }, srcSet)
         chipRow("Colour", Tr.t("C/B&W"), listOf(LookTypes.CHROMA_COLOUR to Tr.t("Colour"), LookTypes.CHROMA_BW to Tr.t("B&W")), chromaSet)
-        chipRow("Film type", Tr.t("All"), LookTypes.TYPES.drop(1).map { it to Tr.t(LookTypes.railName(it)) }, typeSet)
+        chipRow("Film type", Tr.t("All"), (LookTypes.TYPES.drop(1) + LookTypes.PHONE).map { it to Tr.t(LookTypes.railName(it)) }, typeSet)
         chipRow("Light", Tr.t("Day/Night"), listOf(LookTypes.DAY to "☀ " + Tr.t("Day"), LookTypes.TUNGSTEN to "☾ " + Tr.t("Night")), lightSet)
         col.addView(Ui.label(c, Tr.t("Pick as many as you like in each row."), 12f, Ui.MUTED))
         col.addView(count)

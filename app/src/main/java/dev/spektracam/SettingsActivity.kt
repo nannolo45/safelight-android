@@ -1429,14 +1429,17 @@ class SettingsActivity : ComponentActivity() {
                 background = Ui.rounded(Ui.CHIP, dp(12f).toFloat(), Ui.LINE, dp(1f)); setPadding(0, dp(4f), dp(6f), dp(4f))
                 alpha = if (it0.on) 1f else 0.55f
                 if (smart != null) setOnClickListener { SmartViewEditor.show(this@SettingsActivity, store, lib, smart) { build() } }
+                // 1.5.150 (Tom): tap Favourites to pick its looks from a grid you can filter and sort.
+                if (id == LookTypes.VIEW_FAV) setOnClickListener { FavouritesPicker.show(this@SettingsActivity, store, lib) { build() } }
             }
             row.addView(handle, LinearLayout.LayoutParams(dp(36f), dp(48f)))
             row.addView(View(this).apply { background = Ui.rounded(StripViews.colour(id, store.smartViews), dp(2f).toFloat()) }, LinearLayout.LayoutParams(dp(4f), dp(34f)).apply { marginEnd = dp(10f) })
             val kind = when {
                 id.startsWith(LookTypes.VIEW_FOLDER) -> "Your folder"
                 smart != null -> "Smart view · tap to edit"
-                id == LookTypes.VIEW_TYPES -> "Colour · Cine · Slide · B&W · Styled"
-                id == LookTypes.VIEW_FAV -> "Hold a look in the strip to add it"
+                id == LookTypes.VIEW_TYPES -> "All · Negative · Cine · Slide · Styled"
+                id == LookTypes.VIEW_FAV -> "Tap to pick looks"
+                id == LookTypes.VIEW_PHONE -> "The phone's own processing"
                 id == LookTypes.VIEW_RECENT -> "The last ones you used"
                 else -> "The bare spektrafilm stocks"
             }

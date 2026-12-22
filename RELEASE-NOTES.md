@@ -1,6 +1,5 @@
-Safelight 1.5.149
+Safelight 1.5.150
 
-- New look: Standard camera. The phone's own processing with no film: its colours, exposure and noise reduction, in the viewfinder, the photo and the video. Photos still save RAW + JPEG.
-- It is first under All in the looks strip, and in the Film stocks folder. Every other look works as before.
-- In photo mode it reads QR codes: a QR badge appears on the viewfinder, and tapping it shows what the code holds, with Open, Copy or Connect (Wi-Fi). Nothing opens by itself.
-- In video it records the phone's standard video. The RAW negative can still be recorded beside it.
+- Standard camera has a view of its own, Phone, and stays out of the film views (Film types, Base stocks, and smart views such as a Colour one). A smart view shows it only if you pick Phone under Film type. Favourites and your folders still show it if you put it there.
+- Favourites: tap Favourites in Settings › Swipe views to pick its looks from a grid. Search, filter by film type (Phone too) and colour, sort by type, name, speed or recently used, and put favourites first. Tap a tile to add or remove it.
+- Swiping up or down on the view's name above the strip changes view, as on the strip.

@@ -21,17 +21,22 @@ object LookTypes {
     val TYPES = listOf(ANY, COLOUR, CINE, SLIDE, STYLED)
     /** 1.5.106 (Tom): swipe up / down on the strip switches view: film types, base stocks, favourites (the Quick folder), recent. */
     const val VIEW_TYPES = "types"; const val VIEW_BASE = "base"; const val VIEW_FAV = "fav"; const val VIEW_RECENT = "recent"
-    val VIEWS = listOf(VIEW_TYPES, VIEW_BASE, VIEW_FAV, VIEW_RECENT)
-    fun viewName(v: String) = when (v) { VIEW_BASE -> "Base stocks"; VIEW_FAV -> "Favourites"; VIEW_RECENT -> "Recent"; else -> "Film types" }
+    /**
+     * 1.5.150 (Tom): the Standard camera look (the phone's own processing) has a view of its own, "Phone", and
+     * stays out of the film views (Film types, Base stocks, and smart views unless their Film type filter picks Phone).
+     */
+    const val VIEW_PHONE = "phone"
+    val VIEWS = listOf(VIEW_TYPES, VIEW_BASE, VIEW_FAV, VIEW_RECENT, VIEW_PHONE)
+    fun viewName(v: String) = when (v) { VIEW_BASE -> "Base stocks"; VIEW_FAV -> "Favourites"; VIEW_RECENT -> "Recent"; VIEW_PHONE -> "Phone"; else -> "Film types" }
     /** 1.5.107 (Tom): each visible top-level folder of yours is a view too, after Recent ("folder:<id>"). */
     const val VIEW_FOLDER = "folder:"
     /** 1.5.107 (Tom): colour / black-and-white filter (ANY = both). */
     const val CHROMA_COLOUR = "col"; const val CHROMA_BW = "bw"
-    fun chromaOk(k: Kind, chroma: String) = when (chroma) { CHROMA_COLOUR -> k.type != null && k.type != BW; CHROMA_BW -> k.type == BW; else -> true }
+    fun chromaOk(k: Kind, chroma: String) = when (chroma) { CHROMA_COLOUR -> k.type != null && k.type != BW && k.type != PHONE; CHROMA_BW -> k.type == BW; else -> true }
     fun lightOk(k: Kind, light: String) = when (light) { DAY -> k.daylight; TUNGSTEN -> k.tungsten; else -> true }
 
-    fun railName(k: String) = when (k) { ANY -> "All"; COLOUR -> "Negative"; CINE -> "Cine"; SLIDE -> "Slide"; BW -> "B&W"; STYLED -> "Styled"; else -> "Base" }
-    fun longName(k: String) = when (k) { ANY -> "All film types"; COLOUR -> "Negative film"; CINE -> "Cinema film"; SLIDE -> "Slide film"; BW -> "Black & white"; STYLED -> "Styled looks"; else -> "Spektrafilm stocks" }
+    fun railName(k: String) = when (k) { ANY -> "All"; COLOUR -> "Negative"; CINE -> "Cine"; SLIDE -> "Slide"; BW -> "B&W"; STYLED -> "Styled"; PHONE -> "Phone"; else -> "Base" }
+    fun longName(k: String) = when (k) { ANY -> "All film types"; COLOUR -> "Negative film"; CINE -> "Cinema film"; SLIDE -> "Slide film"; BW -> "Black & white"; STYLED -> "Styled looks"; PHONE -> "Standard camera"; else -> "Spektrafilm stocks" }
 
     /** Light filter: any, daylight-balanced only (1.5.105: saved Daylight WB, not Auto), tungsten only. */
     const val ANY = "any"; const val DAY = "day"; const val TUNGSTEN = "t"
@@ -46,6 +51,7 @@ object LookTypes {
     /** [type]: C, M, S or B (B&W whatever its subtype); [sub]: the subtype C (negative), M (cine) or S (slide), for colour and B&W alike. */
     data class Kind(val type: String?, val tungsten: Boolean, val source: String, val iso: Int, val daylight: Boolean = false, val sub: String? = type?.takeIf { it != BW }) {
         val bw get() = type == BW
+        val phone get() = type == PHONE
     }
 
     /** 1.5.132: the subtype of a base stock (negative, cine or slide), B&W stocks included; null for No look. */
@@ -109,7 +115,7 @@ object LookTypes {
     fun matches(k: Kind, set: String, light: String): Boolean {
         if (k.type == null) return false
         val inSet = when (set) {
-            ANY -> true
+            ANY -> !k.phone // 1.5.150: the phone look lives in the Phone view
             STYLED -> k.source == STYLED
             BASE -> k.source == BASE
             BW -> k.bw && k.source != STYLED // a saved choice from before 1.5.132
