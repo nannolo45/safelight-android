@@ -170,6 +170,7 @@ object Updater {
     /** Downloads the release's APK into the cache, reporting progress 0..1. Returns the file, or throws with a message. */
     fun download(c: Context, r: Release, progress: (Float) -> Unit): File {
         val dir = File(c.cacheDir, "updates").apply { mkdirs() }
+        markReady(c, null)
         dir.listFiles()?.forEach { it.delete() }
         val out = File(dir, r.assetName.replace('/', '_'))
         if (r.parts.isNotEmpty()) return downloadParts(c, r, out, progress)
@@ -226,6 +227,16 @@ object Updater {
             throw IllegalStateException("The download was cut short. Try again.")
         return out
     }
+
+    // ---- 1.5.159 (Tom: Install only once the update is downloaded; Download, then Downloading) ----
+    private const val K_READY = "readyVersion"
+    /** The downloaded and checked APK of [r], if it is still in the cache (survives leaving Settings). */
+    fun readyFile(c: Context, r: Release): File? {
+        if (prefs(c).getString(K_READY, null) != r.version) return null
+        val f = File(File(c.cacheDir, "updates"), r.assetName.replace('/', '_'))
+        return f.takeIf { it.exists() && (r.size <= 0 || it.length() == r.size) }
+    }
+    fun markReady(c: Context, version: String?) = prefs(c).edit().putString(K_READY, version).apply()
 
     /** The APK must be Safelight, newer than what is installed, and signed with the same key. Returns null when fine. */
     fun verify(c: Context, apk: File): String? {
@@ -352,10 +363,10 @@ object Updater {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val tap = PendingIntent.getActivity(c, 3, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val title = Tr.t("Safelight ${r.version} is available")
-        val body = points.joinToString("\n") { "• $it" }.ifEmpty { Tr.t("Tap to update") }
+        val body = points.joinToString("\n") { "• $it" }.ifEmpty { Tr.t("Tap to download") }
         val n = android.app.Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_update)
-            .setContentTitle(title).setContentText(points.firstOrNull() ?: Tr.t("Tap to update"))
-            .setStyle(android.app.Notification.BigTextStyle().bigText(body + "\n" + Tr.t("Tap to update")))
+            .setContentTitle(title).setContentText(points.firstOrNull() ?: Tr.t("Tap to download"))
+            .setStyle(android.app.Notification.BigTextStyle().bigText(body + "\n" + Tr.t("Tap to download")))
             .setContentIntent(tap).setAutoCancel(true).setCategory(android.app.Notification.CATEGORY_RECOMMENDATION).build()
         runCatching { nm.notify(NOTE_AVAILABLE, n); prefs(c).edit().putString(K_NOTIFIED, r.version).apply() }
     }
