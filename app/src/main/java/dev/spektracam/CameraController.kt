@@ -764,9 +764,15 @@ class CameraController(private val context: Context, private val listener: Liste
                     device = cd
                     if (vs != null) createVideoSession(vs, info) else createSession(withRaw = rawReader != null, info = info)
                 }
-                override fun onDisconnected(cd: CameraDevice) { cd.close(); device = null }
+                // 1.5.152: only this opening's own camera: a late goodbye from the one before must not take the new one down.
+                override fun onDisconnected(cd: CameraDevice) {
+                    cd.close()
+                    if (gen == generation) { session = null; device = null }
+                }
                 override fun onError(cd: CameraDevice, error: Int) {
-                    cd.close(); device = null
+                    cd.close()
+                    if (gen != generation) return
+                    session = null; device = null
                     main.post { listener.onError("Camera error $error") }
                 }
             })

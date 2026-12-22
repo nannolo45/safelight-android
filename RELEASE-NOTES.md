@@ -1,4 +1,4 @@
-Safelight 1.5.151
+Safelight 1.5.152
 
-- Holding a look on the shoot screen to add it to Favourites now shows a clear "added to Favourites" bar just above the looks, with Undo.
-- Holding a look that is already a favourite asks before taking it out.
+- Coming back to the app with Standard camera on should no longer leave the viewfinder black.
+- If the viewfinder ever gets no picture for a few seconds, the camera now restarts by itself.
