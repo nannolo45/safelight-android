@@ -50,6 +50,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.text.SimpleDateFormat
@@ -946,9 +947,12 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         // 1.5.7: centre/spot metering as on screen (the photo is metered over the whole frame, then shifted by this).
         shot.meterBias = renderer.meterBias
         if (store.creative == "multi" && !store.videoOn && burstLeft == 0 && multiAdd(shot)) return
-        val recipe = lib.working
-        val name = (lib.active?.name ?: "No look") + if (lib.modified) " (edited)" else ""
-        val lk = look()
+        // 1.5.148: the look that was on at the press, also if it was changed while the camera delivered the photo.
+        val pressed = presses.remove(shot.press)
+        if (pressed != null) shot.stamp = pressed.stamp
+        val recipe = pressed?.recipe ?: lib.working
+        val name = pressed?.title ?: ((lib.active?.name ?: "No look") + if (lib.modified) " (edited)" else "")
+        val lk = pressed?.look ?: look()
         val saveOrig = prefs.getBoolean("keepOriginal", false)
         val keepDng = prefs.getBoolean("keepDng", true)
         val opts = SaveOptions(
@@ -998,14 +1002,19 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             try {
                 dir = saved.await()
                 val d = dir
+                // The viewfinder picture is normally in the gallery long before this.
+                val early = pressed?.let { p -> withTimeoutOrNull(3000L) { p.entry.await() }.also { if (it == null) p.dropped = true } }
                 if (d != null) {
-                    showQuickThumb(shot.press)
-                    showInGallery(d, shot.press)
+                    if (early != null) withContext(Dispatchers.IO) { ShotStore.setEntry(d, early) }
+                    // The finished photo comes next anyway unless others are before it: only then is the RAW picture worth its time.
+                    if (early == null || developQueue.isLocked) showInGallery(d, shot.press)
                     developSaved(d, grab, shot.press, side)
                 } else {
                     val (uri, thumbBmp) = developQueue.withLock {
-                        withContext(Dispatchers.Default) { developAndSave(shot, recipe, name, lk, saveOrig, keepDng, opts, saveSample) }
+                        withContext(Dispatchers.Default) { developAndSave(shot, recipe, name, lk, saveOrig, keepDng, opts, saveSample,
+                            into = early?.let { ShotStore.Entry(it, java.io.File(cacheDir, "film_${shot.stamp}.jpg")) }) }
                     }
+                    java.io.File(cacheDir, "film_${shot.stamp}.jpg").delete()
                     developed(uri, thumbBmp, opts.calKey, shot.press)
                 }
             } catch (c: kotlinx.coroutines.CancellationException) {
@@ -1013,7 +1022,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             } catch (t: Throwable) {
                 developFailed(t, kept = dir != null, press = shot.press)
             } finally {
-                quickThumbs.remove(shot.press)
                 pending--
                 updateBusy()
             }
@@ -1163,6 +1171,17 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 withContext(Dispatchers.Default) {
                     if (!ShotStore.startEntry(dir)) return@withContext null
                     val job = ShotStore.read(dir); val shot = job.shot; val opts = optionsOf(job)
+                    val entry = ShotStore.entry(dir)
+                    if (entry != null) {
+                        // The viewfinder picture is there: the RAW's picture takes its place, unless the user deleted it.
+                        if (galleryState(entry.uri) != null) return@withContext null
+                        val pic = quickPicture(job)
+                        val u = Uri.parse(entry.uri)
+                        entry.file.outputStream().use { check(pic.compress(Bitmap.CompressFormat.JPEG, 90, it)) { "JPEG not written" } }
+                        ExifInterface(entry.file).also { fillExif(it, shot, job.recipe, job.title, job.look, "quick preview", opts) }.saveAttributes()
+                        contentResolver.openOutputStream(u, "wt")!!.use { out -> entry.file.inputStream().use { it.copyTo(out, 1 shl 20) } }
+                        return@withContext u to Bitmap.createScaledBitmap(pic, 240, (240 * pic.height / pic.width.toFloat()).toInt(), true).also { if (it !== pic) pic.recycle() }
+                    }
                     if (press == 0L && published("SPK_${ShotStore.stampOf(dir)}_${job.recipe.base}.jpg")) return@withContext null
                     val t0 = android.os.SystemClock.uptimeMillis()
                     val bmp = quickPicture(job)
@@ -1200,34 +1219,75 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         if (!isDestroyed && press != 0L && press == quickShown) { quickShown = 0L; restoreLastThumb() }
     }
 
-    /** The viewfinder at each press (with the look on), shown as the thumbnail until the photo is developed. */
-    private val quickThumbs = HashMap<Long, Bitmap>()
-    /** The press whose viewfinder picture the thumbnail shows now; 0 = a finished photo. */
+    /** The press whose viewfinder picture the thumbnail shows while it isn't in the gallery yet; 0 = it can be opened. */
     private var quickShown = 0L
     /** When the thumbnail was tapped before its photo was in the gallery: it opens as soon as it is. */
     private var openWhenReady = 0L
 
-    private fun grabQuickThumb(press: Long) {
+    /**
+     * 1.5.148 (Tom: "it still takes a while before letting you check the photo"; 5–6 s): the first picture used to wait for
+     * the camera to deliver the photo, for its saving and for a development. Now the viewfinder as it was at the press
+     * (sharp, with the look and exposure on screen) goes to the gallery at once, under the photo's final name; the RAW's
+     * picture and the finished photo take its place in the same entry.
+     */
+    private class Press(val stamp: String, val recipe: Recipe, val title: String, val look: Look) {
+        /** The gallery entry, null if there is none. */
+        val entry = CompletableDeferred<String?>()
+        /** Nobody waits for [entry] any more (main thread). */
+        var dropped = false
+    }
+    private val presses = LinkedHashMap<Long, Press>()
+
+    private fun viewfinderToGallery(press: Long) {
+        val p = Press(uniqueStamp(System.currentTimeMillis()), lib.working, (lib.active?.name ?: "No look") + if (lib.modified) " (edited)" else "", look())
+        // Presses whose photo never came.
+        while (presses.size >= 12) presses.remove(presses.keys.first())
+        presses[press] = p
         val r = renderer.previewRect
         val left = r[0].coerceAtLeast(0); val top = r[1].coerceAtLeast(0)
         val right = (r[0] + r[2]).coerceAtMost(glView.width); val bottom = (r[1] + r[3]).coerceAtMost(glView.height)
-        if (right - left < 16 || bottom - top < 16) return
-        val bmp = Bitmap.createBitmap(240, (240L * (bottom - top) / (right - left)).toInt().coerceIn(16, 720), Bitmap.Config.ARGB_8888)
+        if (right - left < 16 || bottom - top < 16) { p.entry.complete(null); return }
         val turn = deviceOrientation; val ratio = Frames.ratioOf(store.frame)
-        // Shots that never arrived leave their picture behind.
-        if (quickThumbs.size > 24) quickThumbs.remove(quickThumbs.keys.min())
-        try {
-            PixelCopy.request(glView, Rect(left, top, right, bottom), bmp, { res ->
-                if (res == PixelCopy.SUCCESS) quickThumbs[press] = cropToFrame(uprightBitmap(bmp, turn, false), ratio)
-            }, Handler(mainLooper))
-        } catch (e: Exception) { Log.w(TAG, "quick thumbnail", e) }
+        val bmp = Bitmap.createBitmap(right - left, bottom - top, Bitmap.Config.ARGB_8888)
+        val grab = {
+            try {
+                PixelCopy.request(glView, Rect(left, top, right, bottom), bmp, { res ->
+                    if (res == PixelCopy.SUCCESS) publishViewfinder(p, press, bmp, turn, ratio) else p.entry.complete(null)
+                }, Handler(mainLooper))
+            } catch (e: Exception) { Log.w(TAG, "viewfinder picture", e); p.entry.complete(null) }
+        }
+        // Focus peaking and clipping stripes aren't part of the picture: one frame without them first.
+        if (renderer.peaking || renderer.clipping) {
+            val pk = renderer.peaking; val cl = renderer.clipping
+            renderer.peaking = false; renderer.clipping = false; glView.requestRender()
+            glView.postDelayed({ grab(); glView.postDelayed({ renderer.peaking = pk; renderer.clipping = cl; glView.requestRender() }, 40L) }, 60L)
+        } else grab()
     }
 
-    private fun showQuickThumb(press: Long) {
-        val b = quickThumbs.remove(press) ?: return
-        if (isDestroyed || press < shownPress) return
-        shownPress = press; quickShown = press; thumbGen++
-        thumb.setImageBitmap(b)
+    private fun publishViewfinder(p: Press, press: Long, bmp: Bitmap, turn: Int, ratio: Float) {
+        DevelopJobs.scope.launch(Dispatchers.Main) {
+            val t0 = android.os.SystemClock.uptimeMillis()
+            var uri: Uri? = null
+            try {
+                val (pic, small) = withContext(Dispatchers.Default) {
+                    val u = cropToFrame(uprightBitmap(bmp, turn, false), ratio)
+                    u to Bitmap.createScaledBitmap(u, 240, (240 * u.height / u.width.toFloat()).toInt().coerceAtLeast(1), true)
+                }
+                if (!isDestroyed && press >= shownPress) { shownPress = press; quickShown = press; thumbGen++; thumb.setImageBitmap(small) }
+                uri = withContext(Dispatchers.IO) {
+                    val now = System.currentTimeMillis()
+                    val bytes = java.io.ByteArrayOutputStream(1 shl 20).also { check(pic.compress(Bitmap.CompressFormat.JPEG, 92, it)) { "JPEG not written" } }.toByteArray()
+                    val u = insertPending("SPK_${p.stamp}_${p.recipe.base}.jpg", "image/jpeg", 0, now)
+                    try { contentResolver.openOutputStream(u)!!.use { it.write(bytes) }; finishPending(u) }
+                    catch (e: Exception) { try { contentResolver.delete(u, null, null) } catch (_: Exception) {}; throw e }
+                    u
+                }
+                Log.i(TAG, "viewfinder picture ${p.stamp} in the gallery after ${android.os.SystemClock.uptimeMillis() - t0} ms")
+                if (p.dropped) { val late = uri; withContext(Dispatchers.IO) { contentResolver.delete(late!!, null, null) }; return@launch }
+                p.entry.complete(uri.toString())
+                if (!isDestroyed) showThumb(uri!!, small, press)
+            } catch (t: Throwable) { Log.w(TAG, "viewfinder picture", t); p.entry.complete(uri?.toString()) }
+        }
     }
 
     // ---------- layout ----------
@@ -5176,7 +5236,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         } else {
             // A flash photo isn't lit like the preview: no training pair from it.
             if (useRaw && prefs.getBoolean("calLearn", true) && !camera.flashWillFire) grabPreviewForCalibration()
-            grabQuickThumb(press)
+            viewfinderToGallery(press)
             camera.capture(deviceOrientation, useRaw, press)
         }
         updateBusy()
@@ -5909,7 +5969,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.147"
+        const val VERSION = "1.5.148"
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"
         const val NIGHT_HINT = "DIM · NIGHT?"

@@ -133,6 +133,35 @@ class ResumeShots15146Test {
         assertEquals(0, root.listFiles()!!.size)
     }
 
+    private fun field(n: String) = MainActivity::class.java.getDeclaredField(n).apply { isAccessible = true }
+    private fun idleUntil(what: () -> Boolean) {
+        val end = System.currentTimeMillis() + 20_000
+        while (!what() && System.currentTimeMillis() < end) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(5) }
+        assertTrue(what())
+    }
+
+    /** 1.5.148: the viewfinder picture can be opened before the camera has delivered anything; the photo then takes its place. */
+    @Test fun theViewfinderPictureComesFirstThenThePhoto() {
+        // No GL here: the press as the shutter makes it, with the copy of the viewfinder handed over directly.
+        val press = 1000L
+        call("viewfinderToGallery", press)   // the screen has no size: no picture, but the press is noted
+        val c = MainActivity::class.java.declaredClasses.first { it.simpleName == "Press" }.declaredConstructors.first { it.parameterCount == 4 }.apply { isAccessible = true }
+        val p = c.newInstance("20261221_235509", Recipe(), "Look", Recipe().toLook(0f))
+        @Suppress("UNCHECKED_CAST") (field("presses").get(a) as MutableMap<Long, Any>)[press] = p
+        call("publishViewfinder", p, press, android.graphics.Bitmap.createBitmap(300, 400, android.graphics.Bitmap.Config.ARGB_8888), 90, 4 / 3f)
+        idleUntil { lastUri() != null }
+        val row = gallery.photos().single(); val first = lastUri()
+        assertEquals("turned upright", 400, width(row.file))
+        assertEquals(0, pending())
+        val s = shot(3); s.press = press
+        a.onShot(s)
+        assertEquals("the photo has the press's name", "20261221_235509", s.stamp)
+        waitDone()
+        assertEquals(listOf(row), gallery.photos()); assertEquals(first, lastUri())
+        assertEquals("now the photo itself", 48, width(row.file))
+        assertEquals(0, root.listFiles()!!.size)
+    }
+
     @Test fun aPhotoPutInTheBinIsNotDeveloped() {
         val d = save(6); quickOnly(d)
         val row = gallery.photos()[0]; val before = row.file.readBytes()
