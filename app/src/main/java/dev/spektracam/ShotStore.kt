@@ -19,6 +19,8 @@ import java.io.RandomAccessFile
  * - `phone.jpg`: the phone's JPEG (missing if the camera never sent it)
  * - `meta.bin`: see [write]
  * - `side.done`: the DNG and the other side files are already in the user's folders
+ * - `entry.try`, `entry`: a quick picture of it was started, and its gallery entry (1.5.147)
+ * - `developed`: the finished photo is in the gallery
  * - `tries`: how often development was started
  * The folder is written as `<stamp>.tmp` and renamed when complete, so a half-written photo is never developed; it is
  * deleted once the finished photo is in the gallery.
@@ -59,6 +61,17 @@ object ShotStore {
 
     fun sideDone(dir: File) = File(dir, "side.done").exists()
     fun markSideDone(dir: File) { File(dir, "side.done").createNewFile() }
+
+    /** The gallery entry that shows the quick picture and takes the finished photo, made in [file] first. */
+    class Entry(val uri: String, val file: File)
+
+    fun entry(dir: File): Entry? = File(dir, "entry").takeIf { it.exists() }?.readText()?.takeIf { it.isNotEmpty() }?.let { Entry(it, File(dir, "film.jpg")) }
+    /** True once per photo: a quick picture that closed the app isn't tried again. */
+    fun startEntry(dir: File) = File(dir, "entry.try").createNewFile()
+    fun setEntry(dir: File, uri: String) = File(dir, "entry").writeText(uri)
+    fun clearEntry(dir: File) { File(dir, "entry").delete() }
+    fun developed(dir: File) = File(dir, "developed").exists()
+    fun markDeveloped(dir: File) { File(dir, "developed").createNewFile() }
 
     fun tries(dir: File): Int = File(dir, "tries").length().toInt()
     fun addTry(dir: File) = File(dir, "tries").appendBytes(byteArrayOf(1))
@@ -214,6 +227,9 @@ object DevelopJobs {
     val queue = kotlinx.coroutines.sync.Mutex()
     /** 1.5.146: photos are saved one at a time, independent of [queue]. */
     val saving = kotlinx.coroutines.sync.Mutex()
+
+    /** 1.5.147: quick gallery pictures are made one at a time, also while a photo develops. */
+    val previews = kotlinx.coroutines.sync.Mutex()
 
     /** 1.5.146: folders in [ShotStore] this process is working on, so a reopened screen doesn't take them up twice. */
     private val claimed = java.util.Collections.synchronizedSet(HashSet<String>())

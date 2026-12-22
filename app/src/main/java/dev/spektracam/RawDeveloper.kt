@@ -54,9 +54,20 @@ class RawFrame(
     @Synchronized fun take(): RawFrame {
         held = true
         val f = spilled ?: return this
-        val bytes = if (keepFile) ByteArray(w * h * 2).also { b -> java.io.RandomAccessFile(f, "r").use { it.seek(spilledAt); it.readFully(b) } } else f.readBytes()
-        val out = ShortArray(bytes.size / 2)
-        java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(out)
+        val out = ShortArray(w * h)
+        // Read in pieces: a second full-size copy in memory isn't needed.
+        val b = ByteArray(1 shl 20)
+        val bb = java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        java.io.RandomAccessFile(f, "r").use { r ->
+            r.seek(spilledAt)
+            var at = 0
+            while (at < out.size) {
+                val n = minOf(b.size / 2, out.size - at)
+                r.readFully(b, 0, n * 2)
+                bb.clear(); bb.asShortBuffer().get(out, at, n)
+                at += n
+            }
+        }
         data = out
         spilled = null
         if (!keepFile) f.delete()

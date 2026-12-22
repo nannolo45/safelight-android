@@ -394,7 +394,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         }
         findViewById<ImageButton>(R.id.flip).setOnClickListener { flipCamera() }
         thumb.setOnClickListener {
-            if (quickShown != 0L) flash("Still developing…") else lastUri?.let { uri -> openInGallery(uri) }
+            if (quickShown != 0L) { openWhenReady = android.os.SystemClock.uptimeMillis(); flash("Still developing…") } else lastUri?.let { uri -> openInGallery(uri) }
         }
 
         orientationListener = object : OrientationEventListener(this) {
@@ -1000,6 +1000,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 val d = dir
                 if (d != null) {
                     showQuickThumb(shot.press)
+                    showInGallery(d, shot.press)
                     developSaved(d, grab, shot.press, side)
                 } else {
                     val (uri, thumbBmp) = developQueue.withLock {
@@ -1070,13 +1071,22 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     if (ShotStore.tries(dir) >= ShotStore.MAX_TRIES) { side?.await(); rescue(dir); return@withContext null }
                     ShotStore.addTry(dir)
                     val job = ShotStore.read(dir)
+                    if (side == null) publishSide(dir, job) else side.await()
+                    var entry = ShotStore.entry(dir)
                     if (side == null) {
-                        publishSide(dir, job)
                         // The app was closed between saving the finished photo and clearing the folder.
-                        if (published("SPK_${ShotStore.stampOf(dir)}_${job.recipe.base}.jpg")) return@withContext null
+                        if (ShotStore.developed(dir) || (entry == null && published("SPK_${ShotStore.stampOf(dir)}_${job.recipe.base}.jpg"))) return@withContext null
+                    }
+                    when (entry?.let { galleryState(it.uri) }) {
+                        IN_BIN -> { Log.i(TAG, "photo ${dir.name} was put in the gallery's bin: not developed"); return@withContext null }
+                        // Deleted for good (or moved by the gallery): only let go if its RAW is safe in Documents/Safelight.
+                        GONE -> if (job.keepDng && ShotStore.dngOf(dir) != null && ShotStore.sideDone(dir)) {
+                            Log.i(TAG, "photo ${dir.name} is gone from the gallery: not developed"); return@withContext null
+                        } else entry = null
                     }
                     job.shot.previewGrab = grab
-                    val r = developAndSave(job.shot, job.recipe, job.title, job.look, false, false, optionsOf(job), saveSample = false)
+                    val r = developAndSave(job.shot, job.recipe, job.title, job.look, false, false, optionsOf(job), saveSample = false, into = entry)
+                    ShotStore.markDeveloped(dir)
                     Triple(r.first, r.second, job.calKey)
                 }
             }
@@ -1114,10 +1124,25 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         pending += waiting.size
         updateBusy()
         for (dir in waiting) DevelopJobs.scope.launch(Dispatchers.Main) {
-            try { developSaved(dir, null, 0L, null) }
+            try { showInGallery(dir, 0L); developSaved(dir, null, 0L, null) }
             catch (c: kotlinx.coroutines.CancellationException) { Log.w(TAG, "develop cancelled", c) }
             catch (t: Throwable) { developFailed(t, kept = true, press = 0L) }
             finally { pending--; updateBusy() }
+        }
+    }
+
+    /** The press of the newest shot the thumbnail has shown; an older one never replaces it. */
+    private var shownPress = 0L
+
+    private fun showThumb(uri: Uri, bmp: Bitmap, press: Long) {
+        if (press < shownPress) return
+        shownPress = press; quickShown = 0L
+        lastUri = uri; thumbGen++
+        thumb.setImageBitmap(bmp)
+        if (openWhenReady != 0L) {
+            val soon = android.os.SystemClock.uptimeMillis() - openWhenReady < 4000L
+            openWhenReady = 0L
+            if (soon && resumed) openInGallery(uri)
         }
     }
 
@@ -1125,12 +1150,49 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         if (isDestroyed) return
         if (key == calKey) renderer.calibration = loadCalibration()
         thumbCache.clear()
-        // The thumbnail already shows a newer shot's preview: leave it.
-        if (quickShown != 0L && press != quickShown) return
-        quickShown = 0L
-        lastUri = uri; thumbGen++
-        thumb.setImageBitmap(thumbBmp)
+        showThumb(uri, thumbBmp, press)
     }
+
+    /**
+     * 1.5.147: puts a saved photo's [quickPicture] in the gallery under its final name; development later replaces the
+     * picture in the same entry. Tried once: without it the photo appears when it's developed, as before.
+     */
+    private suspend fun showInGallery(dir: java.io.File, press: Long) {
+        try {
+            val shown = quickQueue.withLock {
+                withContext(Dispatchers.Default) {
+                    if (!ShotStore.startEntry(dir)) return@withContext null
+                    val job = ShotStore.read(dir); val shot = job.shot; val opts = optionsOf(job)
+                    if (press == 0L && published("SPK_${ShotStore.stampOf(dir)}_${job.recipe.base}.jpg")) return@withContext null
+                    val t0 = android.os.SystemClock.uptimeMillis()
+                    val bmp = quickPicture(job)
+                    val u = insertPending("SPK_${ShotStore.stampOf(dir)}_${job.recipe.base}.jpg", "image/jpeg", 0, shot.takenAt)
+                    try {
+                        contentResolver.openOutputStream(u)!!.use { check(bmp.compress(Bitmap.CompressFormat.JPEG, 90, it)) { "JPEG not written" } }
+                        writeExif(u, shot, job.recipe, job.title, job.look, "quick preview", opts)
+                        ShotStore.setEntry(dir, u.toString())
+                        finishPending(u)
+                    } catch (e: Exception) {
+                        ShotStore.clearEntry(dir)
+                        try { contentResolver.delete(u, null, null) } catch (_: Exception) {}
+                        throw e
+                    }
+                    Log.i(TAG, "photo ${dir.name} in the gallery after ${android.os.SystemClock.uptimeMillis() - t0} ms")
+                    u to Bitmap.createScaledBitmap(bmp, 240, (240 * bmp.height / bmp.width.toFloat()).toInt(), true).also { if (it !== bmp) bmp.recycle() }
+                }
+            }
+            if (shown != null && !isDestroyed) showThumb(shown.first, shown.second, press)
+        } catch (c: kotlinx.coroutines.CancellationException) { throw c }
+        catch (t: Throwable) { Log.w(TAG, "quick picture", t) }
+    }
+    private val quickQueue get() = DevelopJobs.previews
+
+    /** Whether a gallery entry is still there, [IN_BIN] or [GONE]; null = there, or no clear answer. */
+    private fun galleryState(uri: String): String? = try {
+        val q = android.os.Bundle().apply { putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE) }
+        contentResolver.query(Uri.parse(uri), arrayOf(MediaStore.MediaColumns.IS_TRASHED), q, null)?.use { c ->
+            if (!c.moveToFirst()) GONE else if (c.getInt(0) == 1) IN_BIN else null }
+    } catch (e: Exception) { null }
 
     private fun developFailed(t: Throwable, kept: Boolean, press: Long) {
         Log.e(TAG, "develop failed", t)
@@ -1142,6 +1204,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private val quickThumbs = HashMap<Long, Bitmap>()
     /** The press whose viewfinder picture the thumbnail shows now; 0 = a finished photo. */
     private var quickShown = 0L
+    /** When the thumbnail was tapped before its photo was in the gallery: it opens as soon as it is. */
+    private var openWhenReady = 0L
 
     private fun grabQuickThumb(press: Long) {
         val r = renderer.previewRect
@@ -1161,8 +1225,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     private fun showQuickThumb(press: Long) {
         val b = quickThumbs.remove(press) ?: return
-        if (isDestroyed || press < quickShown) return
-        quickShown = press; thumbGen++
+        if (isDestroyed || press < shownPress) return
+        shownPress = press; quickShown = press; thumbGen++
         thumb.setImageBitmap(b)
     }
 
@@ -5399,9 +5463,64 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         } catch (e: Exception) { Log.w(TAG, "sample", e) }
     }
 
+    /** One RAW frame through the film: the finished photo, or a small one of it ([quickPicture]) with the same settings. */
+    private suspend fun developRaw(
+        raw: RawFrame, shot: CameraController.Shot, recipe: Recipe, lk: Look, dk: Look, lut: Lut, seed: Int, sceneEv: Float, opts: SaveOptions,
+        effective: Float, match: Boolean, crystal: Boolean,
+    ): RawDeveloper.Result {
+        // 1.5.146: no phone JPEG (the camera never sent it): nothing to match the brightness against.
+        val small = if (!match || shot.jpeg.isEmpty()) null else BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, BitmapFactory.Options().apply {
+            inSampleSize = 8
+            inPreferredColorSpace = SRGB
+        })
+        val jw = small?.width ?: 0
+        val jh = small?.height ?: 0
+        val jpx = IntArray(jw * jh).also { px -> small?.getPixels(px, 0, jw, 0, 0, jw, jh); small?.recycle() }
+        val lum = FloatArray(jpx.size) { i ->
+            val p = jpx[i]
+            val dl = (shot.decode ?: CamDecode.SRGB).lin
+            0.2126f * dl[0][(p shr 16) and 0xFF] + 0.7152f * dl[1][(p shr 8) and 0xFF] + 0.0722f * dl[2][p and 0xFF]
+        }
+        return RawDeveloper.develop(raw, lut, dk, seed, if (small == null) null else lum, jw, jh, p3 = opts.p3, rotation = shot.rotation, mirror = shot.mirror,
+            autoExposure = true, exposureRatio = shot.exposureRatio * shot.meterBias, sceneEv = sceneEv, autoWb = opts.cond?.autoWb ?: (awbIndex == 0), warmOverride = shot.warm,
+            sharpen = lk.sharpen * Sharpen.rawIsoScale(((shot.iso ?: 100) / effective).toFloat()),
+            nrKeep = LumaDenoise.keepForIso(((shot.iso ?: 100) / effective).toFloat()),
+            iso = ((shot.iso ?: 100) / effective).toFloat(),
+            gnd = shot.gnd, gndRotation = opts.cond?.sensorOrientation ?: camInfo?.sensorOrientation ?: 90, diffuse = shot.diffuse,
+            crystal = crystal, crystalBw = recipe.base in BW_STOCKS, crystalStock = recipe.base)
+    }
+
+    /** How bright the scene was (from the metered exposure, before any manual change), EV. */
+    private fun sceneEvOf(shot: CameraController.Shot, opts: SaveOptions): Float = shot.exposureNs?.let { e -> shot.iso?.let { i ->
+        AutoExposure.sceneEv((e / shot.exposureRatio.toDouble().coerceAtLeast(1e-6)).toLong(), i, opts.cond?.fNumber ?: camera.fNumber) + shot.compEv } } ?: Float.NaN
+
+    /**
+     * 1.5.147 (Tom: "show the raws in the gallery until they are developed", to check framing and exposure): the photo at
+     * half size, developed from its RAW like the finished one but without the slow crystal grain and the film border.
+     */
+    private suspend fun quickPicture(job: ShotStore.Job): Bitmap {
+        val shot = job.shot; val recipe = job.recipe; val lk = job.look; val opts = optionsOf(job)
+        val lut = Luts.get(this, recipe.base, opts.p3, recipe.paper)
+        val dk = lk.copy(grain = lk.grain * Look.isoGrain((shot.iso ?: 100).toFloat(), lk.filmIso))
+        val ev = sceneEvOf(shot, opts)
+        val raw = shot.raw
+        if (raw != null) {
+            val res = developRaw(DngReader.binned(raw.take(), QUICK_BIN), shot, recipe, lk, dk, lut, 1, ev, opts, 1f, match = true, crystal = false)
+            return cropToFrame(outBitmap(res.pixels, res.width, res.height, opts.p3), opts.frameRatio)
+        }
+        val small = BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, BitmapFactory.Options().apply {
+            inSampleSize = QUICK_BIN; inPreferredConfig = Bitmap.Config.ARGB_8888; inPreferredColorSpace = SRGB }) ?: error("Couldn't decode capture")
+        val w = small.width; val h = small.height
+        val px = Developer.develop(small, lut, dk, 1, Calibration.parse(prefs.getString(opts.calKey, null)), opts.p3, shot.exposureRatio * shot.meterBias, ev,
+            autoWb = opts.cond?.autoWb ?: true, decode = shot.decode ?: CamDecode.SRGB, warmOverride = shot.warm, iso = shot.iso ?: 0,
+            gnd = shot.gnd, gndRotation = opts.cond?.sensorOrientation ?: 90, diffuse = shot.diffuse)
+        small.recycle()
+        return cropToFrame(uprightBitmap(outBitmap(px, w, h, opts.p3), shot.rotation, shot.mirror), opts.frameRatio)
+    }
+
     private suspend fun developAndSave(
         shot: CameraController.Shot, recipe: Recipe, lookTitle: String, lk: Look, saveOrig: Boolean, keepDng: Boolean, opts: SaveOptions, saveSample: Boolean = true,
-        night: NightOut? = null,
+        night: NightOut? = null, into: ShotStore.Entry? = null,
     ): Pair<Uri, Bitmap> = coroutineScope {
         // 1.5.74: merges (night, Live ND, HDR, multi, composite, focus stack) get the filters that are on, as single photos do.
         if (night != null && shot.gnd == null && shot.diffuse.isEmpty()) applyFilters(shot)
@@ -5445,36 +5564,15 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         // 1.5.86 (Tom: "at high ISOs the added grain only makes the pic look worse"): the sensor's own noise is grain
         // enough there, so the film grain backs off with the shot's ISO (a merge counts as its lower effective ISO).
         val dk = lk.copy(grain = lk.grain * Look.isoGrain(((shot.iso ?: 100) / (night?.effective ?: 1f)).toFloat(), lk.filmIso))
-        // How bright the scene was (from the metered exposure, before any manual change).
-        val sceneEv = shot.exposureNs?.let { e -> shot.iso?.let { i ->
-            AutoExposure.sceneEv((e / shot.exposureRatio.toDouble().coerceAtLeast(1e-6)).toLong(), i, opts.cond?.fNumber ?: camera.fNumber) + shot.compEv } } ?: Float.NaN
+        val sceneEv = sceneEvOf(shot, opts)
         val nightTag = night?.let { " · night ×${it.frames}" } ?: ""
         val source: String
         var developed: Bitmap = if (raw != null) {
             source = "RAW$nightTag"
-            // 1.5.146: no phone JPEG (the camera never sent it): nothing to match the brightness against.
-            val small = if (shot.jpeg.isEmpty()) null else BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, BitmapFactory.Options().apply {
-                inSampleSize = 8
-                inPreferredColorSpace = SRGB
-            })
-            val jw = small?.width ?: 0
-            val jh = small?.height ?: 0
-            val jpx = IntArray(jw * jh).also { px -> small?.getPixels(px, 0, jw, 0, 0, jw, jh); small?.recycle() }
-            val lum = FloatArray(jpx.size) { i ->
-                val p = jpx[i]
-                val dl = (shot.decode ?: CamDecode.SRGB).lin
-                0.2126f * dl[0][(p shr 16) and 0xFF] + 0.7152f * dl[1][(p shr 8) and 0xFF] + 0.0722f * dl[2][p and 0xFF]
-            }
             // 1.5.47: a multiple exposure, composite or HDR merge doesn't look like its first frame's JPEG (Tom: the first
             // frame came out faint): no flare / exposure matching against it.
             val own = night?.suffix in setOf("multi", "composite", "hdr")
-            val res = RawDeveloper.develop(raw, lut, dk, seed, if (own || small == null) null else lum, jw, jh, p3 = opts.p3, rotation = shot.rotation, mirror = shot.mirror,
-                autoExposure = true, exposureRatio = shot.exposureRatio * shot.meterBias, sceneEv = sceneEv, autoWb = opts.cond?.autoWb ?: (awbIndex == 0), warmOverride = shot.warm,
-                sharpen = lk.sharpen * Sharpen.rawIsoScale(((shot.iso ?: 100) / (night?.effective ?: 1f)).toFloat()),
-                nrKeep = LumaDenoise.keepForIso(((shot.iso ?: 100) / (night?.effective ?: 1f)).toFloat()),
-                iso = ((shot.iso ?: 100) / (night?.effective ?: 1f)).toFloat(),
-                gnd = shot.gnd, gndRotation = opts.cond?.sensorOrientation ?: camInfo?.sensorOrientation ?: 90, diffuse = shot.diffuse,
-                crystal = opts.cond?.crystal ?: store.crystalGrain(recipe), crystalBw = recipe.base in BW_STOCKS, crystalStock = recipe.base)
+            val res = developRaw(raw, shot, recipe, lk, dk, lut, seed, sceneEv, opts, night?.effective ?: 1f, match = !own, crystal = opts.cond?.crystal ?: store.crystalGrain(recipe))
             Log.i(TAG, "RAW developed, film exposure ×${res.norm}")
             if (night == null) learnFlashExposure(shot, res.norm)
             prefs.edit().putString("lastRawDiag", raw.diag + "flare offset ${"%.4f".format(raw.flare)}\nfilm exposure gain ×${"%.2f".format(res.norm)}, white balance warmth ${"%+.2f".format(raw.wbShift)}, scene EV ${"%.1f".format(sceneEv)} → ${"%.1f".format(AutoExposure.dimStops(sceneEv))} stops under grey  (look: ${recipe.encode()}, EV ${Look.evLabel(lk.ev)})").apply()
@@ -5551,6 +5649,21 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 throw e
             }
             u
+        } else if (into != null) {
+            // 1.5.147: the gallery already shows this photo's quick picture. The finished file is made beside it first, so
+            // the entry changes in one go and keeps its place (and its favourite mark).
+            into.file.outputStream().use { check(developed.compress(Bitmap.CompressFormat.JPEG, opts.quality, it)) { "JPEG not written" } }
+            try { ExifInterface(into.file).also { fillExif(it, shot, recipe, lookTitle, lk, desc, opts) }.saveAttributes() } catch (e: Exception) { Log.w(TAG, "EXIF copy failed", e) }
+            val u = Uri.parse(into.uri)
+            fun put(to: Uri) = contentResolver.openOutputStream(to, "wt")!!.use { out -> into.file.inputStream().use { it.copyTo(out, 1 shl 20) } }
+            try { put(u); u } catch (e: Exception) {
+                // The entry can't be written (any more): the finished photo gets its own, and the quick picture goes.
+                Log.w(TAG, "gallery entry not replaced, saving anew", e)
+                val n = insertPending(filmName, "image/jpeg", 0, taken)
+                try { put(n); finishPending(n) } catch (e2: Exception) { try { contentResolver.delete(n, null, null) } catch (_: Exception) {}; throw e2 }
+                try { contentResolver.delete(u, null, null) } catch (e2: Exception) { Log.w(TAG, "quick picture not removed", e2) }
+                n
+            }
         } else {
             val u = insertPending(filmName, "image/jpeg", 0, taken)
             try {
@@ -5714,27 +5827,31 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         } finally { tmp.delete() }
     }
 
+    private fun fillExif(dst: ExifInterface, shot: CameraController.Shot, recipe: Recipe, title: String, lk: Look, source: String, opts: SaveOptions) {
+        val src = if (shot.jpeg.isEmpty()) null else ExifInterface(ByteArrayInputStream(shot.jpeg))
+        if (src != null) for (tag in COPY_TAGS) src.getAttribute(tag)?.let { dst.setAttribute(tag, it) }
+        else {
+            val at = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US).format(Date(shot.takenAt))
+            dst.setAttribute(ExifInterface.TAG_DATETIME, at); dst.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, at)
+            dst.setAttribute(ExifInterface.TAG_MAKE, android.os.Build.MANUFACTURER); dst.setAttribute(ExifInterface.TAG_MODEL, android.os.Build.MODEL)
+            opts.cond?.let { dst.setAttribute(ExifInterface.TAG_F_NUMBER, it.fNumber.toString()) }
+        }
+        shot.exposureNs?.let { dst.setAttribute(ExifInterface.TAG_EXPOSURE_TIME, (it / 1e9).toString()) }
+        shot.iso?.let { dst.setAttribute(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY, it.toString()) }
+        dst.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString())
+        dst.setAttribute(ExifInterface.TAG_SOFTWARE, "Safelight $VERSION (spektrafilm 0.3.4 film data)")
+        val base = baseById(recipe.base)
+        val desc = "$title · base ${base.name} · from $source · EV ${Look.evLabel(lk.ev)} · WB ${opts.cond?.wbName ?: wbLabel()} · " +
+            "${if (neutral) "neutral pipeline" else "phone rendering"} · ${Recipe.shareCode(title, recipe)}" +
+            if (base.film) " — simulated with spektrafilm by Andrea Volpato (CC BY-SA 4.0)" else ""
+        dst.setAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION, desc)
+    }
+
     private fun writeExif(uri: Uri, shot: CameraController.Shot, recipe: Recipe, title: String, lk: Look, source: String, opts: SaveOptions) {
         try {
-            val src = if (shot.jpeg.isEmpty()) null else ExifInterface(ByteArrayInputStream(shot.jpeg))
             contentResolver.openFileDescriptor(uri, "rw")!!.use { pfd ->
                 val dst = ExifInterface(pfd.fileDescriptor)
-                if (src != null) for (tag in COPY_TAGS) src.getAttribute(tag)?.let { dst.setAttribute(tag, it) }
-                else {
-                    val at = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US).format(Date(shot.takenAt))
-                    dst.setAttribute(ExifInterface.TAG_DATETIME, at); dst.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, at)
-                    dst.setAttribute(ExifInterface.TAG_MAKE, android.os.Build.MANUFACTURER); dst.setAttribute(ExifInterface.TAG_MODEL, android.os.Build.MODEL)
-                    opts.cond?.let { dst.setAttribute(ExifInterface.TAG_F_NUMBER, it.fNumber.toString()) }
-                }
-                shot.exposureNs?.let { dst.setAttribute(ExifInterface.TAG_EXPOSURE_TIME, (it / 1e9).toString()) }
-                shot.iso?.let { dst.setAttribute(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY, it.toString()) }
-                dst.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString())
-                dst.setAttribute(ExifInterface.TAG_SOFTWARE, "Safelight $VERSION (spektrafilm 0.3.4 film data)")
-                val base = baseById(recipe.base)
-                val desc = "$title · base ${base.name} · from $source · EV ${Look.evLabel(lk.ev)} · WB ${opts.cond?.wbName ?: wbLabel()} · " +
-                    "${if (neutral) "neutral pipeline" else "phone rendering"} · ${Recipe.shareCode(title, recipe)}" +
-                    if (base.film) " — simulated with spektrafilm by Andrea Volpato (CC BY-SA 4.0)" else ""
-                dst.setAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION, desc)
+                fillExif(dst, shot, recipe, title, lk, source, opts)
                 dst.saveAttributes()
             }
         } catch (e: Exception) {
@@ -5792,7 +5909,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.146"
+        const val VERSION = "1.5.147"
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"
         const val NIGHT_HINT = "DIM · NIGHT?"
@@ -5805,6 +5922,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         private const val LIST_ROW_DP = 54f
         /** Shots allowed to wait for development (each holds a 25 MB RAW copy). */
         /** 1.5.19: was 2. Queued RAW frames wait on disk, so more shots can wait (Tom: shoot again right away). */
+        private const val IN_BIN = "bin"
+        private const val GONE = "gone"
+        /** 1.5.147: the quick gallery picture has half the photo's width and height. */
+        private const val QUICK_BIN = 2
         private const val HELD_TAP_MS = 2500L
         /** 1.5.45 Live ND: frames waiting to be merged before further ones are dropped (each ~24 MB). */
         private const val MAX_BACKLOG = 8

@@ -92,6 +92,32 @@ class ShotStore15146Test {
         assertFalse(ShotStore.sideDone(d)); ShotStore.markSideDone(d); assertTrue(ShotStore.sideDone(d))
     }
 
+    @Test fun galleryEntryIsKeptAndTriedOnce() {
+        val d = ShotStore.write(tmp.root, job(), null)
+        assertNull(ShotStore.entry(d)); assertTrue(ShotStore.startEntry(d)); assertFalse(ShotStore.startEntry(d))
+        ShotStore.setEntry(d, "content://x/1"); assertEquals("content://x/1", ShotStore.entry(d)!!.uri)
+        ShotStore.clearEntry(d); assertNull(ShotStore.entry(d))
+        assertFalse(ShotStore.developed(d)); ShotStore.markDeveloped(d); assertTrue(ShotStore.developed(d))
+    }
+
+    /** The quick picture (half size) has the finished photo's brightness and colour. */
+    @Test fun quickPictureLooksLikeTheFinishedPhoto() = kotlinx.coroutines.runBlocking {
+        val W = 2048; val H = 1536
+        val lut = javaClass.classLoader!!.getResourceAsStream("portra400.cube").use { Lut.parseCube(it) }
+        val rnd = Random(4)
+        val f = RawFrame(W, H, ShortArray(W * H) { i -> val x = i % W; val y = i / W
+            (64 + 60 + 500 * x / W * (if ((x and 1) != (y and 1)) 1.0 else 0.6) + rnd.nextInt(12)).toInt().toShort() }, intArrayOf(0, 1, 1, 2),
+            FloatArray(4) { 64f }, 1023f, floatArrayOf(1.7f, 1f, 1f, 1.6f), floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f), null).also { it.noiseS = 1e-4f; it.noiseO = 1e-6f }
+        suspend fun dev(r: RawFrame) = RawDeveloper.develop(r, lut, Look(), 1, null, 0, 0, autoExposure = true, iso = 200f)
+        dev(DngReader.binned(f, 2))
+        val t0 = System.nanoTime(); val q = dev(DngReader.binned(f, 2)); val t1 = System.nanoTime(); val a = dev(f); val t2 = System.nanoTime()
+        println("quick ${(t1 - t0) / 1_000_000} ms, full ${(t2 - t1) / 1_000_000} ms")
+        fun mean(r: RawDeveloper.Result, x0: Float, sh: Int): Double { var s = 0.0; var n = 0
+            for (y in 0 until r.height step 3) for (x in (r.width * x0).toInt() until (r.width * (x0 + 0.2f)).toInt()) { s += (r.pixels[y * r.width + x] shr sh) and 255; n++ }
+            return s / n }
+        for (x in listOf(0.05f, 0.4f, 0.75f)) for (sh in listOf(16, 8, 0)) assertEquals("at $x, $sh", mean(a, x, sh), mean(q, x, sh), 3.0)
+    }
+
     @Test fun unreadableLookIsMadeFromTheRecipe() {
         val d = ShotStore.write(tmp.root, job(), null)
         val f = File(d, "meta.bin"); val b = f.readBytes()
