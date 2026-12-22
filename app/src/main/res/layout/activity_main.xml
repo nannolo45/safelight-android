@@ -5,20 +5,22 @@
     android:background="@color/ink"
     android:orientation="vertical">
 
-    <!-- Top bar: look name, Lab, settings -->
+    <!-- Top bar: look name, photo/video, lens, flip, settings. 1.5.156: every control is 36dp high on one middle line with
+         8dp between; flip and settings are 44dp to the finger (4dp of air drawn inside), so the bar's own end margin is 14dp
+         and what you see ends 18dp from the edge, like the boxes below. Looks set in MainActivity.styleTopBar. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="64dp"
-        android:gravity="bottom|center_vertical"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="18dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="6dp">
+        android:paddingEnd="14dp">
 
         <LinearLayout
             android:id="@+id/lookBox"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -26,11 +28,13 @@
                 android:id="@+id/lookLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:letterSpacing="0.14"
                 android:textColor="@color/muted"
                 android:textSize="10sp" />
 
-            <TextView
+            <dev.spektracam.FitTextView
                 android:id="@+id/lookName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -44,12 +48,11 @@
 
         <ImageButton
             android:id="@+id/flip"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_marginEnd="8dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:background="@drawable/round_btn"
             android:contentDescription="Switch camera"
-            android:padding="8dp"
+            android:padding="12dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_flip" />
 
@@ -72,9 +75,10 @@
             android:id="@+id/info"
             android:layout_width="44dp"
             android:layout_height="44dp"
-            android:layout_marginStart="4dp"
             android:background="@android:color/transparent"
             android:contentDescription="Settings"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
             android:src="@drawable/ic_settings" />
     </LinearLayout>
 

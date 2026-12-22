@@ -373,6 +373,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         lookName = findViewById(R.id.lookName)
         lookLabel = findViewById(R.id.lookLabel)
         applyTopPlate()
+        styleTopBar()
         tray = findViewById(R.id.tray)
         // 1.2.0: while a menu is open the live view shrinks into the space above it, so the whole frame stays visible.
         tray.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
@@ -1992,22 +1993,29 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val bar = flip.parent as LinearLayout
         val many = Lenses.get(this).side(front).size > 1
         var b = lensBtn
-        if (!many) { b?.visibility = View.GONE; return }
+        if (!many) { b?.visibility = View.GONE; spaceModeSwitch(); return }
         if (b == null) {
             b = TextView(this).apply {
                 gravity = Gravity.CENTER; textSize = 12.5f; typeface = Fonts.sansSemi
-                setTextColor(Ui.PAPER); includeFontPadding = false
-                background = Ui.rounded(0x33000000, dp(18f).toFloat(), Ui.LINE, dp(1f))
-                setPadding(dp(8f), 0, dp(8f), 0); minWidth = dp(36f)
+                includeFontPadding = false
+                background = topSurface(); setTextColor(topInk())
+                setPadding(dp(4f), 0, dp(4f), 0); minWidth = dp(36f)
                 contentDescription = "Lens"
                 setOnClickListener { nextLens() }
                 setOnLongClickListener { v -> lensMenu(v); true }
             }
-            bar.addView(b, bar.indexOfChild(flip), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply { marginEnd = dp(8f) })
+            bar.addView(b, bar.indexOfChild(flip), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply { marginEnd = dp(4f) })   // + flip's own 4 dp of air
             lensBtn = b
         }
         b.visibility = View.VISIBLE
         b.text = lens?.short ?: "1×"
+        spaceModeSwitch()
+    }
+
+    /** 8 dp from the switch to what follows it: the lens button, or flip (which draws 4 dp of that itself). */
+    private fun spaceModeSwitch() {
+        val v = modeSwitchTop ?: return
+        v.layoutParams = (v.layoutParams as LinearLayout.LayoutParams).apply { marginEnd = dp(if (lensBtn?.visibility == View.VISIBLE) 8f else 4f) }
     }
 
     /** Tap: the next lens on this side (wide → main → tele → macro). */
@@ -2180,9 +2188,26 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         // 1.5.131: drawn at the end of the look name itself, centred on its text (it sat on the bar's bottom edge).
         Ui.applyMark(lookName, Themes.current.plateInk)
         lookLabel.setTextColor(topSoft())
-        val ink = android.content.res.ColorStateList.valueOf(Themes.current.plateInk)
-        findViewById<ImageButton>(R.id.flip)?.let { it.imageTintList = ink; it.background = Ui.onPlate(this, oval = true) }
-        findViewById<ImageButton>(R.id.info)?.imageTintList = ink
+    }
+
+    /** 1.5.156: the one surface of every control in the top bar (switch, lens, flip, settings): chrome on a plate, else a chip. */
+    private fun topSurface(): android.graphics.drawable.Drawable =
+        if (Themes.current.plate != 0) Ui.onPlate(this) else Ui.rounded(Ui.CHIP, dp(Ui.R_CONTROL).toFloat(), Ui.LINE, dp(1f))
+
+    /**
+     * 1.5.156 (Tom: the top elements should align, space evenly and match in size): flip and settings get the same
+     * surface, corner and icon size as the photo / video switch (a long look name shrinks a little before it is cut: FitTextView).
+     */
+    private fun styleTopBar() {
+        val ink = android.content.res.ColorStateList.valueOf(topInk())
+        for (id in listOf(R.id.flip, R.id.info)) findViewById<ImageButton>(id).let {
+            it.imageTintList = ink
+            // Drawn 36 dp, 44 dp to the finger. The inset sets its own padding, so the icon's comes after it.
+            it.background = android.graphics.drawable.InsetDrawable(topSurface(), dp(4f))
+            it.setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
+        }
+        // The prism on some plates stands 9 dp above the bar's surface: centre on the surface, not on the prism.
+        (lookName.parent.parent as View).let { b -> b.setPadding(b.paddingLeft, if (Themes.current.plate != 0 && Themes.current.hump > 0) dp(9f) else 0, b.paddingRight, 0) }
     }
 
     /** The shutter, drawn in the theme's accent when pressed (XML drawables can't follow the theme). */
@@ -5099,15 +5124,18 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         modeSwitchTop = null
         if (!store.modeSwitchTop) return
         val v = modeSwitchView(compact = true)
-        bar.addView(v, bar.indexOfChild(flip), LinearLayout.LayoutParams(dp(76f), dp(36f)).apply { marginEnd = dp(8f) })
+        // Left of the lens button when there is one.
+        val next = lensBtn?.takeIf { it.parent == bar } ?: flip
+        bar.addView(v, bar.indexOfChild(next), LinearLayout.LayoutParams(dp(76f), dp(36f)))
         modeSwitchTop = v
+        spaceModeSwitch()
     }
 
     /** A real two-position switch: camera on the left, film camera on the right; the mode in use is outlined in the accent. */
     private fun modeSwitchView(compact: Boolean): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = Ui.rounded(Ui.CHIP, dp(Ui.R_CONTROL).toFloat(), Ui.LINE, dp(1f))
+            background = if (compact) topSurface() else Ui.rounded(Ui.CHIP, dp(Ui.R_CONTROL).toFloat(), Ui.LINE, dp(1f))
             setPadding(dp(2f), dp(2f), dp(2f), dp(2f))
         }
         for ((video, icon, name) in listOf(Triple(false, R.drawable.ic_m_photo, "Photo"), Triple(true, R.drawable.ic_m_video, "Video"))) {
@@ -5118,7 +5146,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 contentDescription = name + if (on) ", selected" else ""
                 setOnClickListener { setVideo(video) }
             }
-            half.addView(ImageView(this).apply { setImageResource(icon); imageTintList = android.content.res.ColorStateList.valueOf(if (on) Ui.ACCENT else Ui.MUTED) },
+            half.addView(ImageView(this).apply { setImageResource(icon); imageTintList = android.content.res.ColorStateList.valueOf(if (on) Ui.ACCENT else if (compact) topSoft() else Ui.MUTED) },
                 LinearLayout.LayoutParams(dp(20f), dp(20f)))
             if (!compact) half.addView(TextView(this).apply {
                 text = name.uppercase(); textSize = 9f; typeface = Ui.mono; gravity = Gravity.CENTER; maxLines = 1; setTextColor(if (on) Ui.ACCENT else Ui.MUTED)
@@ -6253,7 +6281,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.155"
+        const val VERSION = "1.5.156"
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"
