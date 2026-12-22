@@ -1,6 +1,12 @@
 package dev.spektracam
 
-import android.graphics.Bitmap
+import android.content.ContentProvider
+import android.content.ContentUris
+import android.content.ContentValues
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.os.Looper
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -24,8 +30,51 @@ import java.io.File
 class ResumeShots15146Test {
     private lateinit var a: MainActivity
     private lateinit var root: File
+    private lateinit var gallery: Gallery
+
+    /** The phone's media store, as far as saving photos needs it. */
+    class Gallery : ContentProvider() {
+        class Row(val v: ContentValues, val file: File)
+        val rows = java.util.Collections.synchronizedMap(LinkedHashMap<Long, Row>())
+        var inserts = 0
+        /** Entry that refuses to be written. */
+        var locked = -1L
+        fun photos() = rows.values.filter { it.v.getAsString("_display_name").endsWith(".jpg") && it.v.getAsInteger("is_pending") == 0 }
+
+        override fun onCreate() = true
+        override fun getType(uri: Uri): String? = null
+        @Synchronized override fun insert(uri: Uri, values: ContentValues?): Uri {
+            val id = (++inserts).toLong()
+            rows[id] = Row(ContentValues(values), File.createTempFile("media", null))
+            return ContentUris.withAppendedId(uri, id)
+        }
+        override fun update(uri: Uri, values: ContentValues?, sel: String?, args: Array<String>?): Int { rows[ContentUris.parseId(uri)]?.v?.putAll(values) ?: return 0; return 1 }
+        override fun delete(uri: Uri, sel: String?, args: Array<String>?) = if (rows.remove(ContentUris.parseId(uri)) != null) 1 else 0
+        override fun query(uri: Uri, cols: Array<String>?, sel: String?, args: Array<String>?, order: String?): Cursor {
+            val c = MatrixCursor(cols)
+            val id = uri.lastPathSegment?.toLongOrNull()
+            rows.filter { if (id != null) it.key == id else it.value.v.getAsString("_display_name") == args?.get(0) && it.value.v.getAsInteger("is_pending") == 0 }
+                .forEach { (k, row) -> c.addRow(cols!!.map { if (it == "_id") k else row.v.get(it) ?: 0 }) }
+            return c
+        }
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+            val id = ContentUris.parseId(uri)
+            if (id == locked && mode == "wt") throw java.io.FileNotFoundException("locked")
+            return ParcelFileDescriptor.open((rows[id] ?: throw java.io.FileNotFoundException("$id")).file, ParcelFileDescriptor.parseMode(mode))
+        }
+    }
+
+    private fun width(f: File) = android.graphics.BitmapFactory.Options().also { it.inJustDecodeBounds = true; android.graphics.BitmapFactory.decodeFile(f.path, it) }.outWidth
+
+    private fun call(name: String, vararg args: Any?): Any? = MainActivity::class.java.declaredMethods.first { it.name == name }.apply { isAccessible = true }.invoke(a, *args)
+
+    /** Makes the quick gallery picture of a saved photo and stops there, as if the app had been closed. */
+    private fun quickOnly(d: File) = kotlinx.coroutines.runBlocking {
+        kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn<Any?> { k -> call("showInGallery", d, 0L, k) }
+    }
 
     @Before fun open() {
+        gallery = Robolectric.buildContentProvider(Gallery::class.java).create("media").get()
         // There is no GL here; the renderer only needs its "no surface" value to exist.
         android.opengl.EGL14.EGL_NO_SURFACE = android.opengl.EGLSurface::class.java.getDeclaredConstructor(Long::class.javaPrimitiveType).apply { isAccessible = true }.newInstance(0L)
         // onCreate stops where it configures OpenGL (missing here); the views, camera and renderer exist by then.
@@ -41,7 +90,6 @@ class ResumeShots15146Test {
     private fun shot(n: Int, jpeg: ByteArray = ByteArray(0)) =
         CameraController.Shot(jpeg, raw(), null, 90, false, 8_000_000L, 200).also { it.stamp = "20261221_23550$n" }
 
-    private fun call(name: String) = MainActivity::class.java.getDeclaredMethod(name).apply { isAccessible = true }.invoke(a)
     private fun pending() = MainActivity::class.java.getDeclaredField("pending").apply { isAccessible = true }.getInt(a)
     private fun lastUri() = MainActivity::class.java.getDeclaredField("lastUri").apply { isAccessible = true }.get(a)
 
@@ -68,7 +116,44 @@ class ResumeShots15146Test {
         waitDone()
         for (s in shots) assertEquals("the images don't stay in memory", 0, s.raw!!.data.size)
         assertEquals("every folder is cleared", emptyList<File>(), root.listFiles()!!.toList())
-        assertNotNull(lastUri())
+        assertNotNull(lastUri()); assertEquals(10, gallery.photos().size)
+    }
+
+    /** 1.5.147: the quick picture and the finished photo share one gallery entry. */
+    @Test fun aWaitingPhotoIsInTheGalleryThenReplacedInPlace() {
+        val d = save(5)
+        quickOnly(d)
+        assertEquals(1, gallery.photos().size)
+        val row = gallery.photos()[0]
+        assertTrue(row.v.getAsString("_display_name").startsWith("SPK_20261221_235505_"))
+        val quick = width(row.file); assertTrue("quick picture is a picture", quick > 0)
+        call("resumeShots"); waitDone()
+        assertEquals("still one entry, the same", listOf(row), gallery.photos())
+        assertEquals("now the full photo", quick * 2, width(row.file))
+        assertEquals(0, root.listFiles()!!.size)
+    }
+
+    @Test fun aPhotoPutInTheBinIsNotDeveloped() {
+        val d = save(6); quickOnly(d)
+        val row = gallery.photos()[0]; val before = row.file.readBytes()
+        row.v.put("is_trashed", 1)
+        call("resumeShots"); waitDone()
+        assertEquals(1, gallery.photos().size); assertTrue(before.contentEquals(row.file.readBytes()))
+        assertEquals(0, root.listFiles()!!.size)
+    }
+
+    @Test fun aLostEntryWithoutADngIsSavedAnew() {
+        val d = save(7); quickOnly(d)
+        gallery.rows.clear()
+        call("resumeShots"); waitDone()
+        assertEquals(1, gallery.photos().size); assertEquals(0, root.listFiles()!!.size)
+    }
+
+    @Test fun anEntryThatCannotBeWrittenIsReplacedByANewOne() {
+        val d = save(8); quickOnly(d)
+        val old = gallery.rows.keys.last(); gallery.locked = old
+        call("resumeShots"); waitDone()
+        assertEquals(1, gallery.photos().size); assertTrue(old !in gallery.rows.keys); assertEquals(0, root.listFiles()!!.size)
     }
 
     @Test fun photosLeftFromBeforeAreDeveloped() {
