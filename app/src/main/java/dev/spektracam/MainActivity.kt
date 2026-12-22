@@ -4441,11 +4441,64 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private fun toggleFavourite(e: LookEntry) {
         val q = lib.folderById(LookFolder.QUICK) ?: return
         val inFav = lib.inFolder(q, e.id)
-        if (inFav) lib.removeFromFolder(LookFolder.QUICK, e.id) else lib.addToFolder(LookFolder.QUICK, e.id)
-        store.saveLibrary(lib)
         if (store.haptics) window.decorView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-        flash(e.name + if (inFav) " · " + Tr.t("removed from favourites") else " · " + Tr.t("added to favourites"))
+        if (inFav) {
+            // 1.5.151 (Tom: "I'd rather it asked, at least for removing"): taking a look out of Favourites asks first.
+            TrAlert(this).setTitle("Remove from Favourites?")
+                .setMessage(e.name)
+                .setPositiveButton("Remove") { _, _ ->
+                    lib.removeFromFolder(LookFolder.QUICK, e.id); store.saveLibrary(lib)
+                    flash(e.name + " · " + Tr.t("removed from Favourites"))
+                    if (currentStripView() == LookTypes.VIEW_FAV) refreshOpenMenu()
+                }
+                .setNegativeButton("Cancel", null).show()
+            return
+        }
+        lib.addToFolder(LookFolder.QUICK, e.id)
+        store.saveLibrary(lib)
+        favConfirm(e, added = true)
         if (currentStripView() == LookTypes.VIEW_FAV) refreshOpenMenu()
+    }
+
+    private var favBar: LinearLayout? = null
+
+    /**
+     * 1.5.151 (Tom: "add a confirmation when adding/removing from favourites in shooting mode"): a bar just above the
+     * looks menu, "★ Portra 400 added to Favourites" with Undo, for 4 s. Undo puts it back as it was.
+     */
+    private fun favConfirm(e: LookEntry, added: Boolean) {
+        val host = tray.parent as? FrameLayout ?: return
+        favBar?.let { it.animate().cancel(); host.removeView(it) }
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14f), 0, dp(4f), 0); elevation = dp(6f).toFloat()
+            background = Ui.rounded(Ui.CARD, dp(Ui.R_CONTROL).toFloat(), Ui.ACCENT, dp(1f))
+            isClickable = true
+        }
+        bar.addView(TextView(this).apply {
+            text = (if (added) "★ " else "☆ ") + e.name + " · " + Tr.t(if (added) "added to Favourites" else "removed from Favourites")
+            textSize = 13.5f; setTextColor(Ui.PAPER); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        bar.addView(TextView(this).apply {
+            text = Tr.t("Undo"); textSize = 13.5f; typeface = android.graphics.Typeface.DEFAULT_BOLD; setTextColor(Ui.ACCENT)
+            gravity = Gravity.CENTER; setPadding(dp(14f), 0, dp(14f), 0); contentDescription = Tr.t("Undo")
+            setOnClickListener {
+                if (added) lib.removeFromFolder(LookFolder.QUICK, e.id) else lib.addToFolder(LookFolder.QUICK, e.id)
+                store.saveLibrary(lib)
+                host.removeView(bar); if (favBar === bar) favBar = null
+                if (currentStripView() == LookTypes.VIEW_FAV && openMenu == "looks") refreshOpenMenu()
+            }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44f)))
+        val above = if (tray.visibility == View.VISIBLE) tray.height else 0
+        host.addView(bar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply {
+            leftMargin = dp(14f); rightMargin = dp(14f); bottomMargin = above + dp(8f)
+        })
+        bar.minimumHeight = dp(48f)
+        favBar = bar
+        bar.alpha = 0f; bar.animate().alpha(1f).setDuration(150).start()
+        bar.postDelayed({
+            if (favBar === bar) bar.animate().alpha(0f).setDuration(300).withEndAction { host.removeView(bar); if (favBar === bar) favBar = null }.start()
+        }, 4000)
     }
 
     /** In the film-types view the tray shows the type of the look in use when it opens. */
