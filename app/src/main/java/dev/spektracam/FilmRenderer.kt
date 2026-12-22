@@ -696,6 +696,11 @@ class FilmRenderer(
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         program = buildProgram(VS, FS)
+        // 1.5.153 (Tom: black viewfinder when the app opens with Standard camera): a sampler nobody has set reads unit 0,
+        // the camera's own. Two kinds of sampler on one unit make GL refuse the whole draw, so nothing was shown until a
+        // film look with edge effects had set the last two. Every sampler gets its own unit from the start.
+        GLES30.glUseProgram(program)
+        for ((name, unit) in SAMPLER_UNITS) GLES30.glUniform1i(GLES30.glGetUniformLocation(program, name), unit)
         meterProgram = buildProgram(VS, METER_FS)
         haloProgram = buildProgram(VS, HALO_FS)
         diffSrcProgram = buildProgram(VS, DIFF_FS)
@@ -789,9 +794,17 @@ class FilmRenderer(
     private val rotTmp = FloatArray(16)
     /** 1.5.27: called (GL thread) after every draw with the timestamp of the frame drawn (the negative's development paces on it). */
     @Volatile var onDrawn: ((Long) -> Unit)? = null
+    private var glChecks = 0
+    /** The first GL error seen, or null. */
+    @Volatile var glError: String? = null
+        private set
 
     override fun onDrawFrame(gl: GL10?) {
         try { drawFrame() } finally { onDrawn?.invoke(drawTs) }
+        // 1.5.153: a refused draw leaves no other trace than a black picture: Camera info shows it.
+        if (glChecks++ % 30 == 0) GLES30.glGetError().let { e ->
+            if (e != GLES30.GL_NO_ERROR && glError == null) { glError = "0x" + Integer.toHexString(e); Log.e(TAG, "GL error $glError") }
+        }
     }
 
     private fun drawFrame() {
@@ -1522,6 +1535,9 @@ class FilmRenderer(
         const val MEDIAN_NS = 400_000_000L
         /** 1.5.152: more frames than a camera queue ever holds. */
         private const val MAX_QUEUE = 64
+        /** 1.5.153: the texture unit of every sampler in [FS]; no two kinds of sampler may share one. */
+        internal val SAMPLER_UNITS = mapOf("uCam" to 0, "uLut" to 1, "uHalo" to 2, "uDec" to 3, "uLut2" to 4, "uAcc" to 5,
+            "uDiffA" to 6, "uDiffB" to 7, "uDiffC" to 8, "uDiffD" to 9, "uDirN" to 10, "uDirT" to 11)
         const val DEAD_STOPS_PREVIEW = 0.12
         const val SETTLED_STOPS = 0.03
         const val RATE_STOPS_S = 2.5
@@ -1912,7 +1928,7 @@ void main() {
 }"""
 
         // Mirrors Developer.processPixels: calibration → WB → halation → exposure → base LUT → protect → contrast → shadows/highlights → saturation → colour mix → vignette → (sharpen, approximate) → grain → strength.
-        private const val FS = """#version 300 es
+        internal const val FS = """#version 300 es
 #extension GL_OES_EGL_image_external_essl3 : require
 precision highp float;
 uniform highp samplerExternalOES uCam;
