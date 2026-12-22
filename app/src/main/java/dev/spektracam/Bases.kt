@@ -16,7 +16,13 @@ val NEUTRAL_BASE = Base("neutral", "No film", false)
 /** The bases a look can use: the spektrafilm stocks. */
 val FILM_BASES: List<Base> = STOCKS.map { Base(it.id, it.name, true) }
 
-val BASES: List<Base> = listOf(NEUTRAL_BASE) + FILM_BASES
+/**
+ * 1.5.149 (Tom): the phone's own camera processing, no film at all ([Recipe.phone]). Only while a look on this base is
+ * picked does the phone set exposure, white balance and picture; it isn't offered as a film stock.
+ */
+val PHONE_BASE = Base("camera", "Standard camera", false)
+
+val BASES: List<Base> = listOf(NEUTRAL_BASE, PHONE_BASE) + FILM_BASES
 
 /** Generated bases that existed in 0.8.0, mapped to the closest film stock. */
 val LEGACY_BASES = mapOf("rich" to "ektar100", "soft" to "portra160", "muted" to "pro400h", "warmneg" to "gold200", "mono" to "doublex")

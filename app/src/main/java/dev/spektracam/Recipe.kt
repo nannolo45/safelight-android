@@ -62,9 +62,18 @@ data class Recipe(
     val wbKelvin: Int = 0,        // 0 or 2000..12000
     val wbTint: Int = 0,          // -50..50
 ) {
+    /** 1.5.149: the phone's own processing: its picture as it is, whatever the sliders and global adjustments say. */
+    val phone get() = base == PHONE_BASE.id
+
     /** The look with Settings › Looks › All looks on top ([GlobalLook]; film stocks only). */
-    fun toLook(ev: Float): Look = FilmHues.apply(GlobalLook.apply(ownLook(ev), baseById(base).film), base).let { if (base in BW_STOCKS && it.bleach != 0f) it.copy(bleach = 0f) else it }
+    fun toLook(ev: Float): Look = if (phone) PHONE_LOOK.copy(ev = ev) else FilmHues.apply(GlobalLook.apply(ownLook(ev), baseById(base).film), base).let { if (base in BW_STOCKS && it.bleach != 0f) it.copy(bleach = 0f) else it }
         .copy(filmBoxIso = stockIso(base))
+
+    /**
+     * 1.5.149: the look where there is no picture from the phone to show (a RAW, a merge, the RAW viewfinder):
+     * [phone] looks are developed plainly there, as No look; every other look is itself.
+     */
+    fun simLook(ev: Float): Look = if (phone) NONE.toLook(ev) else toLook(ev)
 
     /** The recipe's own look, without the global adjustments. */
     fun ownLook(ev: Float): Look = Look(
@@ -132,6 +141,8 @@ data class Recipe(
         val GRAIN_SIZES = floatArrayOf(1f, 1.8f, 3f)
         /** "No look": neutral base, nothing creative applied. */
         val NONE = Recipe()
+        /** Strength 0 = the camera's picture untouched; nothing else may act on it. */
+        private val PHONE_LOOK = Look(strength = 0f, grain = 0f, halation = 0f, sharpen = 0f, nr = 0f, edge = 0f)
 
         fun decode(s: String?): Recipe? {
             if (s.isNullOrBlank()) return null
@@ -260,6 +271,7 @@ class LookLibrary(
     /** Film stocks saved with the user's own settings (1.0.3); Restore default removes the entry. */
     val filmOverrides: MutableMap<String, Recipe> = HashMap()
     fun byId(id: String?): LookEntry? = looks.firstOrNull { it.id == id }
+        ?: PHONE_ENTRY.takeIf { it.id == id }
         ?: FILM_LOOKS.firstOrNull { it.id == id }?.let { f -> filmOverrides[f.id]?.let { LookEntry(f.id, f.name, it) } ?: f }
     fun filmChanged(id: String) = id in filmOverrides
     /** Put the film stock [id] back to its built-in settings. */
@@ -268,14 +280,19 @@ class LookLibrary(
         if (activeId == id) working = byId(id)?.recipe ?: working
     }
     /** Every look name in use (saved looks and film stocks), for name clashes. */
-    fun names(): List<String> = looks.map { it.name } + FILM_LOOKS.map { it.name }
+    fun names(): List<String> = looks.map { it.name } + PHONE_ENTRY.name + FILM_LOOKS.map { it.name }
     /** The look called [name] (case and spaces ignored), other than [except]. */
     fun byName(name: String, except: String? = null): LookEntry? {
         val n = name.trim().lowercase()
-        return (looks + FILM_LOOKS).firstOrNull { it.id != except && it.name.trim().lowercase() == n }?.let { byId(it.id) }
+        return (looks + PHONE_ENTRY + FILM_LOOKS).firstOrNull { it.id != except && it.name.trim().lowercase() == n }?.let { byId(it.id) }
     }
     val active get() = byId(activeId)
-    val modified get() = working != (active?.recipe ?: Recipe.NONE)
+    val modified get() = working != (active?.recipe ?: Recipe.NONE) && !(working.phone && active?.recipe?.phone == true)
+
+    /** Puts another film stock under the working look; from the phone's own processing it goes to that stock's look. */
+    fun changeStock(baseId: String) {
+        if (working.phone) activate(FILM_PREFIX + baseId) else working = working.copy(base = baseId)
+    }
     /** Position in the quick looks, or -1. */
     fun slotOf(id: String) = slots.indexOf(id)
 
@@ -342,6 +359,8 @@ class LookLibrary(
 
     companion object {
         const val FILM_PREFIX = "film:"
+        /** 1.5.149 (Tom): "a look that's just the standard camera processing". Built in, can't be edited. */
+        val PHONE_ENTRY = LookEntry(FILM_PREFIX + PHONE_BASE.id, PHONE_BASE.name, Recipe(base = PHONE_BASE.id, wb = 0))
         /** One built-in look per film stock: the stock with everything else at its default. */
         val FILM_LOOKS: List<LookEntry> = FILM_BASES.map { LookEntry(FILM_PREFIX + it.id, it.name, filmDefault(it.id)) }
 

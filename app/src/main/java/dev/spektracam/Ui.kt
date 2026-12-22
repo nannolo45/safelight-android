@@ -645,6 +645,7 @@ object Ui {
     /** Placeholder swatch colour of a film base until the look's thumbnail is rendered. */
     fun stockColour(baseId: String): Int {
         if (baseId == "neutral") return 0xFF5A5650.toInt()
+        if (baseId == PHONE_BASE.id) return 0xFF4E626B.toInt()
         val h = ((baseId.hashCode() and 0x7fffffff) % 360).toFloat()
         return android.graphics.Color.HSVToColor(floatArrayOf(h, 0.42f, 0.72f))
     }

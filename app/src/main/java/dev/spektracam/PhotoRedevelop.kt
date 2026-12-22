@@ -131,7 +131,7 @@ object PhotoRedevelop {
     ): Bitmap {
         val src = DngReader.binned(dng.frame, bin)
         val frame = dng.withNeutral(neutralFor(dng, src, wb), src)
-        val lk = recipe.toLook(evThirds / 3f)
+        val lk = recipe.simLook(evThirds / 3f)
         val iso = (dng.iso ?: 100).toFloat()
         val dk = lk.copy(grain = lk.grain * Look.isoGrain(iso, lk.filmIso))
         val lut = Luts.get(ctx, recipe.base, p3, recipe.paper)

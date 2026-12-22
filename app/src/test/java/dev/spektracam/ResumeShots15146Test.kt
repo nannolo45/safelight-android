@@ -207,4 +207,47 @@ class ResumeShots15146Test {
         call("resumeShots"); waitDone()
         assertTrue(!d.exists())
     }
+
+    // ---------- 1.5.149: the Standard camera look ----------
+
+    private fun phoneJob(n: Int, jpeg: ByteArray, ratio: Float): File {
+        val r = LookLibrary.PHONE_ENTRY.recipe
+        return ShotStore.write(root, ShotStore.Job(shot(n, jpeg), r, "Standard camera", r.toLook(0f), 0, false, true, false, false, 95, "caln7_back", ratio,
+            ShotStore.Conditions(1.8f, 90, true, "Auto", "4:3", false, FilmBorder.OFF)), null)
+    }
+    private fun phoneJpeg(): ByteArray {
+        val b = android.graphics.Bitmap.createBitmap(IntArray(320 * 240) { (0xFF shl 24) or (it * 37 and 0xFFFFFF) }, 320, 240, android.graphics.Bitmap.Config.ARGB_8888)
+        return java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 100, it) }.toByteArray()
+    }
+    /** The picture data of a JPEG: from its last start-of-scan marker on, after all headers. */
+    private fun scan(b: ByteArray): List<Byte> { val i = (b.size - 2 downTo 0).first { b[it] == 0xFF.toByte() && b[it + 1] == 0xDA.toByte() }; return b.drop(i) }
+    private fun exif(f: File) = androidx.exifinterface.media.ExifInterface(f)
+
+    @Test fun theStandardCameraLookSavesThePhonesOwnJpeg() {
+        val jpeg = phoneJpeg()
+        val d = phoneJob(1, jpeg, 4 / 3f)
+        quickOnly(d)
+        val row = gallery.photos().single()
+        assertTrue(row.v.getAsString("_display_name").endsWith("_camera.jpg"))
+        call("resumeShots"); waitDone()
+        assertEquals(listOf(row), gallery.photos())
+        val out = row.file.readBytes()
+        assertEquals("not compressed again", scan(jpeg), scan(out)); assertEquals(320, width(row.file))
+        assertEquals("turned by its tag", 6, exif(row.file).getAttributeInt("Orientation", 0))
+        assertTrue("spektrafilm" !in exif(row.file).getAttribute("ImageDescription")!!)
+        assertEquals(0, root.listFiles()!!.size)
+    }
+
+    @Test fun theStandardCameraLookIsCutToTheFrame() {
+        phoneJob(2, phoneJpeg(), 1f)
+        call("resumeShots"); waitDone()
+        val f = gallery.photos().single().file
+        assertEquals(240, width(f)); assertEquals(1, exif(f).getAttributeInt("Orientation", 0))
+    }
+
+    @Test fun theStandardCameraLookWithoutAPhoneJpegIsDevelopedFromTheRaw() {
+        phoneJob(3, ByteArray(0), 4 / 3f)
+        call("resumeShots"); waitDone()
+        assertEquals("the RAW, upright", 48, width(gallery.photos().single().file)); assertEquals(0, root.listFiles()!!.size)
+    }
 }

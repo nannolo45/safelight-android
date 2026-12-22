@@ -9,6 +9,8 @@ package dev.spektracam
 object LookTypes {
     /** The rail of the film strip, in order. Colour, Cine, Slide and B&W hold film looks and base stocks; Styled and Base are sets of their own. */
     const val COLOUR = "C"; const val CINE = "M"; const val SLIDE = "S"; const val BW = "B"; const val STYLED = "y"; const val BASE = "s"
+    /** 1.5.149: the phone's own processing: no film type, so it shows under All only. */
+    const val PHONE = "p"
     val RAIL = listOf(COLOUR, CINE, SLIDE, BW, STYLED, BASE)
     /**
      * 1.5.132 (Tom: "colour should include everything that has colours, and B&W anything that doesn't, then the
@@ -48,7 +50,7 @@ object LookTypes {
 
     /** 1.5.132: the subtype of a base stock (negative, cine or slide), B&W stocks included; null for No look. */
     fun subOfBase(base: String): String? = when {
-        typeOfBase(base) == null -> null
+        typeOfBase(base) == null || base == PHONE_BASE.id -> null
         base in CINE_BASES || base in CINE_BW -> CINE
         isSlide(base) -> SLIDE
         else -> COLOUR
@@ -56,6 +58,7 @@ object LookTypes {
 
     /** Film type of a base stock: C, M, S, B, or null for No look. */
     fun typeOfBase(base: String): String? = when {
+        base == PHONE_BASE.id -> PHONE
         base == "neutral" || STOCKS.none { it.id == base } -> null
         base in BW_STOCKS -> BW
         base in CINE_BASES -> CINE
@@ -98,7 +101,7 @@ object LookTypes {
 
     fun kind(e: LookEntry): Kind {
         val r = e.recipe
-        val src = when { e.builtIn -> BASE; styled(r) -> STYLED; else -> "f" }
+        val src = when { r.phone -> PHONE; e.builtIn -> BASE; styled(r) -> STYLED; else -> "f" }
         return Kind(typeOfBase(r.base), tungsten(r), src, iso(e.name, r), daylight(r) && !tungsten(r), subOfBase(r.base))
     }
 
@@ -129,6 +132,6 @@ object LookTypes {
     /** Colour of a type, the same on every tile and on the rail (shoot screen is always dark). */
     fun colour(set: String?): Int = when (set) {
         COLOUR -> 0xFFE3A24A.toInt(); CINE -> 0xFF5FC3B5.toInt(); SLIDE -> 0xFF9AA6F7.toInt(); BW -> 0xFFD9D1CD.toInt()
-        STYLED -> 0xFFE592B0.toInt(); BASE, ANY -> 0xFFF2E2DC.toInt(); else -> 0xFF73574F.toInt()
+        STYLED -> 0xFFE592B0.toInt(); PHONE -> 0xFF8FB7C9.toInt(); BASE, ANY -> 0xFFF2E2DC.toInt(); else -> 0xFF73574F.toInt()
     }
 }

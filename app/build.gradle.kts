@@ -12,8 +12,8 @@ android {
         applicationId = "dev.spektracam"
         minSdk = 30
         targetSdk = 35
-        versionCode = 234
-        versionName = "1.5.148"
+        versionCode = 235
+        versionName = "1.5.149"
     }
 
     // One permanent key for every build, whichever machine builds it, so a new version always
@@ -57,6 +57,8 @@ dependencies {
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.google.mlkit:face-detection:16.1.7")
+    // 1.5.149: QR codes (Apache 2.0).
+    implementation("com.google.zxing:core:3.5.3")
     // 1.5.35: OPPO CameraUnit SDK (Apache 2.0, from OPPO's OpenCapability Maven), to reach the other lenses.
     implementation(files("libs/camera-1.1.0.aar", "libs/base-1.0.13.aar"))
     testImplementation("junit:junit:4.13.2")

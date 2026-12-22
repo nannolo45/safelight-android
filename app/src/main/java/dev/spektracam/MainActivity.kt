@@ -162,7 +162,33 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     // ---------- look ----------
 
-    private fun look(): Look = lib.working.toLook(evThirds / 3f)
+    // 1.5.149: while RAW viewfinder frames are still on screen there is no phone picture to show as it is.
+    private fun look(): Look = (evThirds / 3f).let { ev -> if (renderer.rawInput) lib.working.simLook(ev) else lib.working.toLook(ev) }
+
+    // ---------- 1.5.149 (Tom): the Standard camera look: the phone's own processing ([Recipe.phone]) ----------
+
+    /** The camera is open, and being reopened for / after the Standard camera look. */
+    private var cameraUp = false
+    private var phoneSwitching = false
+
+    /**
+     * Hands exposure, white balance and picture to the phone while the Standard camera look is on, and takes them back
+     * after it. The camera reopens for it (the RAW viewfinder has none of the phone's processing); not while recording or
+     * during a series: [updateBusy] does it once that is over.
+     */
+    private fun syncPhoneLook() {
+        val want = lib.working.phone
+        renderer.phone = want
+        if (!::camera.isInitialized) return
+        camera.phoneEv = evThirds / 3f
+        val busy = recorder != null || night != null || composite != null || burstLeft > 0
+        if (!busy || !cameraUp) camera.phoneWanted = want
+        if (!busy && cameraUp && !phoneSwitching && resumed && camera.phoneSession != want && surfaceTexture != null) {
+            phoneSwitching = true; cameraUp = false
+            reopenCamera()
+        }
+        syncQr()
+    }
     private fun manualShutterNs(): Long? = if (shutterIdx == 0 || shutterValues.isEmpty()) null else shutterValues[(shutterIdx - 1).coerceIn(0, shutterValues.lastIndex)].second
     // 1.5.48 (Tom: like OM System, Live ND is a digital ND filter): with ND on the shutter speed is the effective one,
     // the light of 2^stops frames; the camera itself runs each frame that many times shorter.
@@ -242,7 +268,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         Store.setLookProcess(lib.working, fresh)
         // 1.5.93 (Tom): picking a look brings nothing up: what it switches on doesn't count as "newly on" for the panels.
         if (fresh) cbarModeSeen = null
-        if (fresh || before != Store.lookProc) { syncDiffuse(); if (::overlay.isInitialized) refreshOverlay() }
+        if (fresh || before != Store.lookProc) { syncDiffuse(); syncGnd(); if (::overlay.isInitialized) refreshOverlay() }
     }
 
     /**
@@ -286,6 +312,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val id = lib.working.base; val pp = lib.working.paper
             lifecycleScope.launch { renderer.setLut(Luts.get(this@MainActivity, id, paper = pp)) }
         }
+        syncPhoneLook()
         renderer.look = look()
         // 1.5.125: the live grain shaped like the photo's crystal grain when the photo will use it.
         lib.active?.recipe?.let { rc -> renderer.crystalStock = if (store.crystalGrain(rc)) rc.base else null; renderer.crystalBw = rc.base in BW_STOCKS }
@@ -676,6 +703,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     override fun onPause() {
         endScreenFlash()
         resumed = false; syncScreenTorch()
+        cameraUp = false; phoneSwitching = false; syncQr()
         resumed = false
         stopRecording()
         cancelTimer()
@@ -717,7 +745,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     // ---------- CameraController.Listener ----------
 
     override fun onPreviewSize(width: Int, height: Int) = renderer.setBufferSize(width, height)
-    override fun onRawViewfinder(on: Boolean) { renderer.rawInput = on }
+    override fun onRawViewfinder(on: Boolean) { renderer.rawInput = on; renderer.look = look() }
     override fun onReopen() { reopenCamera() }
     /** Share cut from each end of the 4:3 RAW frame's short side for a video of [m]'s shape (16:9 → 0.125). */
     private fun rawVideoCrop(m: VideoMode): Float {
@@ -739,6 +767,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     override fun onOpened(info: CameraController.Info) {
         camInfo = info
+        cameraUp = true
+        if (phoneSwitching) { phoneSwitching = false; glView.post { fireHeldTap() } }
         // 1.5.71: some ultra-wides and macros take no manual shutter or ISO.
         if (!info.manualSensor && (manualShutterNs() != null || manualIso() != null)) flash("This lens keeps its own auto exposure")
         syncScreenTorch()
@@ -808,6 +838,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             if (!cbarHidden && cbarFocus == item) hideCbar(true) else { cbarFocus = item; hideCbar(false) }
             return true
         }
+        val qr = qrShown
+        if (qr != null && hit == "QR · ${qr.short}") { openQr(qr); return true }
         if (!nightHint) return false
         if (hit != NIGHT_HINT) return false
         store.drive = "night"; nightHint = false; dimSince = 0L
@@ -823,7 +855,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         renderer.sceneEv = AutoExposure.sceneEv(exposureNs, iso, camera.fNumber) + camera.compEv
         liveDiag = renderer.liveLine() + " · exposure 1/${if (exposureNs > 0) Math.round(1e9 / exposureNs) else 0} s"
         wbLive = camera.wbDiag
-        renderer.ownNr = !camera.inVideo
+        renderer.ownNr = !camera.inVideo && !camera.phoneSession
         camera.ownPreviewNr = renderer.nrWorking && !camera.inVideo
         if (prefs.getBoolean("diagRequest", false)) {
             prefs.edit().remove("diagRequest").apply()
@@ -852,6 +884,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     override fun onError(message: String) {
         endScreenFlash()
+        phoneSwitching = false
         Tr.toast(this, message, Toast.LENGTH_LONG).show()
         capturing = false
         heldTapAt = 0L
@@ -880,6 +913,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     }
 
     private fun updateBusy() {
+        // 1.5.149: a look switch that had to wait for a recording or a series.
+        if (cameraUp && resumed && lib.working.phone != camera.phoneSession) syncPhoneLook()
         developing.visibility = if (pending > 0 || burstLeft > 0) View.VISIBLE else View.GONE
         // 1.5.141 (Tom: taps right after a shot went missing): the button stays tappable while busy, so a tap is never
         // swallowed by a disabled view; [shutterPressed] keeps it for when the shutter is free, or says why it can't.
@@ -892,7 +927,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     private fun fireHeldTap() {
         val at = heldTapAt
-        if (at == 0L || capturing) return
+        if (at == 0L || capturing || phoneSwitching) return
         heldTapAt = 0L
         // A tap from long ago (a slow shutter still running) isn't wanted any more.
         if (android.os.SystemClock.uptimeMillis() - at <= HELD_TAP_MS) shutterPressed()
@@ -1290,6 +1325,96 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         }
     }
 
+    // ---------- 1.5.149 (Tom): QR codes in photo mode while the Standard camera look is on ([QrCodes]) ----------
+
+    /** The code in view: its badge on the viewfinder opens it. Nothing opens by itself. */
+    private var qrShown: QrCodes.Code? = null
+    private var qrSeenAt = 0L
+    private var qrOn = false
+    private var qrBusy = false
+    private val qrTick = Runnable { scanQr() }
+
+    private fun syncQr() {
+        val want = resumed && lib.working.phone && !store.videoOn  // photos only (Tom)
+        if (want == qrOn) return
+        qrOn = want
+        glView.removeCallbacks(qrTick)
+        if (want) glView.postDelayed(qrTick, QR_EVERY_MS)
+        else if (qrShown != null) { qrShown = null; refreshOverlay() }
+    }
+
+    private fun scanQr() {
+        if (!qrOn) return
+        glView.postDelayed(qrTick, QR_EVERY_MS)
+        if (qrShown != null && android.os.SystemClock.uptimeMillis() - qrSeenAt > QR_KEEP_MS) { qrShown = null; refreshOverlay() }
+        if (qrBusy || capturing || openMenu != null || !cameraUp || screenFlashView != null) return
+        val r = renderer.previewRect
+        val left = r[0].coerceAtLeast(0); val top = r[1].coerceAtLeast(0)
+        val right = (r[0] + r[2]).coerceAtMost(glView.width); val bottom = (r[1] + r[3]).coerceAtMost(glView.height)
+        if (right - left < 64 || bottom - top < 64) return
+        val s = minOf(1f, 1080f / minOf(right - left, bottom - top))
+        val bmp = Bitmap.createBitmap(((right - left) * s).toInt(), ((bottom - top) * s).toInt(), Bitmap.Config.ARGB_8888)
+        qrBusy = true
+        try {
+            PixelCopy.request(glView, Rect(left, top, right, bottom), bmp, { res ->
+                if (res != PixelCopy.SUCCESS) { qrBusy = false; bmp.recycle() }
+                else lifecycleScope.launch {
+                    try {
+                        val text = withContext(Dispatchers.Default) {
+                            val px = IntArray(bmp.width * bmp.height).also { bmp.getPixels(it, 0, bmp.width, 0, 0, bmp.width, bmp.height) }
+                            QrCodes.decode(px, bmp.width, bmp.height)
+                        }
+                        if (text != null && qrOn) {
+                            qrSeenAt = android.os.SystemClock.uptimeMillis()
+                            if (qrShown?.raw != text.trim()) { qrShown = QrCodes.parse(text); refreshOverlay() }
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (e: Exception) { Log.w(TAG, "QR", e) }
+                    finally { qrBusy = false; bmp.recycle() }
+                }
+            }, Handler(mainLooper))
+        } catch (e: Exception) { qrBusy = false; bmp.recycle(); Log.w(TAG, "QR copy", e) }
+    }
+
+    /** What the code holds, in full, with what can be done with it. */
+    private fun openQr(c: QrCodes.Code) {
+        val w = c.wifi
+        val title = when (c.kind) {
+            QrCodes.Kind.LINK -> "Web link"; QrCodes.Kind.WIFI -> "Wi-Fi network"; QrCodes.Kind.PHONE -> "Phone number"
+            QrCodes.Kind.MAIL -> "Email"; QrCodes.Kind.SMS -> "Text message"; QrCodes.Kind.PLACE -> "Place"; QrCodes.Kind.TEXT -> "QR code"
+        }
+        val text = if (w == null) c.raw else w.ssid + if (w.password.isNotEmpty()) "\n" + Tr.t("Password") + ": " + w.password else ""
+        val b = TrAlert(this).setTitle(title).setMessage(text)
+            .setNegativeButton("Close", null)
+            .setNeutralButton(if (w != null && w.password.isNotEmpty()) "Copy password" else "Copy") { _, _ ->
+                (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                    .setPrimaryClip(android.content.ClipData.newPlainText("QR", w?.password?.ifEmpty { null } ?: w?.ssid ?: c.raw))
+                flash("Copied")
+            }
+        val go: Intent? = when {
+            w != null -> joinWifi(w)
+            c.kind == QrCodes.Kind.PHONE -> Intent(Intent.ACTION_DIAL, Uri.parse(c.uri))
+            c.kind == QrCodes.Kind.MAIL || c.kind == QrCodes.Kind.SMS -> Intent(Intent.ACTION_SENDTO, Uri.parse(c.uri))
+            c.uri != null -> Intent(Intent.ACTION_VIEW, Uri.parse(c.uri)).apply { if (c.kind == QrCodes.Kind.LINK) addCategory(Intent.CATEGORY_BROWSABLE) }
+            else -> null
+        }
+        if (go != null) b.setPositiveButton(if (w != null) "Connect" else "Open") { _, _ ->
+            try { startActivity(go) } catch (e: Exception) { Log.w(TAG, "QR open", e); flash("No app can open this") }
+        }
+        b.show()
+    }
+
+    /** Android's own "save this network?" screen; null for security it can't add (old WEP). */
+    private fun joinWifi(w: QrCodes.Wifi): Intent? = try {
+        val s = android.net.wifi.WifiNetworkSuggestion.Builder().setSsid(w.ssid).setIsHiddenSsid(w.hidden)
+        when (w.security) {
+            "" -> s.build()
+            "SAE" -> s.setWpa3Passphrase(w.password).build()
+            "WPA", "WPA2", "WPA/WPA2", "WPA2/WPA3" -> s.setWpa2Passphrase(w.password).build()
+            else -> null
+        }?.let { n -> Intent(android.provider.Settings.ACTION_WIFI_ADD_NETWORKS).putParcelableArrayListExtra(android.provider.Settings.EXTRA_WIFI_NETWORK_LIST, arrayListOf(n)) }
+    } catch (e: Exception) { Log.w(TAG, "QR Wi-Fi", e); null }
+
     // ---------- layout ----------
 
     private fun dp(v: Float) = Ui.dp(this, v)
@@ -1581,10 +1706,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     // ---------- 1.5.48: graduated ND line on the preview ----------
 
-    private fun gndWanted() = store.filterOn("gnd") && !store.videoOn && !front
+    private fun gndWanted() = !lib.working.phone && store.filterOn("gnd") && !store.videoOn && !front
     /** 1.5.72: the bloom / mist filters in use (photo, either camera); 1.5.74: both may be on. */
     // 1.5.97 (Tom): also in video (preview, recording and the RAW negative's development), like the look's WB and bleach.
-    private fun diffuseWanted(): List<Diffuse> =
+    private fun diffuseWanted(): List<Diffuse> = if (lib.working.phone) emptyList() else
         listOfNotNull(store.bloom.takeIf { store.filterOn("bloom") && it.on }, store.mist.takeIf { store.filterOn("mist") && it.on })
     /** Puts the filters that are on into a shot (single photos and merges alike). */
     private fun applyFilters(shot: CameraController.Shot) {
@@ -3500,9 +3625,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         if (store.drive == "night" && vm == null && store.creative == "off") b += "NIGHT ×${store.nightFrames}" to true
         // 1.5.55 (Tom): too dim for a clean single frame: suggest night mode (tap the badge to switch it on).
         if (nightHint && vm == null && store.drive != "night" && store.creative == "off") b += NIGHT_HINT to false
+        qrShown?.let { b += "QR · ${it.short}" to true }
         // 1.5.45: a creative mode changes what the shutter does: always shown.
         // 1.5.74: one badge per filter that is on too (tap one: its panel).
-        for (it in creativeActive()) b += itemBadge(it) to true   // 1.5.97: video shows its bloom / mist badges too
+        for (it in creativeActive()) if (!lib.working.phone || !Creative.isFilter(it)) b += itemBadge(it) to true   // 1.5.97: video shows its bloom / mist badges too
         // Flash / light: shown whenever it's not off (lit when it will fire).
         if (vm == null && usesScreenFlash() && store.screenFlash != "off") b += FlashIcons.screenBadge(store.screenFlash) to (screenFlashWillFire() || store.screenFlash == "torch")
         if (vm != null && videoScreenLight() && store.videoScreenLight) b += FlashIcons.screenBadge("torch") to true
@@ -3690,6 +3816,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private fun recipeMenu(): View {
         val col = Ui.vstack(this)
         val r = lib.working
+        if (r.phone) return col.apply { addView(Ui.label(this@MainActivity, "This look is the phone's own picture, so there is nothing to adjust.", 13f, Ui.SOFT)) }
         val saved = lib.active?.recipe ?: Recipe.NONE
         fun row(name: String, min: Int, max: Int, v: Int, d: Int, set: (Recipe, Int) -> Recipe) =
             col.addView(Ui.slider(this, name, min, max, v, d, labelWidthDp = 84f, onDone = { store.saveLibrary(lib) }) { x ->
@@ -3726,7 +3853,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 setOnClickListener { baseListOpen = !baseListOpen; refreshOpenMenu() }
             } else {
                 contentDescription = b.name
-                setOnClickListener { baseListOpen = false; editWorking { it.copy(base = b.id) }; refreshOpenMenu() }
+                setOnClickListener { baseListOpen = false; lib.changeStock(b.id); lookChanged(); refreshOpenMenu() }
             }
         }
         val curBase = FILM_BASES.firstOrNull { it.id == lib.working.base }
@@ -4269,7 +4396,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     // ---------- film strip (1.5.103, Tom picked mockup C) ----------
 
     /** Every look: yours and the built-in film stocks. */
-    private fun allLooks(): List<LookEntry> = lib.looks + LookLibrary.FILM_LOOKS.mapNotNull { lib.byId(it.id) }
+    private fun allLooks(): List<LookEntry> = StripViews.allLooks(lib)
     /** 1.5.108 (Tom): the views the up / down swipe walks, as set in Settings › Swipe views or the deck (photo and video apart). */
     private fun stripViews(): List<String> = store.viewItems(lib).filter { it.on }.map { it.id }.ifEmpty { listOf(LookTypes.VIEW_TYPES) }
     private fun stripViewName(v: String): String = StripViews.name(v, lib, store.smartViews)
@@ -4285,7 +4412,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         store.stripSet = set; store.stripLight = light; store.stripView = view
         val ls = stripLooks(set, light, view)
         if (ls.isNotEmpty() && ls.none { it.id == lib.activeId }) {
-            val pick = ls.maxByOrNull { lib.lastUsed[it.id] ?: 0L }!!.takeIf { lib.lastUsed[it.id] != null } ?: ls.first()
+            val pick = ls.maxByOrNull { lib.lastUsed[it.id] ?: 0L }!!.takeIf { lib.lastUsed[it.id] != null } ?: ls.firstOrNull { !it.recipe.phone } ?: ls.first()
             lib.activate(pick.id); lookChanged()
         }
         refreshOpenMenu()
@@ -4570,7 +4697,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val k = LookTypes.kind(e)
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-            contentDescription = e.name + ", ISO ${k.iso}" + when { k.tungsten -> ", " + Tr.t("tungsten"); k.daylight -> ", " + Tr.t("daylight"); else -> "" }
+            contentDescription = e.name + (if (k.iso > 0) ", ISO ${k.iso}" else "") + when { k.tungsten -> ", " + Tr.t("tungsten"); k.daylight -> ", " + Tr.t("daylight"); else -> "" }
             alpha = when (dist) { 0, 1 -> 1f; else -> 0.6f }
             setOnClickListener { lib.activate(e.id); lookChanged(); refreshOpenMenu() }
             if (on) tag = "sel"
@@ -4598,7 +4725,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             background = Ui.rounded(0x99000000.toInt(), dp(badge / 2).toFloat()); setPadding(dp(2f), dp(2f), dp(2f), dp(2f))
             contentDescription = Tr.t(if (k.tungsten) "tungsten" else "daylight")
         }, FrameLayout.LayoutParams(dp(badge), dp(badge), Gravity.TOP or Gravity.END).apply { setMargins(0, dp(6f), dp(3f), 0) })
-        if (e.builtIn) frame.addView(TextView(this).apply {
+        if (e.builtIn && !e.recipe.phone) frame.addView(TextView(this).apply {
             text = "BASE"; textSize = 8f; letterSpacing = 0.06f; setTextColor(0xFF0F0807.toInt()); typeface = android.graphics.Typeface.DEFAULT_BOLD
             background = Ui.rounded(0xFFF2E2DC.toInt(), dp(3f).toFloat()); setPadding(dp(3f), 0, dp(3f), 0); contentDescription = Tr.t("base stock")
         }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(3f), dp(3f)) })
@@ -4677,8 +4804,11 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val mode = recMode?.let { VideoPlan.switchMode(it, caps.modes) } ?: VideoPlan.resolve(store.videoMode, caps.modes) ?: return null
         // 1.5.27: no electronic stabilisation with the RAW negative (it would steady the preview but not the RAW frames).
         val neg = store.videoNegative && !front && !mode.highSpeed
-        return CameraController.VideoSetup(mode, if (store.videoStab && !neg && store.stabMode != "gyro") caps.stabMode else 0, VideoPlan.aeRangeFor(caps.aeRanges, mode.fps), store.videoNr,
-            if (store.videoShutter == "angle" && !mode.highSpeed) VideoPlan.baseShutterNs(mode.fps, store.videoMains) else 0L,
+        // 1.5.149 (Tom: "just have the standard video processing besides the raw"): with the Standard camera look the phone's
+        // own stabilisation, noise reduction and exposure make the clip; the RAW negative beside it is unchanged.
+        val phone = camera.phoneWanted
+        return CameraController.VideoSetup(mode, if (store.videoStab && !neg && (phone || store.stabMode != "gyro")) caps.stabMode else 0, VideoPlan.aeRangeFor(caps.aeRanges, mode.fps), if (phone) "std" else store.videoNr,
+            if (store.videoShutter == "angle" && !mode.highSpeed && !phone) VideoPlan.baseShutterNs(mode.fps, store.videoMains) else 0L,
             negative = neg)
     }
 
@@ -4970,7 +5100,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         }
         // Slowed-down clips have no sound: it couldn't stay in sync.
         // 1.5.122: frame averaging (60 fps camera → 30 fps clip, each frame two blended).
-        val blend = if (prefs.getBoolean("videoBlend", false) && !vs.mode.highSpeed && vs.mode.fps >= 48) 2 else 1
+        val blend = if (!camera.phoneSession && prefs.getBoolean("videoBlend", false) && !vs.mode.highSpeed && vs.mode.fps >= 48) 2 else 1
         val r = VideoRecorder(this, vs.mode, store.videoCodec == "hevc", store.videoQuality, store.videoAudio && micOk && !(vs.mode.highSpeed && store.videoSlowMo),
             store.videoSlowMo, VideoPlan.orientationHint(deviceOrientation), blend = blend) { uri, err -> onVideoSaved(uri, err) }
         try { r.start() } catch (e: Exception) {
@@ -4983,7 +5113,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         recorder = r
         recMode = vs.mode
         // 1.5.124: own gyro stabilisation (back camera, not slow motion) and the Gyroflow log.
-        val wantStab = store.videoStab && store.stabMode == "gyro" && !front && !vs.mode.highSpeed
+        val wantStab = store.videoStab && store.stabMode == "gyro" && !front && !vs.mode.highSpeed && !camera.phoneSession
         val wantLog = prefs.getBoolean("gyroLog", false)
         if (wantStab || wantLog) GyroStab(this).takeIf { it.available }?.let { g ->
             g.start(wantLog); gyro = g
@@ -5171,6 +5301,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     /** Shutter button and volume keys: a second press during the self-timer cancels it. */
     private fun shutterPressed() {
+        // 1.5.149: the camera is reopening for the look just picked: the tap is kept until it's there.
+        if (phoneSwitching) { heldTapAt = android.os.SystemClock.uptimeMillis(); return }
         if (store.videoOn) { if (recorder != null) stopRecording() else startRecording(); return }
         if (timerJob != null) { cancelTimer(); flash("Timer cancelled"); return }
         composite?.let { stopComposite(it); return }
@@ -5200,7 +5332,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             overlay.countdown = 0
             timerJob = null
             val block = shutterBlock()
-            if (camInfo != null && !capturing && block == null) fire() else flash(block ?: "Still developing…")
+            if (camInfo != null && !capturing && !phoneSwitching && block == null) fire() else flash(block ?: "Still developing…")
         }
     }
 
@@ -5235,7 +5367,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             fireScreenFlash { screenLitPending++; camera.capture(deviceOrientation, useRaw, press) }
         } else {
             // A flash photo isn't lit like the preview: no training pair from it.
-            if (useRaw && prefs.getBoolean("calLearn", true) && !camera.flashWillFire) grabPreviewForCalibration()
+            // 1.5.149: the phone's own look isn't developed, so it teaches nothing.
+            if (useRaw && !camera.phoneSession && prefs.getBoolean("calLearn", true) && !camera.flashWillFire) grabPreviewForCalibration()
             viewfinderToGallery(press)
             camera.capture(deviceOrientation, useRaw, press)
         }
@@ -5559,7 +5692,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
      * half size, developed from its RAW like the finished one but without the slow crystal grain and the film border.
      */
     private suspend fun quickPicture(job: ShotStore.Job): Bitmap {
-        val shot = job.shot; val recipe = job.recipe; val lk = job.look; val opts = optionsOf(job)
+        val shot = job.shot; val recipe = job.recipe; val opts = optionsOf(job)
+        if (recipe.phone && shot.jpeg.isNotEmpty()) return phoneBitmap(shot, opts.frameRatio, QUICK_BIN)
+        val lk = if (recipe.phone) recipe.simLook(job.look.ev) else job.look
         val lut = Luts.get(this, recipe.base, opts.p3, recipe.paper)
         val dk = lk.copy(grain = lk.grain * Look.isoGrain((shot.iso ?: 100).toFloat(), lk.filmIso))
         val ev = sceneEvOf(shot, opts)
@@ -5578,10 +5713,34 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         return cropToFrame(uprightBitmap(outBitmap(px, w, h, opts.p3), shot.rotation, shot.mirror), opts.frameRatio)
     }
 
+    /** The phone's JPEG as a picture: upright, in the chosen frame, in its own colours; [sample] shrinks it. */
+    private fun phoneBitmap(shot: CameraController.Shot, ratio: Float, sample: Int): Bitmap {
+        val bm = BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: error("Couldn't decode capture")
+        return cropToFrame(uprightBitmap(bm, shot.rotation, shot.mirror), ratio)
+    }
+
+    /**
+     * 1.5.149: the finished photo of the Standard camera look, and its orientation tag: the phone's JPEG byte for byte
+     * where the whole frame is kept, else turned and cut to the frame.
+     */
+    private fun phoneFile(shot: CameraController.Shot, opts: SaveOptions): Pair<ByteArray, Int> {
+        val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, it) }
+        if (phoneJpegAsIs(b.outWidth, b.outHeight, opts.frameRatio, shot.mirror)) return shot.jpeg to CameraController.exifOrientation(shot.rotation, false)
+        val bm = phoneBitmap(shot, opts.frameRatio, 1)
+        val out = java.io.ByteArrayOutputStream(8 shl 20)
+        check(bm.compress(Bitmap.CompressFormat.JPEG, maxOf(opts.quality, 97), out)) { "JPEG not written" }
+        bm.recycle()
+        return out.toByteArray() to ExifInterface.ORIENTATION_NORMAL
+    }
+
     private suspend fun developAndSave(
-        shot: CameraController.Shot, recipe: Recipe, lookTitle: String, lk: Look, saveOrig: Boolean, keepDng: Boolean, opts: SaveOptions, saveSample: Boolean = true,
+        shot: CameraController.Shot, recipe: Recipe, lookTitle: String, look: Look, saveOrig: Boolean, keepDng: Boolean, opts: SaveOptions, saveSample: Boolean = true,
         night: NightOut? = null, into: ShotStore.Entry? = null,
     ): Pair<Uri, Bitmap> = coroutineScope {
+        // 1.5.149: the Standard camera look: the phone's JPEG is the photo. Without one (merges, a JPEG that never came) it
+        // is developed plainly, as No look.
+        val phone = if (recipe.phone && night == null && shot.jpeg.isNotEmpty()) phoneFile(shot, opts) else null
+        val lk = if (recipe.phone) recipe.simLook(look.ev) else look
         // 1.5.74: merges (night, Live ND, HDR, multi, composite, focus stack) get the filters that are on, as single photos do.
         if (night != null && shot.gnd == null && shot.diffuse.isEmpty()) applyFilters(shot)
         val taken = if (night == null) shot.takenAt else System.currentTimeMillis()
@@ -5627,7 +5786,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val sceneEv = sceneEvOf(shot, opts)
         val nightTag = night?.let { " · night ×${it.frames}" } ?: ""
         val source: String
-        var developed: Bitmap = if (raw != null) {
+        var developed: Bitmap = if (phone != null) {
+            source = "the phone's JPEG"
+            phoneBitmap(shot, opts.frameRatio, 4)  // for the thumbnail only
+        } else if (raw != null) {
             source = "RAW$nightTag"
             // 1.5.47: a multiple exposure, composite or HDR merge doesn't look like its first frame's JPEG (Tom: the first
             // frame came out faint): no flare / exposure matching against it.
@@ -5680,7 +5842,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
         // 1.5.0: the film border (Settings › Capture › Files), rendered through the same film as the photo.
         val border = opts.cond?.border ?: prefs.getString("filmBorder", FilmBorder.OFF) ?: FilmBorder.OFF
-        if (border != FilmBorder.OFF && night == null) try {
+        if (border != FilmBorder.OFF && night == null && phone == null) try {
             val bw = developed.width; val bh = developed.height
             val bpx = IntArray(bw * bh).also { developed.getPixels(it, 0, bw, 0, 0, bw, bh) }
             val osz = FilmBorder.size(border, bw, bh)
@@ -5696,7 +5858,11 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             developed = framed
         } catch (e: Exception) { Log.w(TAG, "film border", e) }
         val filmName = "SPK_${stamp}_${recipe.base}.jpg"
-        val desc = source + if (opts.p3) " · Display P3" else " · sRGB"
+        fun writePhoto(out: java.io.OutputStream) {
+            if (phone != null) out.write(phone.first) else check(developed.compress(Bitmap.CompressFormat.JPEG, opts.quality, out)) { "JPEG not written" }
+        }
+        val turned = phone?.second ?: ExifInterface.ORIENTATION_NORMAL
+        val desc = source + if (phone != null) "" else if (opts.p3) " · Display P3" else " · sRGB"
         val filmUri = if (night != null && phoneInGallery) {
             // The film JPEG stays with the frames; the phone's JPEG is the gallery photo.
             val u = insertDocument(filmName, HIDDEN_MIME, 0, night.folder)
@@ -5712,8 +5878,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         } else if (into != null) {
             // 1.5.147: the gallery already shows this photo's quick picture. The finished file is made beside it first, so
             // the entry changes in one go and keeps its place (and its favourite mark).
-            into.file.outputStream().use { check(developed.compress(Bitmap.CompressFormat.JPEG, opts.quality, it)) { "JPEG not written" } }
-            try { ExifInterface(into.file).also { fillExif(it, shot, recipe, lookTitle, lk, desc, opts) }.saveAttributes() } catch (e: Exception) { Log.w(TAG, "EXIF copy failed", e) }
+            into.file.outputStream().use { writePhoto(it) }
+            try { ExifInterface(into.file).also { fillExif(it, shot, recipe, lookTitle, lk, desc, opts, turned) }.saveAttributes() } catch (e: Exception) { Log.w(TAG, "EXIF copy failed", e) }
             val u = Uri.parse(into.uri)
             fun put(to: Uri) = contentResolver.openOutputStream(to, "wt")!!.use { out -> into.file.inputStream().use { it.copyTo(out, 1 shl 20) } }
             try { put(u); u } catch (e: Exception) {
@@ -5727,8 +5893,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         } else {
             val u = insertPending(filmName, "image/jpeg", 0, taken)
             try {
-                contentResolver.openOutputStream(u)!!.use { check(developed.compress(Bitmap.CompressFormat.JPEG, opts.quality, it)) { "JPEG not written" } }
-                writeExif(u, shot, recipe, lookTitle, lk, desc, opts)
+                contentResolver.openOutputStream(u)!!.use { writePhoto(it) }
+                writeExif(u, shot, recipe, lookTitle, lk, desc, opts, turned)
                 finishPending(u)
             } catch (e: Exception) {
                 try { contentResolver.delete(u, null, null) } catch (_: Exception) {}
@@ -5887,7 +6053,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         } finally { tmp.delete() }
     }
 
-    private fun fillExif(dst: ExifInterface, shot: CameraController.Shot, recipe: Recipe, title: String, lk: Look, source: String, opts: SaveOptions) {
+    private fun fillExif(dst: ExifInterface, shot: CameraController.Shot, recipe: Recipe, title: String, lk: Look, source: String, opts: SaveOptions, orientation: Int = ExifInterface.ORIENTATION_NORMAL) {
         val src = if (shot.jpeg.isEmpty()) null else ExifInterface(ByteArrayInputStream(shot.jpeg))
         if (src != null) for (tag in COPY_TAGS) src.getAttribute(tag)?.let { dst.setAttribute(tag, it) }
         else {
@@ -5898,20 +6064,20 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         }
         shot.exposureNs?.let { dst.setAttribute(ExifInterface.TAG_EXPOSURE_TIME, (it / 1e9).toString()) }
         shot.iso?.let { dst.setAttribute(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY, it.toString()) }
-        dst.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString())
+        dst.setAttribute(ExifInterface.TAG_ORIENTATION, orientation.toString())
         dst.setAttribute(ExifInterface.TAG_SOFTWARE, "Safelight $VERSION (spektrafilm 0.3.4 film data)")
         val base = baseById(recipe.base)
         val desc = "$title · base ${base.name} · from $source · EV ${Look.evLabel(lk.ev)} · WB ${opts.cond?.wbName ?: wbLabel()} · " +
-            "${if (neutral) "neutral pipeline" else "phone rendering"} · ${Recipe.shareCode(title, recipe)}" +
+            "${if (neutral && !recipe.phone) "neutral pipeline" else "phone rendering"} · ${Recipe.shareCode(title, recipe)}" +
             if (base.film) " — simulated with spektrafilm by Andrea Volpato (CC BY-SA 4.0)" else ""
         dst.setAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION, desc)
     }
 
-    private fun writeExif(uri: Uri, shot: CameraController.Shot, recipe: Recipe, title: String, lk: Look, source: String, opts: SaveOptions) {
+    private fun writeExif(uri: Uri, shot: CameraController.Shot, recipe: Recipe, title: String, lk: Look, source: String, opts: SaveOptions, orientation: Int = ExifInterface.ORIENTATION_NORMAL) {
         try {
             contentResolver.openFileDescriptor(uri, "rw")!!.use { pfd ->
                 val dst = ExifInterface(pfd.fileDescriptor)
-                fillExif(dst, shot, recipe, title, lk, source, opts)
+                fillExif(dst, shot, recipe, title, lk, source, opts, orientation)
                 dst.saveAttributes()
             }
         } catch (e: Exception) {
@@ -5969,9 +6135,12 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.148"
+        const val VERSION = "1.5.149"
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"
+        /** 1.5.149: a look for QR codes this often, and how long a code stays offered after it left the view. */
+        const val QR_EVERY_MS = 400L
+        const val QR_KEEP_MS = 4000L
         const val NIGHT_HINT = "DIM · NIGHT?"
         const val NIGHT_HINT_ISO = 1600
         const val NIGHT_HINT_OFF_ISO = 1000

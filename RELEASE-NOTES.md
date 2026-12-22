@@ -1,5 +1,6 @@
-Safelight 1.5.148
+Safelight 1.5.149
 
-- You can open a photo right after the shutter: the gallery first gets the viewfinder picture as it was when you pressed, with your look. The finished photo then replaces it in the same place.
-- Opening the gallery, leaving the app or switching cameras right after the shutter no longer loses the photo: the camera stays on until it has arrived.
-- A photo keeps the look that was on when you pressed, even if you change it straight after.
+- New look: Standard camera. The phone's own processing with no film: its colours, exposure and noise reduction, in the viewfinder, the photo and the video. Photos still save RAW + JPEG.
+- It is first under All in the looks strip, and in the Film stocks folder. Every other look works as before.
+- In photo mode it reads QR codes: a QR badge appears on the viewfinder, and tapping it shows what the code holds, with Open, Copy or Connect (Wi-Fi). Nothing opens by itself.
+- In video it records the phone's standard video. The RAW negative can still be recorded beside it.

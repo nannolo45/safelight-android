@@ -84,6 +84,7 @@ object Canister {
 
     fun drawable(e: LookEntry): Drawable {
         val k = LookTypes.kind(e)
+        if (e.recipe.phone) return PhoneTileDrawable(LookTypes.colour(LookTypes.homeSet(k)))
         return CanisterDrawable(style(e.name, e.recipe.base), if (k.iso > 0) k.iso.toString() else "", LookTypes.colour(LookTypes.homeSet(k)))
     }
 }

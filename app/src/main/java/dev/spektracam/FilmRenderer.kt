@@ -31,6 +31,8 @@ class FilmRenderer(
     @Volatile var bypass: Boolean = false
     /** Linear gain for manual exposures longer than a preview frame (set by CameraController). */
     @Volatile var previewGain: Float = 1f
+    /** 1.5.149: the phone's own picture is shown ([Recipe.phone]): [previewGain] acts on it directly. */
+    @Volatile var phone = false
     /** Maps the phone's processed preview toward RAW-linear (fitted from RAW captures). */
     @Volatile var calibration: Calibration = Calibration.identity()
     /** Focus peaking and clipping stripes on the preview (never saved in photos). */
@@ -982,6 +984,7 @@ class FilmRenderer(
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uClipN"), if (rawInput) 0f else 1f)
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uDarkT"), Look.darkChromaT(frameIso))
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uStrength"), lk.strength)
+        GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uPhoneGain"), if (phone && !rawInput) previewGain else 1f)
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uGrain"), if (noGrain) 0f else Look.isoGrain(frameIso.toFloat(), lk.filmIso) * (if (lutTwo) lk.grainDev * Look.GRAIN_T else lk.grainDev * Look.GRAIN_AMP))
         val dv = curLut?.develop(lk.push, lk.filtWarm, lk.filtTint)
         GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uDevOn"), if (dv != null) 1 else 0)
@@ -1408,7 +1411,9 @@ class FilmRenderer(
         for (i in 0 until METER_W * METER_H) for (c in 0..2) rgb[i * 3 + c] = dec[meterBuf.get(i * 4 + c).toInt() and 0xFF]
         val lk = effLook()
         val gain = previewGain * autoGain
-        val fl = floorS.copyOf()
+        val ph = phone && !rawInput
+        val fl = if (ph) FloatArray(3) else floorS.copyOf()
+        val own = if (ph) previewGain else 1f
         val cp = compNow
         val mn = matchNow
         histExecutor.execute {
@@ -1422,7 +1427,7 @@ class FilmRenderer(
                     val i = y * METER_W + x
                     val r = max(rgb[i * 3] - fl[0], 0f); val g = max(rgb[i * 3 + 1] - fl[1], 0f); val b = max(rgb[i * 3 + 2] - fl[2], 0f)
                     if (lut.film) Developer.highlights(r, g, b, hc) else { hc[0] = r; hc[1] = g; hc[2] = b }
-                    val p = proc.shade(hc[0] * gain, hc[1] * gain, hc[2] * gain, r, g, b, x, y, f)
+                    val p = proc.shade(hc[0] * gain, hc[1] * gain, hc[2] * gain, minOf(r * own, 1f), minOf(g * own, 1f), minOf(b * own, 1f), x, y, f)
                     val pr = ((p shr 16) and 0xFF) / 255f; val pg = ((p shr 8) and 0xFF) / 255f; val pb = (p and 0xFF) / 255f
                     luma[i] = 0.2126f * pr + 0.7152f * pg + 0.0722f * pb
                     peak[i] = maxOf(pr, maxOf(pg, pb))
@@ -1903,6 +1908,7 @@ uniform float uGain;
 uniform float uComp;
 uniform float uN;
 uniform float uStrength;
+uniform float uPhoneGain;
 uniform float uGrain;
 uniform float uHal;
 uniform sampler2D uHalo;
@@ -2239,6 +2245,8 @@ void main() {
         float n = (hash(q) - 0.5) * 0.8;
         f += w * (vec3(n) + (vec3(hash(q + 17.0), hash(q + 41.0), hash(q + 73.0)) - 0.5) * 0.35);
     }
+    // 1.5.149: manual exposure on the phone's own picture (strength 0).
+    if (uPhoneGain != 1.0) c = enc(clamp(dec(c) * uPhoneGain, 0.0, 1.0));
     fragColor = vec4(aids(dither(mix(c, clamp(f, 0.0, 1.0), uStrength))), 1.0);
 }"""
 
