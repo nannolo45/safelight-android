@@ -62,6 +62,10 @@ class IntroActivity : ComponentActivity() {
         PhoneCheck.forget()
         refreshAccess?.invoke()
     }
+    private val askNotes = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (!ok) prefs.edit().putBoolean("introNotesAsked", true).apply()
+        refreshAccess?.invoke()
+    }
     private val askMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (!ok) prefs.edit().putBoolean("introMicAsked", true).apply()
         refreshAccess?.invoke()
@@ -236,6 +240,9 @@ class IntroActivity : ComponentActivity() {
     private fun access(): View {
         val camRow = accessRow(R.drawable.ic_m_photo, "Camera", "Needed for photos and video.")
         val micRow = accessRow(R.drawable.ic_m_sound, "Microphone", "Sound for your videos. Leave it off if you only take photos.")
+        // 1.5.157: since 1.5.143 a new version is announced with a notification, which Android 13+ asks for.
+        val notesRow = if (android.os.Build.VERSION.SDK_INT >= 33)
+            accessRow(R.drawable.ic_update, "Notifications", "Tells you when a new version is ready, with what's new. Optional.") else null
         val files = card().apply {
             addView(TextView(this@IntroActivity).apply { text = "Where your files go"; textSize = 15f; setTextColor(Ui.PAPER); typeface = Fonts.sansSemi })
             addView(TextView(this@IntroActivity).apply {
@@ -261,10 +268,12 @@ class IntroActivity : ComponentActivity() {
         refreshAccess = {
             wire(camRow, Manifest.permission.CAMERA, "introCamAsked") { askCamera.launch(Manifest.permission.CAMERA) }
             wire(micRow, Manifest.permission.RECORD_AUDIO, "introMicAsked") { askMic.launch(Manifest.permission.RECORD_AUDIO) }
+            if (notesRow != null && android.os.Build.VERSION.SDK_INT >= 33)
+                wire(notesRow, Manifest.permission.POST_NOTIFICATIONS, "introNotesAsked") { askNotes.launch(Manifest.permission.POST_NOTIFICATIONS) }
         }
         refreshAccess?.invoke()
         return pageOf("Access", "Safelight asks only for what it uses. You can change these later in the phone's settings.",
-            null, camRow.view, micRow.view, files)
+            null, *listOfNotNull(camRow.view, micRow.view, notesRow?.view, files).toTypedArray())
     }
 
     /**
