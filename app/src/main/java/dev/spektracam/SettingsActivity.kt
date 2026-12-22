@@ -221,7 +221,9 @@ class SettingsActivity : ComponentActivity() {
             intent.removeExtra(Updater.EXTRA_INSTALL)
             Updater.cancelNote(this, Updater.NOTE_AVAILABLE)
             val r = Updater.pending(this)
-            if (r != null && !updBusy) installUpdate(r) else if (r == null && !updBusy) checkUpdates(manual = true)
+            // 1.5.159: the notification's tap downloads; Install comes once the download is in.
+            if (r != null && !updBusy) { if (Updater.readyFile(this, r) != null) refreshUpdates() else downloadUpdate(r) }
+            else if (r == null && !updBusy) checkUpdates(manual = true)
         }
     }
 
@@ -2715,7 +2717,6 @@ class SettingsActivity : ComponentActivity() {
     private var updStatus: String? = null
     private var updBusy = false
     private var updProgress = -1f
-    private var updFile: java.io.File? = null
 
     private fun updates() {
         val pending = Updater.pending(this)
@@ -2723,17 +2724,23 @@ class SettingsActivity : ComponentActivity() {
             "Safelight looks for new builds in the releases of a GitHub repository, downloads the newest and asks Android to install it over this one. Looks and settings stay.")
         val installed = Updater.installedVersion(this)
         val line = when {
-            updBusy && updProgress >= 0f -> Tr.t("Downloading ${(updProgress * 100).toInt()} %")
+            updBusy && updProgress >= 0f -> Tr.t("Downloading version ${pending?.version ?: ""}")
             updBusy -> Tr.t("Checking GitHub…")
             updStatus != null -> updStatus!!
-            pending != null -> Tr.t("Version ${pending.version} is ready to install.")
+            pending != null && Updater.readyFile(this, pending) != null -> Tr.t("Version ${pending.version} is downloaded and ready to install.")
+            pending != null -> Tr.t("Version ${pending.version} is available.")
             Updater.lastCheck(this) > 0 -> Tr.t("Up to date ($installed)")
             else -> Tr.t("Installed: $installed")
         }
         c.addView(Ui.label(this, line, 13f, if (pending != null) Ui.PAPER else Ui.SOFT).apply { tag = "updStatus" })
         Updater.lastInstallMessage?.let { c.addView(note(it)) }
         val chips = ArrayList<View>()
-        if (pending != null) chips += Ui.chip(this, Tr.t("Install ${pending.version}"), true) { if (!updBusy) installUpdate(pending) }
+        // 1.5.159 (Tom): Download → Downloading n % (not tappable) → Install, only once the file is here and checked.
+        if (pending != null) chips += when {
+            updBusy && updProgress >= 0f -> Ui.chip(this, Tr.t("Downloading ${(updProgress * 100).toInt()} %"), false) {}.apply { tag = "updChip"; isEnabled = false; alpha = 0.7f }
+            Updater.readyFile(this, pending) != null -> Ui.chip(this, Tr.t("Install ${pending.version}"), true) { if (!updBusy) installUpdate(pending) }
+            else -> Ui.chip(this, Tr.t("Download ${pending.version}"), true) { if (!updBusy) downloadUpdate(pending) }
+        }
         chips += Ui.chip(this, "Check now", false) { if (!updBusy) checkUpdates(manual = true) }
         c.addView(flow(chips, contentW - dp(24f)))
         if (pending != null) Updater.whatsNew(pending.notes, 8).takeIf { it.isNotEmpty() }?.let { pts ->
@@ -2788,30 +2795,35 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
+    private fun downloadUpdate(r: Updater.Release) {
+        if (Updater.needsNotificationPermission(this) && !Updater.mayOpenFromBackground(this))
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7101)
+        updBusy = true; updProgress = 0f; updStatus = null; Updater.lastInstallMessage = null; refreshUpdates()
+        lifecycleScope.launch {
+            val err = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                try {
+                    val f = Updater.download(this@SettingsActivity, r) { p ->
+                        runOnUiThread { updProgress = p; content.findViewWithTag<TextView>("updChip")?.text = Tr.t("Downloading ${(p * 100).toInt()} %") }
+                    }
+                    Updater.verify(this@SettingsActivity, f)?.let { f.delete(); return@withContext it }
+                    Updater.markReady(this@SettingsActivity, r.version); null
+                } catch (e: Exception) { e.message ?: e.javaClass.simpleName }
+            }
+            updBusy = false; updProgress = -1f
+            updStatus = err?.let { Tr.t(it) }
+            refreshUpdates()
+        }
+    }
+
     private fun installUpdate(r: Updater.Release) {
         if (!Updater.canInstall(this)) {
             toast("Allow Safelight to install apps, then come back and tap Install again")
             startActivity(Updater.allowInstallsIntent(this)); return
         }
-        if (Updater.needsNotificationPermission(this) && !Updater.mayOpenFromBackground(this))
-            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7101)
-        val ready = updFile?.takeIf { it.exists() && it.name == r.assetName.replace('/', '_') }
-        updBusy = true; updProgress = 0f; updStatus = null; Updater.lastInstallMessage = null; refreshUpdates()
-        lifecycleScope.launch {
-            val err = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                try {
-                    val f = ready ?: Updater.download(this@SettingsActivity, r) { p ->
-                        runOnUiThread { updProgress = p; content.findViewWithTag<TextView>("updStatus")?.text = Tr.t("Downloading ${(p * 100).toInt()} %") }
-                    }
-                    Updater.verify(this@SettingsActivity, f)?.let { f.delete(); return@withContext it }
-                    updFile = f
-                    Updater.install(this@SettingsActivity, f); null
-                } catch (e: Exception) { e.message ?: e.javaClass.simpleName }
-            }
-            updBusy = false; updProgress = -1f
-            updStatus = if (err != null) Tr.t(err) else Tr.t("Installing… Android may ask you to confirm.")
-            refreshUpdates()
-        }
+        val f = Updater.readyFile(this, r) ?: run { refreshUpdates(); return }
+        try { Updater.install(this, f); updStatus = Tr.t("Installing… Android may ask you to confirm.") }
+        catch (e: Exception) { updStatus = Tr.t(e.message ?: e.javaClass.simpleName) }
+        refreshUpdates()
     }
 
     /** Appearance (1.0): mode + one dark and one light theme. The shoot screen always stays dark. */
