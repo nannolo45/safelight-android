@@ -850,8 +850,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             if (!cbarHidden && cbarFocus == item) hideCbar(true) else { cbarFocus = item; hideCbar(false) }
             return true
         }
-        val qr = qrShown
-        if (qr != null && hit == "QR · ${qr.short}") { openQr(qr); return true }
         if (!nightHint) return false
         if (hit != NIGHT_HINT) return false
         store.drive = "night"; nightHint = false; dimSince = 0L
@@ -1341,6 +1339,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     /** The code in view: its badge on the viewfinder opens it. Nothing opens by itself. */
     private var qrShown: QrCodes.Code? = null
+    private var qrCard: QrCard? = null
+    /** Closed with ✕: not shown again while it stays in view. */
+    private var qrClosed: String? = null
     private var qrSeenAt = 0L
     private var qrOn = false
     private var qrBusy = false
@@ -1352,13 +1353,15 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         qrOn = want
         glView.removeCallbacks(qrTick)
         if (want) glView.postDelayed(qrTick, QR_EVERY_MS)
-        else if (qrShown != null) { qrShown = null; refreshOverlay() }
+        else { showQr(null); qrClosed = null }
     }
 
     private fun scanQr() {
         if (!qrOn) return
         glView.postDelayed(qrTick, QR_EVERY_MS)
-        if (qrShown != null && android.os.SystemClock.uptimeMillis() - qrSeenAt > QR_KEEP_MS) { qrShown = null; refreshOverlay() }
+        val away = android.os.SystemClock.uptimeMillis() - qrSeenAt
+        if (qrShown != null && away > QR_KEEP_MS && qrCard?.unfolded != true) showQr(null)
+        if (away > QR_CLOSED_MS) qrClosed = null
         if (qrBusy || capturing || openMenu != null || !cameraUp || screenFlashView != null) return
         val r = renderer.previewRect
         val left = r[0].coerceAtLeast(0); val top = r[1].coerceAtLeast(0)
@@ -1378,7 +1381,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                         }
                         if (text != null && qrOn) {
                             qrSeenAt = android.os.SystemClock.uptimeMillis()
-                            if (qrShown?.raw != text.trim()) { qrShown = QrCodes.parse(text); refreshOverlay() }
+                            val t = text.trim()
+                            if (qrShown?.raw != t && qrClosed != t && qrCard?.unfolded != true) { qrClosed = null; showQr(QrCodes.parse(t)) }
                         }
                     } catch (e: kotlinx.coroutines.CancellationException) { throw e }
                     catch (e: Exception) { Log.w(TAG, "QR", e) }
@@ -1388,32 +1392,47 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         } catch (e: Exception) { qrBusy = false; bmp.recycle(); Log.w(TAG, "QR copy", e) }
     }
 
-    /** What the code holds, in full, with what can be done with it. */
-    private fun openQr(c: QrCodes.Code) {
-        val w = c.wifi
-        val title = when (c.kind) {
-            QrCodes.Kind.LINK -> "Web link"; QrCodes.Kind.WIFI -> "Wi-Fi network"; QrCodes.Kind.PHONE -> "Phone number"
-            QrCodes.Kind.MAIL -> "Email"; QrCodes.Kind.SMS -> "Text message"; QrCodes.Kind.PLACE -> "Place"; QrCodes.Kind.TEXT -> "QR code"
+    /** 1.5.155: the card at the bottom of the viewfinder ([QrCard]); null takes it away. */
+    private fun showQr(c: QrCodes.Code?) {
+        qrShown = c
+        qrCard?.let { old -> old.animate().cancel(); uiHost.removeView(old) }
+        qrCard = null
+        if (c == null) return
+        val card = QrCard(this, c, onAct = { a -> if (a.open) openQr(c, a) else copyQr(a) }, onClose = { qrClosed = c.raw; showQr(null) })
+        uiHost.addView(card)
+        qrCard = card
+        placeQr()
+        card.alpha = 0f; card.translationY = dp(12f).toFloat()
+        card.animate().alpha(1f).translationY(0f).setDuration(160).start()
+    }
+
+    /** Above the creative panel, away while a menu is open, no wider than it needs to be with the phone held sideways. */
+    private fun placeQr() {
+        val card = qrCard ?: return
+        card.visibility = if (openMenu == null) View.VISIBLE else View.GONE
+        val over = cbar?.takeIf { it.visibility == View.VISIBLE }?.height ?: 0
+        val w = trayWidth() - dp(24f)
+        card.layoutParams = FrameLayout.LayoutParams(minOf(w, dp(440f)), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+            .apply { bottomMargin = over + dp(12f) }
+    }
+
+    private fun copyQr(a: QrCodes.Act): Boolean = try {
+        val clip = android.content.ClipData.newPlainText("QR", a.value)
+        if (a.secret && android.os.Build.VERSION.SDK_INT >= 33) clip.description.extras = android.os.PersistableBundle().apply { putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true) }
+        (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip)
+        true
+    } catch (e: Exception) { Log.w(TAG, "QR copy text", e); false }
+
+    private fun openQr(c: QrCodes.Code, a: QrCodes.Act): Boolean {
+        val uri = Uri.parse(a.value)
+        val go = when (c.kind) {
+            QrCodes.Kind.WIFI -> c.wifi?.let { joinWifi(it) }
+            QrCodes.Kind.PHONE -> Intent(Intent.ACTION_DIAL, uri)
+            QrCodes.Kind.MAIL, QrCodes.Kind.SMS -> Intent(Intent.ACTION_SENDTO, uri)
+            QrCodes.Kind.PLACE -> Intent(Intent.ACTION_VIEW, uri)
+            else -> Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
         }
-        val text = if (w == null) c.raw else w.ssid + if (w.password.isNotEmpty()) "\n" + Tr.t("Password") + ": " + w.password else ""
-        val b = TrAlert(this).setTitle(title).setMessage(text)
-            .setNegativeButton("Close", null)
-            .setNeutralButton(if (w != null && w.password.isNotEmpty()) "Copy password" else "Copy") { _, _ ->
-                (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager)
-                    .setPrimaryClip(android.content.ClipData.newPlainText("QR", w?.password?.ifEmpty { null } ?: w?.ssid ?: c.raw))
-                flash("Copied")
-            }
-        val go: Intent? = when {
-            w != null -> joinWifi(w)
-            c.kind == QrCodes.Kind.PHONE -> Intent(Intent.ACTION_DIAL, Uri.parse(c.uri))
-            c.kind == QrCodes.Kind.MAIL || c.kind == QrCodes.Kind.SMS -> Intent(Intent.ACTION_SENDTO, Uri.parse(c.uri))
-            c.uri != null -> Intent(Intent.ACTION_VIEW, Uri.parse(c.uri)).apply { if (c.kind == QrCodes.Kind.LINK) addCategory(Intent.CATEGORY_BROWSABLE) }
-            else -> null
-        }
-        if (go != null) b.setPositiveButton(if (w != null) "Connect" else "Open") { _, _ ->
-            try { startActivity(go) } catch (e: Exception) { Log.w(TAG, "QR open", e); flash("No app can open this") }
-        }
-        b.show()
+        return try { startActivity(go!!); true } catch (e: Exception) { Log.w(TAG, "QR open", e); flash("No app can open this"); false }
     }
 
     /** Android's own "save this network?" screen; null for security it can't add (old WEP). */
@@ -1890,7 +1909,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             else if (animate) uiHost.animate().rotation(target).setDuration(220).withEndAction { uiHost.rotation = uiTarget() }.start()
             else uiHost.rotation = target
             if (resized && openMenu != null) { if (side) fitPreviewAbove(0); refreshOpenMenu() }
-            if (resized) updateCreativeBar()
+            if (resized) { updateCreativeBar(); uiHost.post { placeQr() } }
             overlay.lookTitle = if (side) lookName.text.toString() else null
             if (pinnedSideways != side) buildPinnedBar()
         }
@@ -2985,6 +3004,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     /** Show, hide or rebuild the bar (cheap when nothing changed: then only the status line moves). */
     private fun updateCreativeBar() {
+        updateCreativeBarNow()
+        placeQr(); cbar?.post { placeQr() }  // once more when the panel has its height
+    }
+    private fun updateCreativeBarNow() {
         syncNd()
         syncGnd()
         syncDiffuse()
@@ -3633,7 +3656,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         if (store.drive == "night" && vm == null && store.creative == "off") b += "NIGHT ×${store.nightFrames}" to true
         // 1.5.55 (Tom): too dim for a clean single frame: suggest night mode (tap the badge to switch it on).
         if (nightHint && vm == null && store.drive != "night" && store.creative == "off") b += NIGHT_HINT to false
-        qrShown?.let { b += "QR · ${it.short}" to true }
         // 1.5.45: a creative mode changes what the shutter does: always shown.
         // 1.5.74: one badge per filter that is on too (tap one: its panel).
         for (it in creativeActive()) if (!lib.working.phone || !Creative.isFilter(it)) b += itemBadge(it) to true   // 1.5.97: video shows its bloom / mist badges too
@@ -6231,13 +6253,15 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.154"
+        const val VERSION = "1.5.155"
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"
         /** 1.5.149: a look for QR codes this often, and how long a code stays offered after it left the view. */
         const val QR_EVERY_MS = 400L
-        const val QR_KEEP_MS = 4000L
+        const val QR_KEEP_MS = 8000L
+        /** A code closed with ✕ is offered again once it has been out of view this long. */
+        const val QR_CLOSED_MS = 3000L
         const val NIGHT_HINT = "DIM · NIGHT?"
         const val NIGHT_HINT_ISO = 1600
         const val NIGHT_HINT_OFF_ISO = 1000
