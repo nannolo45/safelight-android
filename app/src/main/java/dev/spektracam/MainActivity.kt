@@ -232,7 +232,16 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private fun flashPlanUi(): Pair<Long, Int>? = if (::camera.isInitialized && !store.videoOn) camera.flashPlan() else null
     private fun shutterText() = manualShutterNs()?.let { fmtShutter(it) } ?: ndEffective()?.let { "A " + fmtShutter(it.first) } ?: flashPlanUi()?.let { "F " + fmtShutter(it.first) } ?: metered?.let { "A " + fmtShutter(it.first) } ?: "Auto"
     private fun isoText() = manualIso()?.toString() ?: ndEffective()?.let { "A ${it.second}" } ?: flashPlanUi()?.let { "F ${it.second}" } ?: metered?.let { "A ${it.second}" } ?: "Auto"
-    private fun valueColour(id: String) = if ((id == "shutter" && manualShutterNs() == null) || (id == "iso" && manualIso() == null)) Ui.MUTED else Ui.PAPER
+    /** 1.5.154 (Tom): EV off zero, or a shutter speed / ISO off auto. */
+    private fun setByHand(id: String) = when (id) { "ev" -> evThirds != 0; "shutter" -> manualShutterNs() != null; "iso" -> manualIso() != null; else -> false }
+    private fun valueColour(id: String) = if (setByHand(id)) Ui.MANUAL else if (id == "shutter" || id == "iso") Ui.MUTED else Ui.PAPER
+    /** Text and colour of an EV / shutter / ISO box; its caption (the box's first child) turns red with the value. */
+    private fun showExposureValue(v: TextView?, id: String) {
+        v ?: return
+        v.text = when (id) { "ev" -> evText(); "shutter" -> shutterText(); else -> isoText() }
+        v.setTextColor(valueColour(id))
+        ((v.parent as? ViewGroup)?.getChildAt(0) as? TextView)?.takeIf { it !== v }?.setTextColor(if (setByHand(id)) Ui.MANUAL else Ui.MUTED)
+    }
     private val expValueViews = HashMap<String, TextView>()
     private var lastMeterUi = 0L
 
@@ -1574,13 +1583,11 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     private fun refreshPinnedValues() {
         syncVideoHold()
-        pinnedValues["shutter"]?.apply { text = shutterText(); setTextColor(valueColour("shutter")) }
-        pinnedValues["iso"]?.apply { text = isoText(); setTextColor(valueColour("iso")) }
+        for (id in EXPOSURE_IDS) showExposureValue(pinnedValues[id], id)
         pinnedValues["wb"]?.text = wbLabel()
         wbNowLabel?.takeIf { it.isAttachedToWindow }?.text = wbKelvinText(awbIndex)
         pinnedValues["look"]?.text = lib.active?.name ?: "None"
         pinnedValues["strength"]?.text = "${lib.working.strength}"
-        pinnedValues["ev"]?.text = evText()
         pinnedValues["disp"]?.text = "${store.dispIndex + 1}/${store.dispViews.size}"
         pinnedValues["vformat"]?.text = videoMode()?.label ?: "—"
         pinnedValues["flash"]?.apply {
@@ -2241,9 +2248,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     /** The EV / shutter / ISO tiles at the top of the Exposure menu, after the dial moved. */
     private fun refreshExpTiles() {
-        expValueViews["shutter"]?.apply { text = shutterText(); setTextColor(valueColour("shutter")) }
-        expValueViews["iso"]?.apply { text = isoText(); setTextColor(valueColour("iso")) }
-        expValueViews["ev"]?.text = evText()
+        for (id in EXPOSURE_IDS) showExposureValue(expValueViews[id], id)
     }
 
     /** DISP: step to the next of the user's views (Settings › Display). */
@@ -3678,11 +3683,12 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             if (side) t.orientation = LinearLayout.HORIZONTAL
             t.addView(Ui.caps(this, label).apply { gravity = Gravity.CENTER; if (side) setPadding(0, 0, dp(6f), 0) })
             t.addView(TextView(this).apply {
-                text = value; textSize = if (side) 14f else 18f; typeface = Ui.condensed; setTextColor(if (id == "ev") Ui.PAPER else valueColour(id)); gravity = Gravity.CENTER
+                text = value; textSize = if (side) 14f else 18f; typeface = Ui.condensed; setTextColor(valueColour(id)); gravity = Gravity.CENTER
                 expValueViews[id] = this
             })
             tiles.addView(t, LinearLayout.LayoutParams(0, dp(if (side) 34f else 52f), 1f).apply { marginEnd = if (id != "iso") dp(8f) else 0 })
         }
+        refreshExpTiles()
         col.addView(tiles)
         val style = store.valueStyle
         if (style != "slider") {
@@ -6225,7 +6231,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.153"
+        const val VERSION = "1.5.154"
+        private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"
         /** 1.5.149: a look for QR codes this often, and how long a code stays offered after it left the view. */

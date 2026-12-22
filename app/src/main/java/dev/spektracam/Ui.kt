@@ -25,6 +25,8 @@ object Ui {
     val MUTED: Int get() = Themes.current.mute
     val SOFT: Int get() = Themes.current.dim
     val ACCENT: Int get() = Themes.current.accent
+    /** 1.5.154 (Tom): EV, shutter and ISO set by hand; red in every theme (not every accent is), readable on the dark shoot screen. */
+    const val MANUAL = 0xFFFF4D40.toInt()
     val ON: Int get() = Themes.current.onAccent    // text/icons on an accent fill
     val CHIP: Int get() = Themes.current.c2
     val CARD: Int get() = Themes.current.card
