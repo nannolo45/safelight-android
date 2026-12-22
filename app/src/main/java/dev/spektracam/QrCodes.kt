@@ -14,8 +14,51 @@ import com.google.zxing.qrcode.QRCodeReader
 object QrCodes {
     enum class Kind { LINK, WIFI, PHONE, MAIL, SMS, PLACE, TEXT }
 
-    /** [short]: what the badge shows; [uri]: what "Open" opens (null = nothing to open). */
-    data class Code(val raw: String, val kind: Kind, val short: String, val uri: String? = null, val wifi: Wifi? = null)
+    /** [short]: what it is about, in a few words; [uri]: what "Open" opens (null = nothing to open). */
+    data class Code(val raw: String, val kind: Kind, val short: String, val uri: String? = null, val wifi: Wifi? = null) {
+        /** 1.5.155: the web addresses in it, also inside other text (a contact, JSON…). */
+        val links: List<String> = when (kind) { Kind.LINK -> listOf(uri!!); Kind.TEXT -> linksIn(raw); else -> emptyList() }
+        /** The card's first line: the site of its link, the network, the number… */
+        val title get() = links.singleOrNull()?.let { site(it) } ?: short
+        val label get() = when (kind) {
+            Kind.LINK -> "Web link"; Kind.WIFI -> "Wi-Fi network"; Kind.PHONE -> "Phone number"; Kind.MAIL -> "Email"
+            Kind.SMS -> "Text message"; Kind.PLACE -> "Place"; Kind.TEXT -> if (links.size == 1) "Web link" else "QR code"
+        }
+        /** The buttons, the main one last (under the thumb). With several links each has its own ([QrCard]). */
+        val acts: List<Act> get() = when (kind) {
+            Kind.LINK -> listOf(Act("Copy link", uri!!, false), Act("Open link", uri, true))
+            Kind.TEXT -> if (links.size == 1) listOf(Act("Copy all", raw, false), Act("Copy link", links[0], false), Act("Open link", links[0], true))
+                else listOf(Act(if (links.isEmpty()) "Copy" else "Copy all", raw, false))
+            Kind.WIFI -> listOfNotNull(
+                wifi!!.password.takeIf { it.isNotEmpty() }?.let { Act("Copy password", it, false, secret = true) } ?: Act("Copy", wifi.ssid, false),
+                Act("Connect", raw, true).takeIf { wifi.security in JOINABLE })
+            Kind.PHONE -> listOf(Act("Copy", raw.substringAfter(':'), false), Act("Call", uri!!, true))
+            Kind.MAIL -> listOf(Act("Copy", raw.substringAfter(':').substringBefore('?'), false), Act("Write", uri!!, true))
+            Kind.SMS -> listOf(Act("Copy", uri!!.substringAfter(':'), false), Act("Write", uri, true))
+            Kind.PLACE -> listOf(Act("Copy", raw.substringAfter(':').substringBefore('?'), false), Act("Open map", uri!!, true))
+        }
+        /** Everything it says, for reading. */
+        fun details() = wifi?.let { w -> w.ssid + if (w.password.isNotEmpty()) "\n" + Tr.t("Password") + ": " + w.password else "" } ?: raw
+    }
+    /** A button: [open] = opens [value] in the app for it, else copies it ([secret]: kept out of the clipboard's preview). */
+    data class Act(val label: String, val value: String, val open: Boolean, val secret: Boolean = false)
+    /** The Wi-Fi security kinds Android can add a network for ("" = open). */
+    val JOINABLE = setOf("", "SAE", "WPA", "WPA2", "WPA/WPA2", "WPA2/WPA3")
+
+    const val MAX_LINKS = 3
+    private val URL = Regex("""(?i)(?<![\w@.-])(?:https?://|www\.)[^\s"'<>\\{}|^`\[\]]+""")
+
+    /** Web addresses anywhere in [t], at most [MAX_LINKS]; JSON's "https:\/\/" is read too. */
+    fun linksIn(t: String): List<String> = URL.findAll(t.replace("\\/", "/")).map { m ->
+        var u = m.value.trimEnd('.', ',', ';', ':', '!', '?')
+        // "(see https://example.com/a)": the bracket isn't the link's, unless it opened inside it.
+        while (u.endsWith(')') && u.count { it == ')' } > u.count { it == '(' }) u = u.dropLast(1).trimEnd('.', ',', ';', ':', '!', '?')
+        if (u.startsWith("www.", true)) "https://$u" else u
+    }.filter { host(it) != null }.distinct().take(MAX_LINKS).toList()
+
+    /** The host a link really goes to ("https://bank.com@evil.com" is evil.com). */
+    private fun host(u: String): String? = try { java.net.URI(u.replace(" ", "%20")).host?.lowercase()?.takeIf { it.isNotEmpty() } } catch (e: Exception) { null }
+    fun site(u: String): String = host(u)?.removePrefix("www.") ?: u
     data class Wifi(val ssid: String, val password: String, val security: String, val hidden: Boolean)
 
     private val HINTS = mapOf(DecodeHintType.TRY_HARDER to true)
@@ -50,9 +93,9 @@ object QrCodes {
         fun after(prefix: String) = t.substring(prefix.length)
         return when {
             low.startsWith("http://") || low.startsWith("https://") -> {
-                // The host the link really goes to ("https://bank.com@evil.com" is evil.com).
-                val host = try { java.net.URI(t.replace(" ", "%20")).host } catch (e: Exception) { null }
-                Code(t, Kind.LINK, host?.lowercase()?.removePrefix("www.") ?: cut(t), t)
+                // A link with more text after it is text with a link in it.
+                if (t.any { it.isWhitespace() } && linksIn(t).isNotEmpty()) text(t)
+                else Code(t, Kind.LINK, host(t)?.removePrefix("www.") ?: cut(t), t)
             }
             low.startsWith("www.") && ' ' !in t && '\n' !in t -> parse("https://$t")
             low.startsWith("wifi:") -> wifi(t)?.let { Code(t, Kind.WIFI, cut(it.ssid), wifi = it) } ?: text(t)
