@@ -2208,6 +2208,19 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         }
         // The prism on some plates stands 9 dp above the bar's surface: centre on the surface, not on the prism.
         (lookName.parent.parent as View).let { b -> b.setPadding(b.paddingLeft, if (Themes.current.plate != 0 && Themes.current.hump > 0) dp(9f) else 0, b.paddingRight, 0) }
+        for (v in listOf(lookName, lookLabel)) v.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> centreLookName() }
+    }
+
+    /**
+     * 1.5.157 (Tom: the look's name centred on the buttons, not level with their bottom): the middle of the name's
+     * capitals on the bar's middle line, whatever its size; the small label's baseline 7 dp above a full-size name.
+     */
+    private fun centreLookName() {
+        fun cap(tv: TextView) = android.graphics.Rect().also { tv.paint.getTextBounds("H", 0, 1, it) }.height()
+        val nameCap = cap(lookName)
+        lookName.translationY = lookName.height / 2f - (lookName.baseline - nameCap / 2f)
+        val fullCap = nameCap * 20f * resources.displayMetrics.scaledDensity / lookName.textSize
+        lookLabel.translationY = lookLabel.height / 2f - lookLabel.baseline - fullCap / 2f - dp(7f)
     }
 
     /** The shutter, drawn in the theme's accent when pressed (XML drawables can't follow the theme). */
@@ -6281,7 +6294,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.156"
+        const val VERSION = "1.5.157"
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"

@@ -85,6 +85,23 @@ class TopBar15156Test {
         }
     }
 
+    /** 1.5.157: the drawn capitals of the name sit on the buttons' middle line; the label clears the name and the bar's top. */
+    @Test fun nameIsCentredOnTheButtons() {
+        for (t in Themes.ALL) for (look in listOf("HHH", "HHHHHHHHHHHHHHHHHHHHHHH")) {
+            val bar = bar(t, look)
+            val name = bar.findViewById<TextView>(R.id.lookName); val label = bar.findViewById<TextView>(R.id.lookLabel)
+            val switch = bar.getChildAt(1); val mid = (switch.top + switch.bottom) / 2f
+            val cap = android.graphics.Rect().also { name.paint.getTextBounds("H", 0, 1, it) }
+            val box = (name.parent as View).top
+            val base = box + name.top + name.translationY + name.baseline
+            assertEquals("${t.id} $look", mid, base + (cap.top + cap.bottom) / 2f, 1.01f)
+            val lc = android.graphics.Rect().also { label.paint.getTextBounds("H", 0, 1, it) }
+            val lb = box + label.top + label.translationY + label.baseline
+            assertTrue("${t.id} label over the name", lb <= base + cap.top - 15)
+            assertTrue("${t.id} label off the top", lb + lc.top >= bar.paddingTop + 12)
+        }
+    }
+
     @Test fun longNamesShrinkThenEnd() {
         val name = bar(Themes.current, "Cinestill 800T night street long exposure").findViewById<TextView>(R.id.lookName)
         assertEquals(48f, name.textSize, 0.01f)
