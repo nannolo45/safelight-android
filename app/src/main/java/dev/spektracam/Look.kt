@@ -77,7 +77,7 @@ data class Look(
     val edge: Float = EdgeEffects.DEFAULT,
     /** 1.5.116: scanner / enlarger glare 0 … 1: an even veil of [GLARE_MAX] × white over the print or scan; two-stage stocks. */
     val glare: Float = 0f,
-) {
+) : java.io.Serializable {
     /** 1.5.79: light that reaches the base and comes back, per scene channel (R, G, B) ([HAL_SRC], reversed when inverted). */
     val halSrc: FloatArray get() = if (halInvert) HAL_SRC_INV else HAL_SRC
     /** 1.5.79: how much of the reflected light each layer (R, G, B) takes. */

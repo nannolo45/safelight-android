@@ -40,6 +40,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.Job
@@ -306,8 +308,12 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         CrashLog.install(this)
         Updater.watch(this)  // 1.5.138: a held update prompt shows when Safelight comes back
         super.onCreate(savedInstanceState)
-        // 1.5.19: RAW frames parked by a queue the app didn't finish (killed while developing).
-        if (savedInstanceState == null) Thread { cacheDir.listFiles { f -> f.name.startsWith("queued_") }?.forEach { it.delete() } }.start()
+        // Leftovers of an app that was closed: photos whose saving was cut off, and RAW frames parked by builds before
+        // 1.5.146. Listed here, before this process saves anything; whole saved photos are developed ([resumeShots]).
+        if (DevelopJobs.firstStart()) {
+            val old = ShotStore.unfinished(ShotStore.root(this)) + (cacheDir.listFiles { f -> f.name.startsWith("queued_") || f.name.startsWith("multi_") } ?: emptyArray())
+            if (old.isNotEmpty()) Thread { old.forEach { it.deleteRecursively() } }.start()
+        }
         Themes.apply(this, shoot = true)
         trActive = Tr.active
         setContentView(R.layout.activity_main)
@@ -388,7 +394,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         }
         findViewById<ImageButton>(R.id.flip).setOnClickListener { flipCamera() }
         thumb.setOnClickListener {
-            lastUri?.let { uri -> openInGallery(uri) }
+            if (quickShown != 0L) flash("Still developing…") else lastUri?.let { uri -> openInGallery(uri) }
         }
 
         orientationListener = object : OrientationEventListener(this) {
@@ -446,6 +452,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         lib = store.loadLibrary()
         applyAfSize()
         restoreLastThumb()
+        resumeShots()
         buildPinnedBar()
         buildPad()
         buildModeSwitch()
@@ -858,15 +865,25 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private var pending = 0
     private var capturing = false
 
-    /** 1.5.19: shots waiting or developing, plus those still on their way from the camera. */
-    private fun queued() = pending + camera.inFlightCount
+    /** 1.5.146: shots delivered but not yet on the phone's storage; each holds its RAW in memory. */
+    private var unsaved = 0
+
+    /**
+     * 1.5.146: why no photo can be taken now, or null. Waiting photos are on storage, so any number of them may wait:
+     * only shots still in memory and the free storage limit a series.
+     */
+    private fun shutterBlock(): String? = when {
+        burstLeft == 0 && unsaved + camera.inFlightCount >= DevelopJobs.MAX_UNSAVED -> "Saving the last photos…"
+        noBackupFilesDir.usableSpace.let { it in 1 until DevelopJobs.MIN_FREE } -> "The phone's storage is almost full"
+        else -> null
+    }
 
     private fun updateBusy() {
         developing.visibility = if (pending > 0 || burstLeft > 0) View.VISIBLE else View.GONE
         // 1.5.141 (Tom: taps right after a shot went missing): the button stays tappable while busy, so a tap is never
         // swallowed by a disabled view; [shutterPressed] keeps it for when the shutter is free, or says why it can't.
-        // Dimmed only when it really can't take more (the develop queue is full), not for the moment of each shot.
-        shutter.alpha = if (queued() < MAX_PENDING) 1f else 0.5f
+        // Dimmed only when it really can't take more, not for the moment of each shot.
+        shutter.alpha = if (shutterBlock() == null) 1f else 0.5f
     }
 
     /** 1.5.141: a tap made while the last photo was still being exposed, fired as soon as the sensor is free. */
@@ -939,6 +956,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             quality = prefs.getInt("jpegQuality", 95),
             calKey = calKey,
             frameRatio = Frames.ratioOf(store.frame),
+            cond = ShotStore.Conditions(camera.fNumber, camInfo?.sensorOrientation ?: 90, awbIndex == 0, wbLabel(), store.frame,
+                store.crystalGrain(recipe), prefs.getString("filmBorder", FilmBorder.OFF) ?: FilmBorder.OFF),
         )
         // A burst keeps the shutter busy until its last frame has arrived; frames are JPEG-only, so all of them wait in the queue.
         // Only the first frame of a burst becomes a Lab sample (single shots always do).
@@ -949,36 +968,202 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         if (shot.raw != null && shot.previewGrab == null && !shot.flashLit) shot.previewGrab = takePreviewGrab(shot.takenAt)
         pending++
         updateBusy()
-        // 1.5.19: while another shot develops, this one's RAW samples wait on disk instead of in memory.
-        shot.raw?.let { fr ->
-            if (developQueue.isLocked) {
-                val f = java.io.File(cacheDir, "queued_${shot.stamp}.raw")
-                lifecycleScope.launch(Dispatchers.IO) { fr.spill(f) }
-            }
-        }
         // 1.5.125 (Tom: "Development failed: job was cancelled"): development ran in the screen's own scope, so anything
         // that closed or rebuilt the shoot screen (leaving the app, a system theme or display change) cancelled the
         // photo half-way. It now runs in the app's scope and finishes whatever happens to the screen.
-        DevelopJobs.scope.launch(Dispatchers.Main) {
+        // 1.5.146 (Tom: save first, develop later): the photo goes to storage at once, whatever is developing, then its
+        // DNG goes to the user's folder; development reads it back when its turn comes, so nothing waits in memory.
+        val saved = CompletableDeferred<java.io.File?>()
+        val grab = shot.previewGrab
+        unsaved++
+        val side = DevelopJobs.scope.async(Dispatchers.Main) {
             try {
-                val (uri, thumbBmp) = developQueue.withLock {
-                    withContext(Dispatchers.Default) { developAndSave(shot, recipe, name, lk, saveOrig, keepDng, opts, saveSample) }
+                DevelopJobs.saving.withLock {
+                    withContext(Dispatchers.IO) {
+                        val dir = try { persist(shot, recipe, name, lk, saveOrig, keepDng, opts, saveSample) }
+                            catch (t: Throwable) { Log.e(TAG, "photo not saved first, developing from memory", t); null }
+                        if (dir != null) shot.release()  // not held in memory while it waits its turn
+                        saved.complete(dir)
+                        if (dir != null) publishSide(dir, ShotStore.read(dir), again = false)
+                    }
                 }
-                if (isDestroyed) return@launch
-                if (opts.calKey == calKey) renderer.calibration = loadCalibration()
-                lastUri = uri; thumbGen++
-                thumb.setImageBitmap(thumbBmp)
-                thumbCache.clear()
+            } catch (t: Throwable) { Log.w(TAG, "side files", t) } finally {
+                saved.complete(null)
+                unsaved--
+                updateBusy()
+            }
+        }
+        DevelopJobs.scope.launch(Dispatchers.Main) {
+            var dir: java.io.File? = null
+            try {
+                dir = saved.await()
+                val d = dir
+                if (d != null) {
+                    showQuickThumb(shot.press)
+                    developSaved(d, grab, shot.press, side)
+                } else {
+                    val (uri, thumbBmp) = developQueue.withLock {
+                        withContext(Dispatchers.Default) { developAndSave(shot, recipe, name, lk, saveOrig, keepDng, opts, saveSample) }
+                    }
+                    developed(uri, thumbBmp, opts.calKey, shot.press)
+                }
             } catch (c: kotlinx.coroutines.CancellationException) {
                 Log.w(TAG, "develop cancelled", c)
             } catch (t: Throwable) {
-                Log.e(TAG, "develop failed", t)
-                Tr.toast(applicationContext, "Development failed: ${t.message ?: t.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+                developFailed(t, kept = dir != null, press = shot.press)
             } finally {
+                quickThumbs.remove(shot.press)
                 pending--
                 updateBusy()
             }
         }
+        updateBusy()
+    }
+
+    // ---------- 1.5.146: saved photos ([ShotStore]) ----------
+
+    /** Writes the shot with all its development needs; its folder is claimed for this process. */
+    private fun persist(shot: CameraController.Shot, recipe: Recipe, title: String, lk: Look, saveOrig: Boolean, keepDng: Boolean, opts: SaveOptions, saveSample: Boolean): java.io.File {
+        val raw = shot.raw; val creator = shot.dng
+        val job = ShotStore.Job(shot, recipe, title, lk, Math.round(lk.ev * 3f), saveOrig, keepDng, saveSample, opts.p3, opts.quality, opts.calKey, opts.frameRatio, opts.cond!!)
+        val t0 = android.os.SystemClock.uptimeMillis()
+        val dir = ShotStore.write(ShotStore.root(this), job, if (raw != null && creator != null) { out -> CameraController.writeDng(creator, raw, out) } else null, DevelopJobs::claim)
+        creator?.close()
+        Log.i(TAG, "photo ${dir.name} saved in ${android.os.SystemClock.uptimeMillis() - t0} ms")
+        return dir
+    }
+
+    /** The saved photo's DNG, phone JPEG and Lab sample go to their places (once). [again]: an earlier try may have been cut off, so files already there are left. */
+    private fun publishSide(dir: java.io.File, job: ShotStore.Job, again: Boolean = true) {
+        if (ShotStore.sideDone(dir)) return
+        val shot = job.shot; val stamp = ShotStore.stampOf(dir)
+        var ok = true
+        if (job.saveOrig && shot.jpeg.isNotEmpty() && !(again && published("SPK_${stamp}_phone.jpg"))) try {
+            saveBytes(withOrientation(shot.jpeg, CameraController.exifOrientation(shot.rotation, shot.mirror)), "SPK_${stamp}_phone.jpg", "image/jpeg", shot.rotation, shot.takenAt)
+        } catch (e: Exception) { ok = false; Log.w(TAG, "phone JPEG not saved", e) }
+        val opts = optionsOf(job)
+        if (job.saveSample && shot.jpeg.isNotEmpty()) addLabSample(shot, stamp, opts)
+        val dng = ShotStore.dngOf(dir)
+        if (job.keepDng && dng != null && !(again && published("SPK_$stamp.dng"))) try {
+            saveDngAndXmp("SPK_$stamp.dng", xmpFor(job.recipe, job.title, job.look, opts), shot.rotation) { out -> dng.inputStream().use { it.copyTo(out, 1 shl 20) } }
+        } catch (e: Exception) { ok = false; Log.w(TAG, "DNG not saved", e) }
+        if (ok) ShotStore.markSideDone(dir)
+    }
+
+    private fun optionsOf(j: ShotStore.Job) = SaveOptions(j.p3, j.quality, j.calKey, j.frameRatio, j.cond)
+
+    /** Is a finished file of this name already in Safelight's folders? */
+    private fun published(name: String): Boolean = try {
+        contentResolver.query(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), arrayOf(MediaStore.MediaColumns._ID),
+            MediaStore.MediaColumns.DISPLAY_NAME + " = ? AND " + MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ?", arrayOf(name, "%/Safelight/%"), null)?.use { it.count > 0 } ?: false
+    } catch (e: Exception) { false }
+
+    /**
+     * Develops the photo saved in [dir] when its turn comes, then clears the folder. If it fails the folder stays and the
+     * photo is tried again when the shoot screen comes back; after [ShotStore.MAX_TRIES] starts it is handed over as it is.
+     */
+    private suspend fun developSaved(dir: java.io.File, grab: Bitmap?, press: Long, side: Deferred<*>?) {
+        try {
+            val done = developQueue.withLock {
+                DevelopJobs.awaitCalm()
+                withContext(Dispatchers.Default) {
+                    if (ShotStore.tries(dir) >= ShotStore.MAX_TRIES) { side?.await(); rescue(dir); return@withContext null }
+                    ShotStore.addTry(dir)
+                    val job = ShotStore.read(dir)
+                    if (side == null) {
+                        publishSide(dir, job)
+                        // The app was closed between saving the finished photo and clearing the folder.
+                        if (published("SPK_${ShotStore.stampOf(dir)}_${job.recipe.base}.jpg")) return@withContext null
+                    }
+                    job.shot.previewGrab = grab
+                    val r = developAndSave(job.shot, job.recipe, job.title, job.look, false, false, optionsOf(job), saveSample = false)
+                    Triple(r.first, r.second, job.calKey)
+                }
+            }
+            side?.await()
+            withContext(Dispatchers.IO) {
+                // A DNG that couldn't be written the first time gets a second chance before its only copy goes.
+                if (dir.exists() && !ShotStore.sideDone(dir)) publishSide(dir, ShotStore.read(dir))
+                if (ShotStore.sideDone(dir)) dir.deleteRecursively()
+            }
+            if (done != null) developed(done.first, done.second, done.third, press)
+        } finally { DevelopJobs.release(dir) }
+    }
+
+    /** A photo that can't be developed: its DNG and the phone's JPEG go to the user's folders, so nothing is lost. */
+    private suspend fun rescue(dir: java.io.File) {
+        val stamp = ShotStore.stampOf(dir)
+        val job = try { ShotStore.read(dir) } catch (e: Exception) { null }
+        val dng = ShotStore.dngOf(dir); val jpg = ShotStore.jpegOf(dir)
+        check(dng != null || jpg != null) { "nothing to hand over" }  // bare samples only: the folder stays
+        if (dng != null && !published("SPK_$stamp.dng")) writeDocument("SPK_$stamp.dng", "image/x-adobe-dng", job?.shot?.rotation ?: 0) { out -> dng.inputStream().use { it.copyTo(out, 1 shl 20) } }
+        if (jpg != null && !published("SPK_${stamp}_phone.jpg")) {
+            val bytes = jpg.readBytes()
+            saveBytes(job?.let { withOrientation(bytes, CameraController.exifOrientation(it.shot.rotation, it.shot.mirror)) } ?: bytes, "SPK_${stamp}_phone.jpg", "image/jpeg", job?.shot?.rotation ?: 0, job?.shot?.takenAt)
+        }
+        ShotStore.markSideDone(dir)
+        Log.w(TAG, "photo $stamp couldn't be developed, handed over as it is")
+        withContext(Dispatchers.Main) { Tr.toast(applicationContext, "A photo couldn't be developed. Its RAW and the phone's JPEG are saved.", Toast.LENGTH_LONG).show() }
+    }
+
+    /** Photos an earlier run of the app saved but didn't finish, and ones whose development failed. */
+    private fun resumeShots() {
+        val waiting = ShotStore.list(ShotStore.root(this)).filter { DevelopJobs.claim(it) }
+        if (waiting.isEmpty()) return
+        Log.i(TAG, "${waiting.size} saved photos to develop")
+        pending += waiting.size
+        updateBusy()
+        for (dir in waiting) DevelopJobs.scope.launch(Dispatchers.Main) {
+            try { developSaved(dir, null, 0L, null) }
+            catch (c: kotlinx.coroutines.CancellationException) { Log.w(TAG, "develop cancelled", c) }
+            catch (t: Throwable) { developFailed(t, kept = true, press = 0L) }
+            finally { pending--; updateBusy() }
+        }
+    }
+
+    private fun developed(uri: Uri, thumbBmp: Bitmap, key: String, press: Long) {
+        if (isDestroyed) return
+        if (key == calKey) renderer.calibration = loadCalibration()
+        thumbCache.clear()
+        // The thumbnail already shows a newer shot's preview: leave it.
+        if (quickShown != 0L && press != quickShown) return
+        quickShown = 0L
+        lastUri = uri; thumbGen++
+        thumb.setImageBitmap(thumbBmp)
+    }
+
+    private fun developFailed(t: Throwable, kept: Boolean, press: Long) {
+        Log.e(TAG, "develop failed", t)
+        Tr.toast(applicationContext, if (kept) "Development failed. The photo is kept and tried again later." else "Development failed: ${t.message ?: t.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+        if (!isDestroyed && press != 0L && press == quickShown) { quickShown = 0L; restoreLastThumb() }
+    }
+
+    /** The viewfinder at each press (with the look on), shown as the thumbnail until the photo is developed. */
+    private val quickThumbs = HashMap<Long, Bitmap>()
+    /** The press whose viewfinder picture the thumbnail shows now; 0 = a finished photo. */
+    private var quickShown = 0L
+
+    private fun grabQuickThumb(press: Long) {
+        val r = renderer.previewRect
+        val left = r[0].coerceAtLeast(0); val top = r[1].coerceAtLeast(0)
+        val right = (r[0] + r[2]).coerceAtMost(glView.width); val bottom = (r[1] + r[3]).coerceAtMost(glView.height)
+        if (right - left < 16 || bottom - top < 16) return
+        val bmp = Bitmap.createBitmap(240, (240L * (bottom - top) / (right - left)).toInt().coerceIn(16, 720), Bitmap.Config.ARGB_8888)
+        val turn = deviceOrientation; val ratio = Frames.ratioOf(store.frame)
+        // Shots that never arrived leave their picture behind.
+        if (quickThumbs.size > 24) quickThumbs.remove(quickThumbs.keys.min())
+        try {
+            PixelCopy.request(glView, Rect(left, top, right, bottom), bmp, { res ->
+                if (res == PixelCopy.SUCCESS) quickThumbs[press] = cropToFrame(uprightBitmap(bmp, turn, false), ratio)
+            }, Handler(mainLooper))
+        } catch (e: Exception) { Log.w(TAG, "quick thumbnail", e) }
+    }
+
+    private fun showQuickThumb(press: Long) {
+        val b = quickThumbs.remove(press) ?: return
+        if (isDestroyed || press < quickShown) return
+        quickShown = press; thumbGen++
+        thumb.setImageBitmap(b)
     }
 
     // ---------- layout ----------
@@ -4787,6 +4972,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
      * a storage permission). Also follows a photo deleted in the gallery.
      */
     private fun restoreLastThumb() {
+        if (quickShown != 0L) return  // the newest shot, still developing
         val shotsBefore = thumbGen
         lifecycleScope.launch {
             val found = withContext(Dispatchers.IO) {
@@ -4872,7 +5058,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             return
         }
         val burstKind = creativeBurst() != null || (store.creative == "off" && store.drive in setOf("burst", "night"))
-        if (queued() >= MAX_PENDING || ((creativeBurst() != null || (store.creative == "off" && store.drive == "night")) && pending > 0)) { flash("Still developing…"); return }
+        shutterBlock()?.let { flash(it); return }
+        if (((creativeBurst() != null || (store.creative == "off" && store.drive == "night")) && pending > 0)) { flash("Still developing…"); return }
         // Burst and night mode read the camera's streams themselves: let single shots still on their way arrive first.
         if (burstKind && camera.inFlightCount > 0) { flash("Saving the last photo…"); return }
         if (store.creative != "off" && !creativeReady()) return
@@ -4888,7 +5075,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             }
             overlay.countdown = 0
             timerJob = null
-            if (camInfo != null && !capturing && queued() < MAX_PENDING) fire() else flash("Still developing…")
+            val block = shutterBlock()
+            if (camInfo != null && !capturing && block == null) fire() else flash(block ?: "Still developing…")
         }
     }
 
@@ -4901,6 +5089,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private fun fire() {
         capturing = true
         heldTapAt = 0L
+        val press = android.os.SystemClock.uptimeMillis()
+        DevelopJobs.pressed(press)
         shutterFeedback()
         if (front && !screenFlashWillFire()) screenFlashDiag = "not fired at ${SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())}: mode ${store.screenFlash}, drive ${store.drive}, video ${store.videoOn}, scene EV ${"%.1f".format(Locale.US, renderer.sceneEv)}"
         glView.animate().alpha(0.2f).setDuration(60).withEndAction { glView.animate().alpha(1f).setDuration(160).start() }.start()
@@ -4918,11 +5108,12 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         } else if (store.drive == "night") startNight()
         else if (screenFlashWillFire()) {
             // The calibration doesn't learn from a screen-lit shot (the preview grab would be the white-lit frame anyway).
-            fireScreenFlash { screenLitPending++; camera.capture(deviceOrientation, useRaw) }
+            fireScreenFlash { screenLitPending++; camera.capture(deviceOrientation, useRaw, press) }
         } else {
             // A flash photo isn't lit like the preview: no training pair from it.
             if (useRaw && prefs.getBoolean("calLearn", true) && !camera.flashWillFire) grabPreviewForCalibration()
-            camera.capture(deviceOrientation, useRaw)
+            grabQuickThumb(press)
+            camera.capture(deviceOrientation, useRaw, press)
         }
         updateBusy()
     }
@@ -5180,12 +5371,14 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         lookName = lookTitle,
         recipe = recipe.encode(),
         shareCode = Recipe.shareCode(lookTitle, recipe),
-        frame = store.frame,
+        frame = opts.cond?.frame ?: store.frame,
         ev = Look.evLabel(lk.ev),
         wb = "warmth ${recipe.warmth}, tint ${recipe.tint}",
     )
 
-    private class SaveOptions(val p3: Boolean, val quality: Int, val calKey: String, val frameRatio: Float = Frames.ratioOf("4:3"))
+    private class SaveOptions(val p3: Boolean, val quality: Int, val calKey: String, val frameRatio: Float = Frames.ratioOf("4:3"),
+        /** 1.5.146: a single photo's camera and settings at the shutter; null (merges) = as they are now. */
+        val cond: ShotStore.Conditions? = null)
 
     /** Centre-crop an upright bitmap to the chosen frame shape (the RAW/DNG and Lab sample stay full-frame). */
     private fun cropToFrame(src: Bitmap, ratio: Float): Bitmap {
@@ -5196,6 +5389,15 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     private fun outBitmap(pixels: IntArray, w: Int, h: Int, p3: Boolean): Bitmap =
         Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888, false, if (p3) P3 else SRGB).apply { setPixels(pixels, 0, w, 0, 0, w, h) }
+
+    /** The phone's own JPEG doubles as a Lab sample (rotation kept in the name). */
+    private fun addLabSample(shot: CameraController.Shot, stamp: String, opts: SaveOptions) {
+        try {
+            val ev = shot.exposureNs?.let { e -> shot.iso?.let { i ->
+                AutoExposure.sceneEv((e / shot.exposureRatio.toDouble().coerceAtLeast(1e-6)).toLong(), i, opts.cond?.fNumber ?: camera.fNumber) + shot.compEv } } ?: Float.NaN
+            store.addSample("SPK_${stamp}_r${shot.rotation}${if (shot.mirror) "m" else ""}.jpg", shot.jpeg, ev, shot.decode)
+        } catch (e: Exception) { Log.w(TAG, "sample", e) }
+    }
 
     private suspend fun developAndSave(
         shot: CameraController.Shot, recipe: Recipe, lookTitle: String, lk: Look, saveOrig: Boolean, keepDng: Boolean, opts: SaveOptions, saveSample: Boolean = true,
@@ -5208,7 +5410,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         // 1.5.19: a queued RAW frame may be parked on disk; bring it back.
         shot.raw?.take()
         val jpegSpace = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            .also { BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, it) }.outColorSpace?.name ?: "unknown"
+            .also { if (shot.jpeg.isNotEmpty()) BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, it) }.outColorSpace?.name ?: "unknown"
         prefs.edit().putString("lastJpegColorSpace", jpegSpace).apply()
         val exifOrient = CameraController.exifOrientation(shot.rotation, shot.mirror)
         // Night: exactly one photo goes to the gallery — the film JPEG, or the phone's if chosen; the other stays with the frames.
@@ -5217,23 +5419,20 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val sideFiles = run {
             async(Dispatchers.IO) {
                 var phoneUri: Uri? = null
-                if (saveOrig || phoneInGallery) try {
+                if ((saveOrig || phoneInGallery) && shot.jpeg.isNotEmpty()) try {
                     // 1.0.9: the orientation goes into the bytes before the file is published, so galleries draw it upright.
                     val bytes = withOrientation(shot.jpeg, exifOrient)
                     if (night == null || phoneInGallery) phoneUri = saveBytes(bytes, "SPK_${stamp}_phone.jpg", "image/jpeg", shot.rotation, taken)
                     else writeDocument("SPK_${stamp}_phone.jpg", HIDDEN_MIME, shot.rotation, night.folder) { it.write(bytes) }
                 } catch (e: Exception) { Log.w(TAG, "phone JPEG not saved", e) }
-                // The phone's own JPEG doubles as a Lab sample (rotation kept in the name).
-                if (saveSample) try { store.addSample("SPK_${stamp}_r${shot.rotation}${if (shot.mirror) "m" else ""}.jpg", shot.jpeg,
-                    shot.exposureNs?.let { e -> shot.iso?.let { i -> AutoExposure.sceneEv((e / shot.exposureRatio.toDouble().coerceAtLeast(1e-6)).toLong(), i, camera.fNumber) + shot.compEv } } ?: Float.NaN,
-                    shot.decode) } catch (e: Exception) { Log.w(TAG, "sample", e) }
+                if (saveSample && shot.jpeg.isNotEmpty()) addLabSample(shot, stamp, opts)
                 shot.dng?.use { creator ->
                     val raw = shot.raw
                     if (keepDng && raw != null) try {
                         val xmp = xmpFor(recipe, lookTitle, lk, opts)
                         val samples = night?.dngSamples
-                        if (night != null && samples != null) saveDngAndXmp(creator, raw.w, raw.h, samples, "SPK_${stamp}_${night.suffix}.dng", xmp, shot.rotation, night.dngWhite)
-                        else if (night == null) saveDngAndXmp(creator, raw.w, raw.h, raw.data, "SPK_${stamp}.dng", xmp, shot.rotation)
+                        if (night != null && samples != null) saveDngAndXmp("SPK_${stamp}_${night.suffix}.dng", xmp, shot.rotation) { CameraController.writeDng(creator, raw.w, raw.h, samples, it, night.dngWhite) }
+                        else if (night == null) saveDngAndXmp("SPK_${stamp}.dng", xmp, shot.rotation) { CameraController.writeDng(creator, raw, it) }
                     } catch (e: Exception) { Log.w(TAG, "DNG not saved", e) }
                 }
                 phoneUri
@@ -5248,12 +5447,13 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val dk = lk.copy(grain = lk.grain * Look.isoGrain(((shot.iso ?: 100) / (night?.effective ?: 1f)).toFloat(), lk.filmIso))
         // How bright the scene was (from the metered exposure, before any manual change).
         val sceneEv = shot.exposureNs?.let { e -> shot.iso?.let { i ->
-            AutoExposure.sceneEv((e / shot.exposureRatio.toDouble().coerceAtLeast(1e-6)).toLong(), i, camera.fNumber) + shot.compEv } } ?: Float.NaN
+            AutoExposure.sceneEv((e / shot.exposureRatio.toDouble().coerceAtLeast(1e-6)).toLong(), i, opts.cond?.fNumber ?: camera.fNumber) + shot.compEv } } ?: Float.NaN
         val nightTag = night?.let { " · night ×${it.frames}" } ?: ""
         val source: String
         var developed: Bitmap = if (raw != null) {
             source = "RAW$nightTag"
-            val small = BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, BitmapFactory.Options().apply {
+            // 1.5.146: no phone JPEG (the camera never sent it): nothing to match the brightness against.
+            val small = if (shot.jpeg.isEmpty()) null else BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, BitmapFactory.Options().apply {
                 inSampleSize = 8
                 inPreferredColorSpace = SRGB
             })
@@ -5268,13 +5468,13 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             // 1.5.47: a multiple exposure, composite or HDR merge doesn't look like its first frame's JPEG (Tom: the first
             // frame came out faint): no flare / exposure matching against it.
             val own = night?.suffix in setOf("multi", "composite", "hdr")
-            val res = RawDeveloper.develop(raw, lut, dk, seed, if (own) null else lum, jw, jh, p3 = opts.p3, rotation = shot.rotation, mirror = shot.mirror,
-                autoExposure = true, exposureRatio = shot.exposureRatio * shot.meterBias, sceneEv = sceneEv, autoWb = awbIndex == 0, warmOverride = shot.warm,
+            val res = RawDeveloper.develop(raw, lut, dk, seed, if (own || small == null) null else lum, jw, jh, p3 = opts.p3, rotation = shot.rotation, mirror = shot.mirror,
+                autoExposure = true, exposureRatio = shot.exposureRatio * shot.meterBias, sceneEv = sceneEv, autoWb = opts.cond?.autoWb ?: (awbIndex == 0), warmOverride = shot.warm,
                 sharpen = lk.sharpen * Sharpen.rawIsoScale(((shot.iso ?: 100) / (night?.effective ?: 1f)).toFloat()),
                 nrKeep = LumaDenoise.keepForIso(((shot.iso ?: 100) / (night?.effective ?: 1f)).toFloat()),
                 iso = ((shot.iso ?: 100) / (night?.effective ?: 1f)).toFloat(),
-                gnd = shot.gnd, gndRotation = camInfo?.sensorOrientation ?: 90, diffuse = shot.diffuse,
-                crystal = store.crystalGrain(recipe), crystalBw = recipe.base in BW_STOCKS, crystalStock = recipe.base)
+                gnd = shot.gnd, gndRotation = opts.cond?.sensorOrientation ?: camInfo?.sensorOrientation ?: 90, diffuse = shot.diffuse,
+                crystal = opts.cond?.crystal ?: store.crystalGrain(recipe), crystalBw = recipe.base in BW_STOCKS, crystalStock = recipe.base)
             Log.i(TAG, "RAW developed, film exposure ×${res.norm}")
             if (night == null) learnFlashExposure(shot, res.norm)
             prefs.edit().putString("lastRawDiag", raw.diag + "flare offset ${"%.4f".format(raw.flare)}\nfilm exposure gain ×${"%.2f".format(res.norm)}, white balance warmth ${"%+.2f".format(raw.wbShift)}, scene EV ${"%.1f".format(sceneEv)} → ${"%.1f".format(AutoExposure.dimStops(sceneEv))} stops under grey  (look: ${recipe.encode()}, EV ${Look.evLabel(lk.ev)})").apply()
@@ -5312,8 +5512,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     }
                 } ?: error("Couldn't decode capture")
             val cal = Calibration.parse(prefs.getString(opts.calKey, null))
-            val px = Developer.develop(decoded, lut, dk, seed, cal, opts.p3, shot.exposureRatio * shot.meterBias, sceneEv, autoWb = awbIndex == 0, decode = shot.decode ?: CamDecode.SRGB, warmOverride = shot.warm, iso = shot.iso ?: 0,
-                gnd = shot.gnd, gndRotation = camInfo?.sensorOrientation ?: 90, diffuse = shot.diffuse)
+            val px = Developer.develop(decoded, lut, dk, seed, cal, opts.p3, shot.exposureRatio * shot.meterBias, sceneEv, autoWb = opts.cond?.autoWb ?: (awbIndex == 0), decode = shot.decode ?: CamDecode.SRGB, warmOverride = shot.warm, iso = shot.iso ?: 0,
+                gnd = shot.gnd, gndRotation = opts.cond?.sensorOrientation ?: camInfo?.sensorOrientation ?: 90, diffuse = shot.diffuse)
             val w = decoded.width; val h = decoded.height
             decoded.recycle()
             Sharpen.apply(px, w, h, lk.sharpen, lk.sharpenRadius)
@@ -5321,7 +5521,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         }
 
         // 1.5.0: the film border (Settings › Capture › Files), rendered through the same film as the photo.
-        val border = prefs.getString("filmBorder", FilmBorder.OFF) ?: FilmBorder.OFF
+        val border = opts.cond?.border ?: prefs.getString("filmBorder", FilmBorder.OFF) ?: FilmBorder.OFF
         if (border != FilmBorder.OFF && night == null) try {
             val bw = developed.width; val bh = developed.height
             val bpx = IntArray(bw * bh).also { developed.getPixels(it, 0, bw, 0, 0, bw, bh) }
@@ -5344,7 +5544,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val u = insertDocument(filmName, HIDDEN_MIME, 0, night.folder)
             try {
                 contentResolver.openOutputStream(u)!!.use { developed.compress(Bitmap.CompressFormat.JPEG, opts.quality, it) }
-                writeExif(u, shot, recipe, lookTitle, lk, desc)
+                writeExif(u, shot, recipe, lookTitle, lk, desc, opts)
                 contentResolver.update(u, ContentValues().apply { put(MediaStore.Files.FileColumns.IS_PENDING, 0) }, null, null)
             } catch (e: Exception) {
                 try { contentResolver.delete(u, null, null) } catch (_: Exception) {}
@@ -5353,9 +5553,14 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             u
         } else {
             val u = insertPending(filmName, "image/jpeg", 0, taken)
-            contentResolver.openOutputStream(u)!!.use { developed.compress(Bitmap.CompressFormat.JPEG, opts.quality, it) }
-            writeExif(u, shot, recipe, lookTitle, lk, desc)
-            finishPending(u)
+            try {
+                contentResolver.openOutputStream(u)!!.use { check(developed.compress(Bitmap.CompressFormat.JPEG, opts.quality, it)) { "JPEG not written" } }
+                writeExif(u, shot, recipe, lookTitle, lk, desc, opts)
+                finishPending(u)
+            } catch (e: Exception) {
+                try { contentResolver.delete(u, null, null) } catch (_: Exception) {}
+                throw e
+            }
             u
         }
 
@@ -5458,19 +5663,19 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
      * there (it may insist on image types living in Pictures), tries a generic type, then falls back to
      * Pictures/Safelight for the DNG; the XMP always goes to Documents.
      */
-    private fun saveDngAndXmp(creator: android.hardware.camera2.DngCreator, w: Int, h: Int, data: ShortArray, dngName: String, fields: XmpFields, rotation: Int = 0, white: Float? = null) {
+    private fun saveDngAndXmp(dngName: String, fields: XmpFields, rotation: Int = 0, write: (java.io.OutputStream) -> Unit) {
         var where = "Documents/Safelight"
         try {
-            writeDocument(dngName, "image/x-adobe-dng", rotation) { CameraController.writeDng(creator, w, h, data, it, white) }
+            writeDocument(dngName, "image/x-adobe-dng", rotation, write = write)
         } catch (e1: Exception) {
             Log.w(TAG, "DNG into Documents refused, retrying with a generic type", e1)
             try {
-                writeDocument(dngName, "application/octet-stream", rotation) { CameraController.writeDng(creator, w, h, data, it, white) }
+                writeDocument(dngName, "application/octet-stream", rotation, write = write)
             } catch (e2: Exception) {
                 Log.w(TAG, "DNG into Documents failed, falling back to Pictures/Safelight", e2)
                 where = "Pictures/Safelight"
                 val u = insertPending(dngName, "image/x-adobe-dng", rotation)
-                contentResolver.openOutputStream(u)!!.use { CameraController.writeDng(creator, w, h, data, it, white) }
+                contentResolver.openOutputStream(u)!!.use(write)
                 finishPending(u)
             }
         }
@@ -5509,18 +5714,24 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         } finally { tmp.delete() }
     }
 
-    private fun writeExif(uri: Uri, shot: CameraController.Shot, recipe: Recipe, title: String, lk: Look, source: String) {
+    private fun writeExif(uri: Uri, shot: CameraController.Shot, recipe: Recipe, title: String, lk: Look, source: String, opts: SaveOptions) {
         try {
-            val src = ExifInterface(ByteArrayInputStream(shot.jpeg))
+            val src = if (shot.jpeg.isEmpty()) null else ExifInterface(ByteArrayInputStream(shot.jpeg))
             contentResolver.openFileDescriptor(uri, "rw")!!.use { pfd ->
                 val dst = ExifInterface(pfd.fileDescriptor)
-                for (tag in COPY_TAGS) src.getAttribute(tag)?.let { dst.setAttribute(tag, it) }
+                if (src != null) for (tag in COPY_TAGS) src.getAttribute(tag)?.let { dst.setAttribute(tag, it) }
+                else {
+                    val at = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US).format(Date(shot.takenAt))
+                    dst.setAttribute(ExifInterface.TAG_DATETIME, at); dst.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, at)
+                    dst.setAttribute(ExifInterface.TAG_MAKE, android.os.Build.MANUFACTURER); dst.setAttribute(ExifInterface.TAG_MODEL, android.os.Build.MODEL)
+                    opts.cond?.let { dst.setAttribute(ExifInterface.TAG_F_NUMBER, it.fNumber.toString()) }
+                }
                 shot.exposureNs?.let { dst.setAttribute(ExifInterface.TAG_EXPOSURE_TIME, (it / 1e9).toString()) }
                 shot.iso?.let { dst.setAttribute(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY, it.toString()) }
                 dst.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString())
                 dst.setAttribute(ExifInterface.TAG_SOFTWARE, "Safelight $VERSION (spektrafilm 0.3.4 film data)")
                 val base = baseById(recipe.base)
-                val desc = "$title · base ${base.name} · from $source · EV ${Look.evLabel(lk.ev)} · WB ${wbLabel()} · " +
+                val desc = "$title · base ${base.name} · from $source · EV ${Look.evLabel(lk.ev)} · WB ${opts.cond?.wbName ?: wbLabel()} · " +
                     "${if (neutral) "neutral pipeline" else "phone rendering"} · ${Recipe.shareCode(title, recipe)}" +
                     if (base.film) " — simulated with spektrafilm by Andrea Volpato (CC BY-SA 4.0)" else ""
                 dst.setAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION, desc)
@@ -5581,7 +5792,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.144"
+        const val VERSION = "1.5.146"
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"
         const val NIGHT_HINT = "DIM · NIGHT?"
@@ -5594,7 +5805,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         private const val LIST_ROW_DP = 54f
         /** Shots allowed to wait for development (each holds a 25 MB RAW copy). */
         /** 1.5.19: was 2. Queued RAW frames wait on disk, so more shots can wait (Tom: shoot again right away). */
-        private const val MAX_PENDING = 8
         private const val HELD_TAP_MS = 2500L
         /** 1.5.45 Live ND: frames waiting to be merged before further ones are dropped (each ~24 MB). */
         private const val MAX_BACKLOG = 8
@@ -5662,10 +5872,4 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             ExifInterface.TAG_GPS_LONGITUDE, ExifInterface.TAG_GPS_LONGITUDE_REF,
         )
     }
-}
-
-/** 1.5.125: photo development outlives the shoot screen (one queue for the whole app). */
-object DevelopJobs {
-    val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob())
-    val queue = kotlinx.coroutines.sync.Mutex()
 }
