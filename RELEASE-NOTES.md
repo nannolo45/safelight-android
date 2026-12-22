@@ -1,3 +1,3 @@
-Safelight 1.5.153
+Safelight 1.5.154
 
-- Fixed the black viewfinder when the app opens with Standard camera (or No look) already on.
+- EV, S and ISO turn red when you set them by hand, and go back to normal at ±0 or auto.
