@@ -225,7 +225,7 @@ class CameraController(private val context: Context, private val listener: Liste
         passToView(img)
     }
 
-    private fun passToView(img: android.media.Image) { val v = rawView; if (v != null) v.onImage(img) else img.close() }
+    private fun passToView(img: android.media.Image) { val v = rawView; if (v != null && (!delivered.pending || settingUp)) v.onImage(img) else img.close() }
 
     /** A still request with a RAW target was submitted (camera thread). */
     private fun stillSubmitted(n: Int = 1) { if (rawView != null) stillAwaiting += n }
@@ -634,7 +634,7 @@ class CameraController(private val context: Context, private val listener: Liste
     }
 
     fun open(facingFront: Boolean, texture: SurfaceTexture, wantRaw: Boolean, videoSetup: VideoSetup? = null) {
-        handler!!.post {
+        handler!!.post { whenDelivered {
             closeOnThread()
             front = facingFront
             rawWanted = wantRaw && videoSetup == null
@@ -642,7 +642,7 @@ class CameraController(private val context: Context, private val listener: Liste
             rawVideoWanted = !rawVideoRefused && context.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getString("videoSource", "raw") != "phone"
             video = videoSetup
             openOnThread(texture, ++generation)
-        }
+        } }
     }
 
     @SuppressLint("MissingPermission")
@@ -1261,7 +1261,43 @@ class CameraController(private val context: Context, private val listener: Liste
     }
 
     fun close() {
-        handler!!.post { generation++; closeOnThread() }
+        handler!!.post { whenDelivered { generation++; closeOnThread() } }
+    }
+
+    // 1.5.148 (Tom opens the gallery right after the shutter): closing the camera threw away a shot still on its way.
+    // Closing (and opening another camera, which closes this one) now waits until every shot has arrived.
+    private val delivered = Delivered({ inFlight.isEmpty() && !settingUp }, { android.os.SystemClock.uptimeMillis() }) { ms, run -> handler!!.postDelayed(run, ms) }
+    /** A capture was asked for but isn't requested yet (its pre-flash is running). */
+    private var settingUp = false
+
+    private fun whenDelivered(run: () -> Unit) {
+        delivered.whenDone(CLOSE_WAIT_MS + (manualExposureNs ?: 0L) / 1_000_000L, run)
+        quiet()
+    }
+
+    /** While closing waits nobody draws the live picture: its frames must not fill the buffers the photo needs. */
+    private fun quiet() {
+        if (!delivered.pending) return
+        if (settingUp) { handler!!.postDelayed({ quiet() }, 30L); return }  // the pre-flash still meters on them
+        try { session?.stopRepeating() } catch (e: Exception) { Log.w(TAG, "stop live view", e) }
+    }
+
+    /** Runs actions, in order, once [done] says so or the wait is over; at once if nothing is waited for. One thread only. */
+    class Delivered(private val done: () -> Boolean, private val now: () -> Long, private val later: (Long, Runnable) -> Unit) {
+        private val waiting = ArrayDeque<() -> Unit>()
+        private var until = 0L
+        val pending get() = waiting.isNotEmpty()
+
+        fun whenDone(maxMs: Long, run: () -> Unit) {
+            if (waiting.isEmpty() && done()) { run(); return }
+            waiting.addLast(run)
+            if (waiting.size == 1) { until = now() + maxMs; tick() }
+        }
+
+        private fun tick() {
+            if (!done() && now() < until) { later(30L, Runnable { tick() }); return }
+            while (waiting.isNotEmpty()) waiting.removeFirst()()
+        }
     }
 
     /** Close and stop the camera thread for good (activity destroyed). */
@@ -1277,6 +1313,7 @@ class CameraController(private val context: Context, private val listener: Liste
             if (inFlight.isNotEmpty()) Log.w(TAG, "camera closed with ${inFlight.size} shot(s) unfinished")
             inFlight.clear(); inFlightCount = 0
         }
+        settingUp = false
         parkedJpeg.clear(); parkedRaw.clear()
         try { session?.close() } catch (_: Exception) {}
         try { device?.close() } catch (_: Exception) {}
@@ -1769,6 +1806,7 @@ class CameraController(private val context: Context, private val listener: Liste
         val h = handler ?: return
         h.post {
             pressNow = press
+            settingUp = session != null
             // 1.5.27: our own flash: one request with our shutter / ISO and the flash pulse, fired at once (no pre-flash
             // sequence between the press and the picture). A pre-flash still running is cut short.
             // 1.5.31 (Tom's flowers: blown out without a tap): the flash photo needs a reading of how close the subject
@@ -1820,6 +1858,7 @@ class CameraController(private val context: Context, private val listener: Liste
             val cap = InFlight(useRaw, rotation, ratio, c, front, fire).also { it.roomGains = pwb?.gains?.let { g -> floatArrayOf(g[0], g[2]) }; it.press = pressNow }
             lastFlashWb = null
             inFlight.addLast(cap)
+            settingUp = false
             inFlightCount = inFlight.size
             jpegReader!!.setOnImageAvailableListener(jpegListener, h)
             if (useRaw) setRawStill(rawReader, rawStillHandler, h)
@@ -1923,6 +1962,7 @@ class CameraController(private val context: Context, private val listener: Liste
         val amb = InFlight(useRaw, rotation, 1f, c, front, false).also { it.trail = join; it.trailPart = 0 }
         val fl = InFlight(useRaw, rotation, 1f, c, front, true).also { it.trail = join; it.trailPart = 1; it.press = pressNow }
         inFlight.addLast(amb); inFlight.addLast(fl)
+        settingUp = false
         inFlightCount = inFlight.size
         jpegReader!!.setOnImageAvailableListener(jpegListener, h)
         if (useRaw) setRawStill(rawReader, rawStillHandler, h)
@@ -2463,6 +2503,8 @@ class CameraController(private val context: Context, private val listener: Liste
         private const val EXPOSURE_READOUT_MS = 40L
         /** 1.5.145: how long after its result a shot may wait for its JPEG / RAW before it is finished without them. */
         private const val STILL_IMAGE_WAIT_MS = 6000L
+        /** The longest a closing camera waits for shots on their way, on top of a manual shutter. */
+        private const val CLOSE_WAIT_MS = 8000L
         private const val TAG = "CameraController"
 
         /** sRGB OETF as Camera2 tonemap points (in, out pairs), denser in the shadows. */
