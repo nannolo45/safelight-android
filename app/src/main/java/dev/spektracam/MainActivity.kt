@@ -451,6 +451,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             }
         }
 
+        // 1.5.161: fixes what counts as "new" for the walk of new features before setup marks itself done.
+        WhatsNew.baseline(this)
+        if (intent?.getBooleanExtra(WhatsNew.EXTRA, false) == true) WhatsNew.request(this)
         // 1.5.69: the first-run intro (IntroActivity) explains the screen and asks for the camera itself.
         if (IntroActivity.needed(this)) {
             introShown = true
@@ -519,11 +522,23 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     private var tour: ShootTour? = null
 
+    /** 1.5.161: the "New in Safelight" notification brings the camera to the front with this extra. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(WhatsNew.EXTRA, false)) { setIntent(intent); WhatsNew.request(this) }
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus || tour != null || IntroActivity.needed(this)) return
         // After setup ("Show me around") or Settings › App: once the screen is ours again (no permission dialog over it).
-        if (hasFocus && tour == null && prefs.getBoolean(ShootTour.PREF_PENDING, false) && !IntroActivity.needed(this))
+        if (prefs.getBoolean(ShootTour.PREF_PENDING, false))
             window.decorView.postDelayed({ if (resumed && tour == null && hasWindowFocus()) startTour() }, 500)
+        // 1.5.161 (Tom: a tour for each new feature, offered by a notification): the walk of new steps only.
+        else if (prefs.getBoolean(WhatsNew.PENDING, false))
+            window.decorView.postDelayed({ if (resumed && tour == null && hasWindowFocus()) startTour(onlyNew = true) }, 500)
+        // Once per version, after an update brought steps the person hasn't seen: the notification that offers them.
+        else WhatsNew.maybeNotify(this)
     }
 
     /** What one box does, in a line, for the walk. */
@@ -556,9 +571,13 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         return Tr.t("Put them on a box or a swipe in Settings › Controls.")
     }
 
-    fun startTour() {
+    /**
+     * The walk. [onlyNew] (1.5.161): only the steps an update added that this person hasn't seen ([WhatsNew]), then
+     * Settings' new steps if there are any.
+     */
+    fun startTour(onlyNew: Boolean = false) {
         if (tour != null || isFinishing) return
-        prefs.edit().putBoolean(ShootTour.PREF_PENDING, false).apply()
+        prefs.edit().putBoolean(ShootTour.PREF_PENDING, false).putBoolean(WhatsNew.PENDING, false).apply()
         closeMenu()
         store.syncControls()
         val boxes = store.boxesFor(store.videoOn)
@@ -586,12 +605,12 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 Tr.t("Kodak Tri-X 400: classic grainy black and white; street and strong light.") + "\n" +
                 Tr.t("Kodachrome 64: slide film, deep and saturated; bright sun and blue skies.") + "\n" +
                 Tr.t("Golden Haze: a styled look, warm and softly faded; golden hour and backlight."),
-            part = pLook)
+            part = pLook, key = "favourites")
         // 1.5.157 (Tom: "add the stock camera explainer in the tutorial"): the Standard camera look of 1.5.149–1.5.155.
         steps += ShootTour.Step("Standard camera",
             Tr.t("One look isn't film: Standard camera, in the Phone view, is the phone's own picture, with none of Safelight's film. The RAW is still kept, so you can develop that photo later with any film look (Settings › Looks › Develop).") + "\n" +
                 Tr.t("In photo mode it reads QR codes: a card at the bottom of the view lets you open or copy the link. EV sets the phone's own exposure. In video it records the phone's standard video."),
-            target = { findViewById(R.id.lookBox) }, part = pLook)
+            target = { findViewById(R.id.lookBox) }, part = pLook, key = "standard")
 
         // Part 2: every control, one at a time (Tom: "each element of the lower controls should be addressed individually").
         val pCtl = "The controls"
@@ -638,6 +657,16 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             "Boxes, gestures and quick menus, the look of the app, your looks and the Look editor, and developing photos and videos again: the tour goes on in Settings, pointing at each.",
             next = "Open Settings", part = "Make it yours",
             onNext = { startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_TOUR, true)) })
+        if (onlyNew) {
+            val fresh = steps.filter { WhatsNew.isNew(this, it.key) }
+            val inSettings = WhatsNew.unseen(this).any { it.startsWith(WhatsNew.SETTINGS) }
+            steps.clear()
+            if (fresh.isEmpty() && !inSettings) { flash("Nothing new to show"); return }
+            steps += ShootTour.Step("What's new", "A short tour of what the latest updates added. Skip it at any step; Settings › App › What's new shows it again until you've seen it.")
+            steps += fresh.map { it.copy(part = "What's new") }
+            if (inSettings) steps += ShootTour.Step("In Settings", "There is more new in Settings: the tour goes on there.", next = "Open Settings",
+                onNext = { startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_TOUR, true).putExtra(SettingsActivity.EXTRA_ONLY_NEW, true)) })
+        }
         val host = findViewById<ViewGroup>(android.R.id.content)
         tour = ShootTour(this, steps) { tour = null }.also { it.start(host) }
     }
@@ -6309,7 +6338,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.160"
+        const val VERSION = "1.5.161"
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"

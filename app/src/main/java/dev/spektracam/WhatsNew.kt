@@ -1,0 +1,92 @@
+package dev.spektracam
+
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+
+/**
+ * 1.5.161 (Tom, 23 Dec: "for each new features for which a tutorial hasnt been run it should run (a notification in
+ * the phone should prompt you)").
+ *
+ * Every step of the walk ([ShootTour]) has a key, and [STEPS] says from which version (versionCode) that step exists.
+ * The walk remembers each step it has shown. After an update, steps newer than the person's [baseline] that they have
+ * never seen count as new: one notification per version offers them, and tapping it walks through only those steps
+ * (the shoot screen's first, then the ones in Settings). Settings › App has "What's new" for the same walk.
+ *
+ * Adding a feature to the walk: add its step with a new key in MainActivity.startTour or SettingsActivity.startTour,
+ * and the key here with the versionCode it ships in. Steps of the first walk (1.5.134/1.5.135) are 221 or less.
+ */
+object WhatsNew {
+    private const val SEEN = "tourSeen"
+    private const val BASELINE = "tourBaseline"
+    private const val NOTED = "tourNewNoted"
+    const val PENDING = "tourNewPending"
+    const val EXTRA = "whatsNew"
+    /** Prefix of the Settings walk's step keys ("settings:<group>"). */
+    const val SETTINGS = "settings:"
+    /** The walk as it was when it was first shipped (1.5.135): anyone who had set up by then has seen that much. */
+    private const val FIRST_WALK = 221
+    private const val NOTE_ID = 7110
+
+    /** Step key → the versionCode from which the step is in the walk. Keys not listed count as part of the first walk. */
+    val STEPS: Map<String, Int> = mapOf(
+        "favourites" to 244, "standard" to 244,
+    )
+
+    fun since(key: String) = STEPS[key] ?: 0
+
+    private fun prefs(c: Context) = c.getSharedPreferences("spektracam", Context.MODE_PRIVATE)
+
+    fun code(c: Context): Int = runCatching {
+        @Suppress("DEPRECATION") c.packageManager.getPackageInfo(c.packageName, 0).versionCode
+    }.getOrDefault(0)
+
+    /**
+     * Steps from versions up to this one count as seen. Set once: a new install gets its own version (setup leads into
+     * the whole walk); an install from before this version had the first walk at most.
+     */
+    fun baseline(c: Context): Int {
+        val p = prefs(c)
+        if (!p.contains(BASELINE)) p.edit().putInt(BASELINE, if (setupDue(c)) code(c) else FIRST_WALK).apply()
+        return p.getInt(BASELINE, FIRST_WALK)
+    }
+
+    /** Setup still to come. Never throws (an old pref of another type counts as set up), since Settings asks it too. */
+    private fun setupDue(c: Context) = runCatching { IntroActivity.needed(c) }.getOrDefault(false)
+
+    fun seen(c: Context): Set<String> = prefs(c).getStringSet(SEEN, null).orEmpty()
+
+    fun markSeen(c: Context, key: String) {
+        if (key.isEmpty()) return
+        val s = seen(c)
+        if (key !in s) prefs(c).edit().putStringSet(SEEN, s + key).apply()
+    }
+
+    fun isNew(c: Context, key: String) = since(key) > baseline(c) && key !in seen(c)
+
+    /** The new steps' keys, oldest feature first. */
+    fun unseen(c: Context): List<String> = STEPS.entries.filter { isNew(c, it.key) }.sortedBy { it.value }.map { it.key }
+
+    /**
+     * Once per version, when there is something new to show: a notification that opens the shoot screen on the walk of
+     * new steps. Not while setup is still to come (it leads into the whole walk anyway).
+     */
+    fun maybeNotify(c: Context) {
+        if (setupDue(c)) return
+        val v = code(c)
+        val p = prefs(c)
+        if (p.getInt(NOTED, 0) >= v) return
+        val new = unseen(c)
+        p.edit().putInt(NOTED, v).apply()
+        if (new.isEmpty() || Updater.needsNotificationPermission(c)) return
+        val tap = PendingIntent.getActivity(c, NOTE_ID, Intent(c, MainActivity::class.java).putExtra(EXTRA, true)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val text = if (new.size == 1) Tr.t("One new thing to show you. Tap for a short tour.")
+            else Tr.t("{0} new things to show you. Tap for a short tour.").replace("{0}", new.size.toString())
+        Updater.note(c, NOTE_ID, Tr.t("New in Safelight"), text, tap)
+    }
+
+    /** The person asked for the walk of new steps (notification or Settings): the shoot screen starts it. */
+    fun request(c: Context) = prefs(c).edit().putBoolean(PENDING, true).apply()
+}
