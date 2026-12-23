@@ -31,6 +31,8 @@ object WhatsNew {
     /** Step key → the versionCode from which the step is in the walk. Keys not listed count as part of the first walk. */
     val STEPS: Map<String, Int> = mapOf(
         "favourites" to 244, "standard" to 244,
+        // 1.5.162: one camera picker plus Dark / Light / Auto; every camera in both.
+        "settings:appearance" to 248,
     )
 
     fun since(key: String) = STEPS[key] ?: 0

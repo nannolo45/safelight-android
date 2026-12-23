@@ -716,7 +716,7 @@ Reset calibration	Сбросить калибровку
 Calibration reset	Калибровка сброшена
 Film simulation: spektrafilm by Andrea Volpato. LUTs licensed CC BY-SA 4.0.\nType: IBM Plex Sans and Plex Mono, SIL Open Font License. Camera themes use Google Fonts faces under the SIL Open Font License.	Имитация плёнки: spektrafilm, автор Андреа Вольпато. LUT по лицензии CC BY-SA 4.0.\nШрифты: IBM Plex Sans и Plex Mono, SIL Open Font License. Темы камер используют шрифты Google Fonts по лицензии SIL Open Font License.
 Appearance	Оформление
-System follows the phone's dark mode. The shoot screen always stays dark; it takes the theme's accent.	«Система» следует тёмному режиму телефона. Экран съёмки всегда тёмный; он берёт акцентный цвет темы.
+Auto follows the phone's dark mode. The shoot screen always stays dark; it takes the theme's accent.	«Авто» следует тёмному режиму телефона. Экран съёмки всегда остаётся тёмным и берёт акцентный цвет темы.
 Dark	Тёмная
 System	Система
 Dark theme	Тёмная тема
@@ -805,7 +805,7 @@ Paper	Бумага
 Phone's own	Как в телефоне
 Condensed	Узкий
 Serif	С засечками
-T keeps the theme's own (Darkroom red, Leatherette brass, Chart orange, Fixer blue). Light themes get a deeper tone of the same colour.	T сохраняет цвет темы (Darkroom — красный, Leatherette — латунь, Chart — оранжевый, Fixer — синий). Светлые темы получают более глубокий тон того же цвета.
+T keeps the camera's own colour. In Light mode presets take a deeper tone of the same colour.	T сохраняет собственный цвет камеры. В светлом режиме предустановки берут более глубокий оттенок того же цвета.
 Numbers on the shoot screen (EV, shutter, ISO) stay in Plex Mono so they line up.	Числа на экране съёмки (EV, выдержка, ISO) остаются в Plex Mono, чтобы стоять ровно.
 No look  ▾	Без стиля  ▾
 Pick a look to open in the Look editor. In use: {0}	Выберите стиль для редактора. Используется: {0}
@@ -1704,7 +1704,7 @@ As many quick menus as you like, each with its own name and tiles. Open one with
 How exposure, shutter and ISO are set: dials or sliders, clicks, haptics, the volume keys.	Как задаются экспозиция, выдержка и ISO: диски или ползунки, щелчки, вибрация, кнопки громкости.
 Screen and app	Экран и приложение
 What DISP shows over the picture, view by view: grid, levels, histogram, focus peaking and more.	Что DISP показывает поверх изображения, вид за видом: сетка, уровень, гистограмма, фокус-пикинг и другое.
-Themes from camera bodies, accent colour, typeface, dark or light. The shoot screen always stays dark.	Темы по корпусам камер, акцентный цвет, шрифт, тёмное или светлое оформление. Экран съёмки всегда тёмный.
+Pick a camera, then Dark, Light or Auto (Auto follows the phone): every camera has both. Accent colour and typeface are here too. The shoot screen always stays dark.	Выберите камеру, затем «Тёмная», «Светлая» или «Авто» («Авто» следует телефону): у каждой камеры есть оба варианта. Здесь же акцентный цвет и шрифт. Экран съёмки всегда остаётся тёмным.
 The Look editor	Редактор стилей
 Tune a look on your photos or live, side by side with another. Save it to the look or as a new one; a film stock keeps your settings until you restore it.	Настройте стиль на своих фото или вживую, рядом с другим. Сохраните в этот стиль или как новый; плёнка хранит ваши настройки, пока вы не вернёте исходные.
 Every look in folders. Hold to drag, ⋯ for folder options, + Add looks to make, paste or import one. Search finds a look by name or film stock.	Все стили по папкам. Удерживайте, чтобы перетащить, ⋯ — параметры папки, + Добавить стили — создать, вставить или импортировать. Поиск находит стиль по имени или плёнке.

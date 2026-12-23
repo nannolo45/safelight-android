@@ -37,7 +37,7 @@ class Release131Test {
 
     @Test fun everyBodyHasAnIcon() {
         for (t in Themes.BODIES) assertNotNull(t.family, Themes.bodyIcon(t.family))
-        assertEquals(null, Themes.bodyIcon("chart"))
+        assertEquals(null, Themes.bodyIcon("nothing"))
     }
 
     @Test fun markSitsOnTheLookName() {

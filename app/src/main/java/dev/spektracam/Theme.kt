@@ -6,8 +6,8 @@ import android.graphics.Typeface
 import androidx.core.content.res.ResourcesCompat
 
 /**
- * Safelight's four themes (1.0). Two dark (Darkroom, Leatherette), two light (Chart, Fixer).
- * The user picks a dark one, a light one, and a mode (dark / light / system).
+ * Safelight's themes: camera bodies in their real finishes (1.5.127–1.5.130). 1.5.161: each finish has a dark and a
+ * light palette; the user picks a finish and a mode (dark / light / auto = the phone's).
  * The shoot screen is always dark: it uses the dark neutrals with the chosen theme's accent.
  */
 data class ThemeTokens(
@@ -55,6 +55,8 @@ data class ThemeTokens(
      * titanium), "brushed" (SX-70's brushed chrome).
      */
     val metal: String = "satin",
+    /** 1.5.161: the finish this palette belongs to (each finish has a dark and a light palette); "" = itself. */
+    val base: String = "",
 ) {
     /** Chrome-and-black body with a covering: satin-chrome edges, leather behind. */
     val leather: Boolean get() = texture != null
@@ -72,15 +74,6 @@ object Themes {
         c(0xFFEFEAE3), c(0xFFA79F95), c(0xFF736B62), c(0xFF2D2925),
         // 1.5.2: a brass accent (was the paper white E6E0D6, which made active controls look like any other light text: Tom, 9 Dec).
         c(0xFFD9A043), c(0xFF1A1206), c(0xFFD9A043), c(0xFF1A1206))
-    val CHART = ThemeTokens("chart", "Chart", false,
-        c(0xFFEFEFEC), c(0xFFFAFAF8), c(0xFFEEEEEA), c(0xFFD9D9D4),
-        c(0xFF111312), c(0xFF545957), c(0xFF8A8F8C), c(0xFFD8D8D3),
-        c(0xFFD9470F), c(0xFFFFFFFF), c(0xFFF06A2E), c(0xFF1A0A02))
-    val FIXER = ThemeTokens("fixer", "Fixer", false,
-        c(0xFFE8EEF1), c(0xFFF5F8FA), c(0xFFEBF0F3), c(0xFFCDD8DE),
-        c(0xFF0F1A20), c(0xFF4E5F69), c(0xFF7D8C95), c(0xFFCFD9DF),
-        c(0xFF2F7A96), c(0xFFFFFFFF), c(0xFF7FB6C9), c(0xFF0B1418))
-
     // ---- 1.5.127: camera bodies (mockups picked by Tom, 19 Dec: serious, accurate, chrome and black) ----
     private const val CHROME = 0xFFC9C9C5
     private const val CHROME_FILL = 0xFFCDCDC9
@@ -168,50 +161,85 @@ object Themes {
         line = mid(c(0xFFE8E8E4), c(0xFF141414), 0.40f), accent = c(0xFFE0483C), onAccent = c(0xFFFFFFFF), texture = "pebble",
         from = "Polaroid SX-70 Alpha 1: brushed chrome on black leather; the red shutter button.")
 
+    /**
+     * The finishes, one per real body colour. 1.5.161 (Tom, 23 Dec): Chart and Fixer are gone; every finish has a dark
+     * and a light palette ([variant]); the user picks a finish, and separately Dark / Light / Auto.
+     */
     val BODIES = listOf(M6_BLACK, M6_BRASS, M6_CHROME, fin(PEN_F, "Chrome"), PEN_F_BLACK, fin(FM2, "Chrome"), FM2_BLACK, fin(AE1P, "Chrome"), AE1P_BLACK,
         fin(T2, "Titanium").copy(metal = "blasted"), T2_BLACK, fin(ZORKI, "Chrome"), fin(HASSELBLAD, "Chrome"), HASSELBLAD_BLACK, fin(OM1, "Chrome"), OM1_BLACK,
         fin(F3, "Black paint"), F3_T, fin(SX70, "Chrome and tan").copy(metal = "brushed"), SX70_BLACK)
-    // 1.5.130 (Tom): Darkroom and Leatherette are gone from the lists (kept only as fallbacks inside the app).
-    val DARK = BODIES.filter { it.dark }
-    val LIGHT = listOf(CHART, FIXER) + BODIES.filter { !it.dark }
-    val ALL = DARK + LIGHT
 
-    /** 1.5.131 (Tom): a small outline of the camera's body beside its name; null for Chart and Fixer. */
+    /** Accent on light pages: the camera's colour, deep enough to read on pale grey (Pen F: graphite, it has no colour). */
+    private val LIGHT_ACCENT = mapOf("m6" to 0xFFC21F27, "penf" to 0xFF3A3D42, "fm2" to 0xFFC4560C, "ae1p" to 0xFF1E7D43,
+        "zorki4" to 0xFFA93224, "hb500" to 0xFFC02A35, "om1" to 0xFF2E7D4A, "f3" to 0xFFC81E15, "t2" to 0xFF2F55B5, "sx70" to 0xFFC23126)
+
+    /** [b]'s palette in light ([dark] false) or dark. Each finish keeps its plate, shutter, marks, type and covering. */
+    fun variant(b: ThemeTokens, dark: Boolean): ThemeTokens {
+        if (b.dark == dark) return b.copy(base = b.id)
+        if (!dark) {
+            // Pale silver paper (warmer for the Zorki), white cards, near-black text; the covering embossed on the pale ground.
+            val warm = b.family == "zorki4"
+            val app = c(if (warm) 0xFFE5E0D5 else 0xFFE3E3DF); val card = c(if (warm) 0xFFF7F4EE else 0xFFF6F6F3)
+            val c2 = c(if (warm) 0xFFEDE8DE else 0xFFECECE8); val ink = c(0xFF171716); val dim = c(0xFF53555A)
+            val acc = c(LIGHT_ACCENT[b.family] ?: 0xFFC21F27)
+            return b.copy(id = b.id + "-light", dark = false, base = b.id, app = app, card = card, c2 = c2, c3 = mid(c2, ink, 0.86f),
+                ink = ink, dim = dim, mute = mute(dim, app), line = c(if (warm) 0xFFCAC3B5 else 0xFFC8C8C3),
+                accent = acc, onAccent = onColor(acc), shootAccent = b.accent, shootOnAccent = b.onAccent)
+        }
+        // Dark palettes of the light finishes: Contax T2 titanium (titanium plate over charcoal), SX-70 tan (dark tan leather).
+        val tan = b.family == "sx70"
+        val app = c(if (tan) 0xFF1D1712 else 0xFF161616); val card = c(if (tan) 0xFF261F19 else 0xFF1E1E1F)
+        val c2 = c(if (tan) 0xFF302821 else 0xFF28282A); val ink = c(if (tan) 0xFFEFE9E1 else 0xFFEDECE8); val dim = c(if (tan) 0xFFB0A597 else 0xFFA3A29D)
+        return b.copy(id = b.id + "-dark", dark = true, base = b.id, app = app, card = card, c2 = c2, c3 = mid(c2, ink, 0.9f),
+            ink = ink, dim = dim, mute = mute(dim, app), line = mid(b.plate, app, 0.40f),
+            accent = b.shootAccent, onAccent = b.shootOnAccent)
+    }
+
+    val ALL = BODIES.flatMap { listOf(variant(it, true), variant(it, false)) }
+    val DARK = ALL.filter { it.dark }
+    val LIGHT = ALL.filter { !it.dark }
+
+    /** 1.5.131 (Tom): a small outline of the camera's body beside its name; null for anything else. */
     fun bodyIcon(family: String): Int? = when (family) {
         "m6" -> R.drawable.ic_cam_m6; "penf" -> R.drawable.ic_cam_penf; "fm2" -> R.drawable.ic_cam_fm2; "ae1p" -> R.drawable.ic_cam_ae1p
         "t2" -> R.drawable.ic_cam_t2; "zorki4" -> R.drawable.ic_cam_zorki; "hb500" -> R.drawable.ic_cam_hb; "om1" -> R.drawable.ic_cam_om1
         "f3" -> R.drawable.ic_cam_f3; "sx70" -> R.drawable.ic_cam_sx70; else -> null
     }
 
-    /** 1.5.129: bodies dropped from the first fifteen open as the nearest one kept. */
+    /** 1.5.129: bodies dropped from the first fifteen open as the nearest one kept; 1.5.161: Chart and Fixer too. */
     private val RETIRED = mapOf("fx3" to "ae1p", "trip35" to "om1", "p67" to "f3", "rollei" to "hb500", "holga" to "f3",
-        "darkroom" to "m6", "leatherette" to "m6")
-    fun byId(id: String?) = (RETIRED[id] ?: id).let { k -> ALL.firstOrNull { it.id == k } }
+        "darkroom" to "m6", "leatherette" to "m6", "chart" to "m6", "fixer" to "m6")
+    /** The finish (a [BODIES] entry) named by [id]: a finish id, one of its palettes' ids, or a retired id. */
+    fun finish(id: String?): ThemeTokens? {
+        val k = RETIRED[id] ?: id ?: return null
+        return BODIES.firstOrNull { it.id == k } ?: ALL.firstOrNull { it.id == k }?.let { v -> BODIES.firstOrNull { it.id == v.base } }
+    }
+    fun byId(id: String?) = (RETIRED[id] ?: id).let { k -> ALL.firstOrNull { it.id == k } ?: finish(k)?.let { f -> variant(f, f.dark) } }
+    /** Preference keys: the chosen finish, and Dark / Light / Auto ("system"). */
+    const val THEME_PREF = "theme"
+    const val MODE_PREF = "themeMode"
 
-    /** Neutrals for the shoot screen when a light theme is active. */
-    private val SHOOT_NEUTRALS = LEATHERETTE
-
-    /** The theme a given mode resolves to. [systemDark] = the phone's night mode. */
-    fun resolve(mode: String, darkId: String?, lightId: String?, systemDark: Boolean): ThemeTokens {
-        val dark = byId(darkId)?.takeIf { it.dark } ?: M6_BLACK
-        val light = byId(lightId)?.takeIf { !it.dark } ?: CHART
-        return when (mode) {
-            "light" -> light
-            "system" -> if (systemDark) dark else light
-            else -> dark
-        }
+    /**
+     * The palette for a finish and mode. [mode] = "dark", "light" or "system" (Auto: the phone's dark mode, [systemDark]).
+     * 1.5.161: before, Settings kept a dark pick and a light pick ([oldDark], [oldLight]); they are read when no finish is saved.
+     */
+    fun resolve(mode: String, finishId: String?, systemDark: Boolean, oldDark: String? = null, oldLight: String? = null): ThemeTokens {
+        val dark = when (mode) { "light" -> false; "system" -> systemDark; else -> true }
+        val f = finish(finishId) ?: finish(if (mode == "light") oldLight else oldDark)?.takeIf { RETIRED[if (mode == "light") oldLight else oldDark] == null }
+            ?: finish(oldDark) ?: M6_BLACK
+        return variant(f, dark)
     }
 
     /** The always-dark palette of the shoot screen, carrying the theme's accent. */
     fun shoot(t: ThemeTokens): ThemeTokens {
-        val n = if (t.dark) t else SHOOT_NEUTRALS
-        // 1.5.127: a light theme keeps its corners, plate, shutter and type on the shoot screen; only the colours go dark.
+        // 1.5.161: a light palette takes its own finish's dark palette (same body, plate, type and covering).
+        val n = if (t.dark) t else variant(finish(t.id) ?: M6_BLACK, true)
         return t.copy(id = t.id + "-shoot", dark = true, app = n.app, card = n.card, c2 = n.c2, c3 = n.c3, ink = n.ink, dim = n.dim,
             mute = n.mute, line = n.line, accent = t.shootAccent, onAccent = t.shootOnAccent)
     }
 
     // ---- current palette, read by Ui's colour getters ----
-    @Volatile var current: ThemeTokens = DARKROOM
+    @Volatile var current: ThemeTokens = M6_BLACK
         private set
 
     fun set(t: ThemeTokens) { current = t }
@@ -220,7 +248,7 @@ object Themes {
         val p = context.getSharedPreferences("spektracam", Context.MODE_PRIVATE)
         val night = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
-        return resolve(p.getString("themeMode", "dark") ?: "dark", p.getString("darkTheme", null), p.getString("lightTheme", null), night)
+        return resolve(p.getString(MODE_PREF, "dark") ?: "dark", p.getString(THEME_PREF, null), night, p.getString("darkTheme", null), p.getString("lightTheme", null))
     }
 
     /**

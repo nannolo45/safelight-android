@@ -48,7 +48,7 @@ class Themes15129Test {
     }
     private fun use(t: ThemeTokens, texture: String = "on") {
         prefs.edit().clear().putBoolean("introSeen", true).putString("themeMode", if (t.dark) "dark" else "light")
-            .putString(if (t.dark) "darkTheme" else "lightTheme", t.id).putString(Ui.TEXTURE_PREF, texture).commit()
+            .putString(Themes.THEME_PREF, Themes.finish(t.id)!!.id).putString(Ui.TEXTURE_PREF, texture).commit()
     }
 
     @Test fun tenBodiesWithTheirAccents() {
@@ -73,6 +73,18 @@ class Themes15129Test {
         draw(a.window.decorView, "r4-appearance-m6.png")
         prefs.edit().putString(Ui.TEXTURE_PREF, "plain").commit()
         assertNull(Ui.leather(a))
+    }
+
+    /** 1.5.161: every finish in its dark and its light palette (Appearance page), for review. */
+    @Test fun rendersEveryPalette() {
+        for (t in Themes.ALL) {
+            use(t)
+            assertEquals(t.id, Themes.selected(ctx).id)
+            val c = Robolectric.buildActivity(SettingsActivity::class.java, Intent(ctx, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_SECTION, "more").putExtra(SettingsActivity.EXTRA_GROUP, "appearance")).setup()
+            idle()
+            draw(c.get().window.decorView, "v161-${t.id}.png")
+            c.pause().stop().destroy()
+        }
     }
 
     @Test fun rendersEachBody() {

@@ -407,15 +407,15 @@ class IntroActivity : ComponentActivity() {
             }, Ui.matchWrap().apply { topMargin = dp(2f); bottomMargin = dp(8f) })
             val cur = Themes.selected(this@IntroActivity).family
             // 1.5.130: one chip per camera (its finishes are in Settings › Appearance).
-            val all = Themes.ALL.distinctBy { it.family }
+            val all = Themes.BODIES.distinctBy { it.family }
             // 1.5.127: nineteen themes now (camera bodies), so they wrap as chips.
             val rows = Ui.vstack(this@IntroActivity, 4f)
             var row: LinearLayout? = null; var used = 0
             val avail = resources.displayMetrics.widthPixels - dp(80f)
             for (t in all) {
                 val ch = Ui.iconChip(this@IntroActivity, t.name, Themes.bodyIcon(t.family), t.family == cur, 34f) {
-                    prefs.edit().putString("themeMode", if (t.dark) "dark" else "light")
-                        .putString(if (t.dark) "darkTheme" else "lightTheme", t.id).putString(Themes.ACCENT_PREF, "theme")
+                    // 1.5.161: the camera only; Dark / Light / Auto is its own choice in Settings › Appearance.
+                    prefs.edit().putString(Themes.THEME_PREF, t.id).putString(Themes.ACCENT_PREF, "theme")
                         .apply { if (t.fonts != null) putString(Fonts.PREF, "theme") }.apply()
                     recreate()
                 }

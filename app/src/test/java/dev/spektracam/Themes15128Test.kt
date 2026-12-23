@@ -47,7 +47,7 @@ class Themes15128Test {
         idle()
     }
     private fun use(t: ThemeTokens, accent: String = "theme") {
-        prefs.edit().clear().putBoolean("introSeen", true).putString("themeMode", "dark").putString("darkTheme", t.id)
+        prefs.edit().clear().putBoolean("introSeen", true).putString("themeMode", "dark").putString(Themes.THEME_PREF, t.id)
             .putString(Themes.ACCENT_PREF, accent).commit()
     }
 
@@ -66,15 +66,15 @@ class Themes15128Test {
         idle()
         draw(a.window.decorView, "appearance-m6.png")
         val chip = all(a.window.decorView).filterIsInstance<TextView>().first { it.text.toString() == "Nikon FM2" }
-        chip.performClick(); idle()
-        assertEquals("fm2", prefs.getString("darkTheme", null))
+        (chip.parent as View).performClick(); idle()
+        assertEquals("fm2", prefs.getString(Themes.THEME_PREF, null))
         assertEquals("theme", prefs.getString(Themes.ACCENT_PREF, null))
         // Rebuilt in the new theme with Appearance still open (its theme chips showing).
         val b = c.recreate().get()
         if (b !== a) idle()
         val shown = all(b.window.decorView).filter { it.isShown }.filterIsInstance<TextView>().map { it.text.toString() }
         assertEquals(Themes.FM2.id, Themes.current.id)
-        assertTrue(shown.toString(), "Nikon FM2" in shown && "Dark theme" in shown)
+        assertTrue(shown.toString(), "Nikon FM2" in shown && "Mode" in shown)
     }
 
     @Test fun looksPageHasTwoSectionsAndTheEditorFolds() {

@@ -716,7 +716,7 @@ Reset calibration	Kalibrierung zurücksetzen
 Calibration reset	Kalibrierung zurückgesetzt
 Film simulation: spektrafilm by Andrea Volpato. LUTs licensed CC BY-SA 4.0.\nType: IBM Plex Sans and Plex Mono, SIL Open Font License. Camera themes use Google Fonts faces under the SIL Open Font License.	Filmsimulation: spektrafilm von Andrea Volpato. LUTs lizenziert unter CC BY-SA 4.0.\nSchrift: IBM Plex Sans und Plex Mono, SIL Open Font License. Kamera-Themes nutzen Schriften von Google Fonts unter der SIL Open Font License.
 Appearance	Erscheinungsbild
-System follows the phone's dark mode. The shoot screen always stays dark; it takes the theme's accent.	System folgt dem Dunkelmodus des Telefons. Der Aufnahmebildschirm bleibt immer dunkel; er übernimmt die Akzentfarbe des Themes.
+Auto follows the phone's dark mode. The shoot screen always stays dark; it takes the theme's accent.	Auto folgt dem Dunkelmodus des Telefons. Der Aufnahmebildschirm bleibt immer dunkel und übernimmt die Akzentfarbe des Themes.
 Dark	Dunkel
 System	System
 Dark theme	Dunkles Theme
@@ -805,7 +805,7 @@ Paper	Papier
 Phone's own	Vom Telefon
 Condensed	Schmal
 Serif	Serifen
-T keeps the theme's own (Darkroom red, Leatherette brass, Chart orange, Fixer blue). Light themes get a deeper tone of the same colour.	T behält die Farbe des Themes (Darkroom Rot, Leatherette Messing, Chart Orange, Fixer Blau). Helle Themes bekommen einen tieferen Ton derselben Farbe.
+T keeps the camera's own colour. In Light mode presets take a deeper tone of the same colour.	T behält die eigene Farbe der Kamera. Im hellen Modus nehmen die Vorgaben einen tieferen Ton derselben Farbe.
 Numbers on the shoot screen (EV, shutter, ISO) stay in Plex Mono so they line up.	Zahlen auf dem Aufnahmebildschirm (EV, Verschluss, ISO) bleiben in Plex Mono, damit sie bündig stehen.
 No look  ▾	Kein Look  ▾
 Pick a look to open in the Look editor. In use: {0}	Wähle einen Look für den Look-Editor. In Gebrauch: {0}
@@ -1704,7 +1704,7 @@ As many quick menus as you like, each with its own name and tiles. Open one with
 How exposure, shutter and ISO are set: dials or sliders, clicks, haptics, the volume keys.	Wie Belichtung, Verschluss und ISO eingestellt werden: Einstellräder oder Regler, Klicks, Haptik, die Lautstärketasten.
 Screen and app	Bildschirm und App
 What DISP shows over the picture, view by view: grid, levels, histogram, focus peaking and more.	Was DISP über dem Bild zeigt, Ansicht für Ansicht: Raster, Wasserwaage, Histogramm, Fokus-Peaking und mehr.
-Themes from camera bodies, accent colour, typeface, dark or light. The shoot screen always stays dark.	Themes nach Kameragehäusen, Akzentfarbe, Schriftart, dunkel oder hell. Der Aufnahmebildschirm bleibt immer dunkel.
+Pick a camera, then Dark, Light or Auto (Auto follows the phone): every camera has both. Accent colour and typeface are here too. The shoot screen always stays dark.	Wähle eine Kamera, dann Dunkel, Hell oder Auto (Auto folgt dem Telefon): Jede Kamera hat beides. Akzentfarbe und Schriftart findest du auch hier. Der Aufnahmebildschirm bleibt immer dunkel.
 The Look editor	Der Look-Editor
 Tune a look on your photos or live, side by side with another. Save it to the look or as a new one; a film stock keeps your settings until you restore it.	Stimme einen Look an deinen Fotos oder live ab, neben einem anderen. Speichere ihn in den Look oder als neuen; ein Film behält deine Einstellungen, bis du ihn wiederherstellst.
 Every look in folders. Hold to drag, ⋯ for folder options, + Add looks to make, paste or import one. Search finds a look by name or film stock.	Alle Looks in Ordnern. Halte zum Ziehen, ⋯ für Ordneroptionen, + Looks hinzufügen, um einen zu erstellen, einzufügen oder zu importieren. Die Suche findet einen Look nach Name oder Film.
