@@ -32,7 +32,7 @@ object WhatsNew {
     val STEPS: Map<String, Int> = mapOf(
         "favourites" to 244, "standard" to 244,
         // 1.5.162: one camera picker plus Dark / Light / Auto; every camera in both.
-        "settings:appearance" to 248,
+        "settings:appearance" to 249,   // 1.5.163: Dark = the black body, Light = the chrome / titanium one
     )
 
     fun since(key: String) = STEPS[key] ?: 0

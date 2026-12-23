@@ -1,6 +1,6 @@
-Safelight 1.5.162
+Safelight 1.5.163
 
-- Every camera theme now comes in a dark and a light version.
-- Settings › App › Appearance: pick the camera, then Dark, Light or Auto (Auto follows the phone).
-- Chart and Fixer are gone; if you used one, you get the Leica M6.
-- The cameras sit in a two-column grid, each with a drawing of its body.
+- Dark and Light now come from each camera's real bodies: the black one is Dark, the chrome or titanium one is Light.
+- In Light the whole app is the metal itself, with the camera's black leather on the header.
+- The Leica M6 still lets you pick black chrome or worn black paint for Dark. The Zorki 4, made only in chrome, shows it on its black leatherette in Dark.
+- Text fields, check boxes and progress bars now take your accent colour instead of a fixed red.

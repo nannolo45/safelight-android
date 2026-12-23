@@ -106,7 +106,7 @@ class ThemedPopup(private val c: Context, private val anchor: View) {
             val c = d.context
             d.window?.setBackgroundDrawable(android.graphics.drawable.InsetDrawable(
                 Ui.rounded(Ui.CARD, Ui.dp(c, Ui.R_CARD).toFloat(), Ui.LINE, Ui.dp(c, 1f)), Ui.dp(c, 16f), Ui.dp(c, 24f), Ui.dp(c, 16f), Ui.dp(c, 24f)))
-            d.window?.decorView?.let { paint(it) }
+            d.window?.decorView?.let { paint(it); Ui.accentize(it) }
             for (b in listOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL)) d.getButton(b)?.let { btn ->
                 val t = btn.text?.toString() ?: ""
                 btn.setTextColor(if (b == AlertDialog.BUTTON_POSITIVE && (t.startsWith("Delete") || t.startsWith("Elimina"))) DANGER
