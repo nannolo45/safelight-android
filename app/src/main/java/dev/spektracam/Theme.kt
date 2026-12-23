@@ -80,8 +80,9 @@ object Themes {
     private const val CHROME = 0xFFC9C9C5
     private const val CHROME_FILL = 0xFFCDCDC9
     private const val BLACK_FILL = 0xFF1B1B1C
+    /** Quiet text (descriptions, notes). 1.5.166 (Tom: hard to read): nearer the secondary text (82 %, was 62 %). */
     private fun mute(dim: Int, app: Int): Int {
-        fun ch(sh: Int) = ((((dim shr sh) and 0xFF) * 0.62f + ((app shr sh) and 0xFF) * 0.38f).toInt())
+        fun ch(sh: Int) = ((((dim shr sh) and 0xFF) * 0.82f + ((app shr sh) and 0xFF) * 0.18f).toInt())
         return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
     }
     private fun mid(a: Int, b: Int, t: Float): Int {

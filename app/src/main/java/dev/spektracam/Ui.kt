@@ -312,7 +312,8 @@ object Ui {
         val acc = ColorStateList.valueOf(ACCENT)
         when (v) {
             is android.widget.EditText -> {
-                if (v.backgroundTintList == null) v.backgroundTintList = acc
+                // 1.5.166 (Tom: unreadable): never the background: Settings' fields draw their own dark surface, and a tint
+                // filled it solid accent. Only the cursor, the handles and the selection take the accent.
                 v.highlightColor = (ACCENT and 0x00FFFFFF) or 0x55000000
                 if (android.os.Build.VERSION.SDK_INT >= 29) {
                     v.textCursorDrawable = GradientDrawable().apply { setColor(ACCENT); setSize(dp(v.context, 2f), 1) }
@@ -320,10 +321,10 @@ object Ui {
                 }
             }
             is android.widget.CompoundButton -> if (v !is android.widget.Switch && v.buttonTintList == null) v.buttonTintList = acc
-            is android.widget.ProgressBar -> {
+            is SeekBar -> {}   // sliders draw their own track and thumb in the theme
+            is android.widget.ProgressBar -> if (v.progressDrawable !is GradientDrawable) {
                 if (v.progressTintList == null) v.progressTintList = acc
                 if (v.indeterminateTintList == null) v.indeterminateTintList = acc
-                if (v is SeekBar && v.thumbTintList == null) v.thumbTintList = acc
             }
             else -> {}
         }
