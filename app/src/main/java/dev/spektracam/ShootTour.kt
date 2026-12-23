@@ -135,6 +135,8 @@ class ShootTour(private val activity: Activity, private val steps: List<Step>, p
 
     /** Puts the walk over [host] and shows the first step. */
     fun start(host: ViewGroup) {
+        // 1.5.170: Settings' tour card stops standing out once the tour has been visited.
+        activity.getSharedPreferences("spektracam", android.content.Context.MODE_PRIVATE).edit().putBoolean(PREF_VISITED, true).apply()
         host.addView(this, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         if (ValueAnimator.areAnimatorsEnabled()) { alpha = 0f; animate().alpha(1f).setDuration(220).start() }
         index = -1
@@ -351,5 +353,6 @@ class ShootTour(private val activity: Activity, private val steps: List<Step>, p
     companion object {
         /** Set by setup ("Show me around") or Settings; the shoot screen starts the walk once it is ready. */
         const val PREF_PENDING = "tourPending"
+        const val PREF_VISITED = "tourVisited"
     }
 }

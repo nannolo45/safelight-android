@@ -460,8 +460,11 @@ class SettingsActivity : ComponentActivity() {
 
     /** 1.5.169 (Tom: "for new users it's not clear where the tutorial lives, make it more prominent"): first on the home page. */
     private fun tourCard() = LinearLayout(this).apply {
+        // 1.5.170 (Tom: "lose the red outline, at least if the tutorial has already been visited"): red only until then.
+        // Steps seen ([WhatsNew]) count as a visit too, for tours taken before the flag existed.
+        val visited = prefs.getBoolean(ShootTour.PREF_VISITED, false) || WhatsNew.seen(this@SettingsActivity).isNotEmpty()
         orientation = LinearLayout.VERTICAL
-        background = Ui.rounded(Ui.CARD, dp(Ui.R_CARD).toFloat(), Ui.ACCENT, dp(1f)); setPadding(dp(14f), dp(12f), dp(12f), dp(12f))
+        background = Ui.rounded(Ui.CARD, dp(Ui.R_CARD).toFloat(), if (visited) Ui.LINE else Ui.ACCENT, dp(1f)); setPadding(dp(14f), dp(12f), dp(12f), dp(12f))
         tag = "tourCard"
         addView(LinearLayout(this@SettingsActivity).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -472,7 +475,7 @@ class SettingsActivity : ComponentActivity() {
                 addView(TextView(this@SettingsActivity).apply { text = "A short walk around the camera and these settings."; textSize = 12.5f; setTextColor(Ui.MUTED) })
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
-        addView(flow(tourChips(primary = true), contentW - dp(26f)), Ui.matchWrap().apply { topMargin = dp(10f) })
+        addView(flow(tourChips(primary = !visited), contentW - dp(26f)), Ui.matchWrap().apply { topMargin = dp(10f) })
     }
 
     private fun homeRows() {

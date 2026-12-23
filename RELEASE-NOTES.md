@@ -1,4 +1,3 @@
-Safelight 1.5.169
+Safelight 1.5.170
 
-- The tour is easy to find: a "Tour and setup" card leads the Settings page, with Show me around, What's new and Set up again.
-- Setup and the tour's last step say where to find it again.
+- The Tour and setup card in Settings loses its red outline once you've taken the tour.

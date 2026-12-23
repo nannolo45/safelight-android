@@ -89,4 +89,14 @@ class SettingsTour15135Test {
         assertTrue(ctx.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getBoolean(ShootTour.PREF_PENDING, false))
         assertTrue(a.isFinishing)
     }
+
+    /** 1.5.170 (Tom: "lose the red outline, at least if the tutorial has already been visited"). */
+    @Test fun tourCardIsPlainOnceVisited() {
+        ctx.getSharedPreferences("spektracam", Context.MODE_PRIVATE).edit().putString(Tr.PREF, "en").putInt(IntroActivity.PREF, IntroActivity.VERSION)
+            .putBoolean(ShootTour.PREF_VISITED, true).apply()
+        val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        idle()
+        draw(a.window.decorView, "settings-home-visited.png")
+        assertTrue(all(a.window.decorView).first { it.tag == "tourCard" }.isShown)
+    }
 }
