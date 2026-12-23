@@ -317,7 +317,7 @@ class SettingsActivity : ComponentActivity() {
         steps += at("Feel", "How exposure, shutter and ISO are set: dials or sliders, clicks, the volume keys. The shutter's sound and vibration each have their own switch.", "controls", "feel", pC)
         val pI = "Screen and app"
         steps += at("DISP views", "What DISP shows over the picture, view by view: grid, levels, histogram, focus peaking and more.", "display", "disp", pI)
-        steps += at("Appearance", "Themes from camera bodies, accent colour, typeface, dark or light. The shoot screen always stays dark.", "more", "appearance", pI)
+        steps += at("Appearance", "Pick a camera, then Dark, Light or Auto (Auto follows the phone): every camera has both. Accent colour and typeface are here too. The shoot screen always stays dark.", "more", "appearance", pI)
         val pL = "Looks"
         steps += at("The Look editor", "Tune a look on your photos or live, side by side with another. Save it to the look or as a new one; a film stock keeps your settings until you restore it.", "looks", "lab", pL)
         steps += at("Library", "Every look in folders. Hold to drag, ⋯ for folder options, + Add looks to make, paste or import one. Search finds a look by name or film stock.", "looks", "library", pL)
@@ -2855,35 +2855,59 @@ class SettingsActivity : ComponentActivity() {
         recreate()
     }
 
-    private fun appearance() {
-        val c = card("appearance", "Appearance", "System follows the phone's dark mode. The shoot screen always stays dark; it takes the theme's accent.")
-        val modes = listOf("dark", "light", "system")
-        val mode = prefs.getString("themeMode", "dark") ?: "dark"
-        c.addView(Ui.segmented(this, listOf("Dark", Tr.t("Light", "theme"), "System"), modes.indexOf(mode).coerceAtLeast(0)) { i ->
-            prefs.edit().putString("themeMode", modes[i]).apply(); recreateKeep()
-        })
-        val darkId = Themes.byId(prefs.getString("darkTheme", null))?.takeIf { it.dark }?.id ?: Themes.M6_BLACK.id
-        val lightId = Themes.byId(prefs.getString("lightTheme", null))?.takeIf { !it.dark }?.id ?: Themes.CHART.id
-        // 1.5.127: camera-body themes join the first four, so the pickers wrap instead of being one segmented row.
-        // Picking a camera theme also sets Typeface to "Theme's own", so its type shows straight away.
-        fun pick(key: String, list: List<ThemeTokens>, cur: String) {
-            fun choose(t: ThemeTokens) {
-                // 1.5.128 (Tom): each theme brings its own accent, so picking one puts the accent back to the theme's.
-                prefs.edit().putString(key, t.id).putString(Themes.ACCENT_PREF, "theme").apply { if (t.fonts != null) putString(Fonts.PREF, "theme") }.apply(); recreateKeep()
-            }
-            val curT = list.firstOrNull { it.id == cur }
-            // 1.5.130 (Tom): one chip per camera; its real finishes (black, chrome, worn brass...) in a row under it.
-            c.addView(flow(list.distinctBy { it.family }.map { t ->
-                Ui.iconChip(this, t.name, Themes.bodyIcon(t.family), t.family == curT?.family) { if (t.family != curT?.family) choose(t) }
-            }, contentW - dp(24f)))
-            val finishes = list.filter { it.family == curT?.family }
-            if (finishes.size > 1) c.addView(Ui.segmented(this, finishes.map { it.finish }, finishes.indexOf(curT).coerceAtLeast(0)) { i -> choose(finishes[i]) })
-            curT?.from?.takeIf { it.isNotEmpty() }?.let { c.addView(note(it)) }
+    /**
+     * 1.5.161: the cameras as a two-column grid of equal tiles: the body's outline over its name (wrapped chips left
+     * odd gaps, one camera per row on a phone).
+     */
+    private fun cameraGrid(list: List<ThemeTokens>, curFamily: String, onPick: (ThemeTokens) -> Unit): View {
+        val col = Ui.vstack(this, 6f)
+        list.chunked(2).forEach { pair ->
+            col.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                pair.forEachIndexed { i, t ->
+                    val on = t.family == curFamily
+                    addView(LinearLayout(this@SettingsActivity).apply {
+                        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+                        background = Ui.rounded(if (on) Ui.SEL_FILL else Ui.CHIP, dp(Ui.R_CONTROL).toFloat(), if (on) Ui.ACCENT else Ui.LINE, dp(1f))
+                        setPadding(dp(8f), dp(8f), dp(8f), dp(7f)); isSelected = on
+                        contentDescription = t.name + if (on) ", " + Tr.t("selected") else ""
+                        Themes.bodyIcon(t.family)?.let { ic -> addView(ImageView(this@SettingsActivity).apply {
+                            setImageResource(ic); imageTintList = android.content.res.ColorStateList.valueOf(if (on) Ui.ACCENT_TEXT else Ui.SOFT)
+                            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                        }, LinearLayout.LayoutParams(dp(34f), dp(20f))) }
+                        addView(TextView(this@SettingsActivity).apply {
+                            text = t.name; textSize = 12.5f; setTextColor(Ui.PAPER); gravity = Gravity.CENTER
+                            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                        }, Ui.matchWrap().apply { topMargin = dp(4f) })
+                        setOnClickListener { onPick(t) }
+                    }, LinearLayout.LayoutParams(0, dp(62f), 1f).apply { if (i == 0) marginEnd = dp(6f) })
+                }
+                if (pair.size == 1) addView(View(this@SettingsActivity), LinearLayout.LayoutParams(0, 1, 1f))
+            }, Ui.matchWrap())
         }
-        c.addView(sub("Dark theme"))
-        pick("darkTheme", Themes.DARK, darkId)
-        c.addView(sub("Light theme"))
-        pick("lightTheme", Themes.LIGHT, lightId)
+        return col
+    }
+
+    private fun appearance() {
+        val c = card("appearance", "Appearance", "Auto follows the phone's dark mode. The shoot screen always stays dark; it takes the theme's accent.")
+        // 1.5.161 (Tom, 23 Dec): one camera picker; Dark / Light / Auto chooses that camera's dark or light palette.
+        val cur = Themes.finish(prefs.getString(Themes.THEME_PREF, null)) ?: Themes.finish(Themes.selected(this).id) ?: Themes.M6_BLACK
+        fun choose(t: ThemeTokens) {
+            // 1.5.128 (Tom): each theme brings its own accent, so picking one puts the accent back to the theme's.
+            prefs.edit().putString(Themes.THEME_PREF, t.id).putString(Themes.ACCENT_PREF, "theme").apply { if (t.fonts != null) putString(Fonts.PREF, "theme") }.apply(); recreateKeep()
+        }
+        c.addView(sub("Camera"))
+        c.addView(cameraGrid(Themes.BODIES.distinctBy { it.family }, cur.family) { t -> if (t.family != cur.family) choose(t) })
+        val finishes = Themes.BODIES.filter { it.family == cur.family }
+        if (finishes.size > 1) c.addView(Ui.segmented(this, finishes.map { it.finish }, finishes.indexOf(cur).coerceAtLeast(0)) { i -> choose(finishes[i]) },
+            Ui.matchWrap().apply { topMargin = dp(8f) })
+        cur.from.takeIf { it.isNotEmpty() }?.let { c.addView(note(it)) }
+        c.addView(sub("Mode"))
+        val modes = listOf("dark", "light", "system")
+        val mode = prefs.getString(Themes.MODE_PREF, "dark") ?: "dark"
+        c.addView(Ui.segmented(this, listOf("Dark", Tr.t("Light", "theme"), "Auto"), modes.indexOf(mode).coerceAtLeast(0)) { i ->
+            prefs.edit().putString(Themes.MODE_PREF, modes[i]).putString(Themes.THEME_PREF, cur.id).apply(); recreateKeep()
+        })
         // 1.5.3: accent colour and typeface (Tom, 9 Dec).
         // 1.5.129 (Tom: leather shouldn't be the only option): the body covering, or a plain equivalent.
         Themes.selected(this).texture?.let { kind ->
@@ -2913,7 +2937,7 @@ class SettingsActivity : ComponentActivity() {
             }
         }
         c.addView(flow(swatches, contentW - dp(24f)))
-        c.addView(note("T keeps the theme's own (Darkroom red, Leatherette brass, Chart orange, Fixer blue). Light themes get a deeper tone of the same colour."))
+        c.addView(note("T keeps the camera's own colour. In Light mode presets take a deeper tone of the same colour."))
         c.addView(sub("Typeface"))
         val tfIdx = Fonts.CHOICES.indexOfFirst { it.first == (prefs.getString(Fonts.PREF, "theme") ?: "theme") }.coerceAtLeast(0)
         c.addView(flow(Fonts.CHOICES.mapIndexed { i, (id, name) ->

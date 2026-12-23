@@ -31,12 +31,12 @@ class WhatsNew15161Test {
     @Test fun earlierInstallGetsNewStepsOnce() {
         setUpDone()
         assertTrue("code ${WhatsNew.code(ctx)}", WhatsNew.code(ctx) >= 244)
-        assertEquals(listOf("favourites", "standard"), WhatsNew.unseen(ctx))
+        assertEquals(listOf("favourites", "standard", "settings:appearance"), WhatsNew.unseen(ctx))
         WhatsNew.maybeNotify(ctx)
         assertEquals(1, shadowOf(nm).allNotifications.size)
         val n = shadowOf(nm).allNotifications[0]
         assertEquals("New in Safelight", n.extras.getString("android.title"))
-        assertEquals("2 new things to show you. Tap for a short tour.", n.extras.getString("android.text"))
+        assertEquals("3 new things to show you. Tap for a short tour.", n.extras.getString("android.text"))
         val tap = shadowOf(n.contentIntent).savedIntent
         assertTrue(tap.getBooleanExtra(WhatsNew.EXTRA, false))
         // Once per version.
@@ -44,8 +44,9 @@ class WhatsNew15161Test {
         assertEquals(0, shadowOf(nm).allNotifications.size)
         // Shown steps are no longer new.
         WhatsNew.markSeen(ctx, "favourites")
-        assertEquals(listOf("standard"), WhatsNew.unseen(ctx))
+        assertEquals(listOf("standard", "settings:appearance"), WhatsNew.unseen(ctx))
         WhatsNew.markSeen(ctx, "standard")
+        WhatsNew.markSeen(ctx, "settings:appearance")
         assertTrue(WhatsNew.unseen(ctx).isEmpty())
     }
 
@@ -64,7 +65,7 @@ class WhatsNew15161Test {
         setUpDone()
         assertFalse(WhatsNew.isNew(ctx, ""))
         assertFalse(WhatsNew.isNew(ctx, "settings:screen"))
-        assertEquals(listOf("favourites", "standard"), WhatsNew.unseen(ctx))
+        assertEquals(listOf("favourites", "standard", "settings:appearance"), WhatsNew.unseen(ctx))
     }
 
     @Test fun italianNotification() {
@@ -72,7 +73,7 @@ class WhatsNew15161Test {
         Tr.useForTest(java.io.File("src/main/assets/i18n/it.tsv").readText())
         try {
             WhatsNew.maybeNotify(ctx)
-            assertEquals("2 novità da mostrarti. Tocca per un breve giro.", shadowOf(nm).allNotifications[0].extras.getString("android.text"))
+            assertEquals("3 novità da mostrarti. Tocca per un breve giro.", shadowOf(nm).allNotifications[0].extras.getString("android.text"))
         } finally { Tr.useForTest(null) }
     }
 }

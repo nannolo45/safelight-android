@@ -51,7 +51,7 @@ class CameraThemes15127Test {
 
     private fun use(t: ThemeTokens) {
         prefs.edit().clear().putBoolean("introSeen", true).putString("themeMode", if (t.dark) "dark" else "light")
-            .putString(if (t.dark) "darkTheme" else "lightTheme", t.id).commit()
+            .putString(Themes.THEME_PREF, Themes.finish(t.id)!!.id).commit()
     }
 
     @Test fun fifteenBodiesListed() {
@@ -84,7 +84,7 @@ class CameraThemes15127Test {
     }
 
     @Test fun developSitsWithTheLooksAndTheLabIsTheLookEditor() {
-        use(Themes.DARKROOM)
+        use(Themes.M6_BLACK)
         val home = Robolectric.buildActivity(SettingsActivity::class.java, Intent(ctx, SettingsActivity::class.java)).setup().get()
         draw(home.window.decorView, "home.png")
         val homeText = all(home.window.decorView).filter { it.isShown }.filterIsInstance<TextView>().map { it.text.toString() }
