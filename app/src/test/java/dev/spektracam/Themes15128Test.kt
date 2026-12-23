@@ -73,7 +73,7 @@ class Themes15128Test {
         val b = c.recreate().get()
         if (b !== a) idle()
         val shown = all(b.window.decorView).filter { it.isShown }.filterIsInstance<TextView>().map { it.text.toString() }
-        assertEquals(Themes.FM2.id, Themes.current.id)
+        assertEquals("fm2-black", Themes.current.id)   // 1.5.163: Dark shows the black FM2
         assertTrue(shown.toString(), "Nikon FM2" in shown && "Mode" in shown)
     }
 

@@ -2890,30 +2890,41 @@ class SettingsActivity : ComponentActivity() {
 
     private fun appearance() {
         val c = card("appearance", "Appearance", "Auto follows the phone's dark mode. The shoot screen always stays dark; it takes the theme's accent.")
-        // 1.5.161 (Tom, 23 Dec): one camera picker; Dark / Light / Auto chooses that camera's dark or light palette.
+        // 1.5.161 (Tom, 23 Dec): one camera picker, then Dark / Light / Auto.
+        // 1.5.163 (Tom): the camera's real finishes are the modes: its black body is Dark, its chrome / titanium body Light.
         val cur = Themes.finish(prefs.getString(Themes.THEME_PREF, null)) ?: Themes.finish(Themes.selected(this).id) ?: Themes.M6_BLACK
+        val shown = Themes.selected(this)
         fun choose(t: ThemeTokens) {
             // 1.5.128 (Tom): each theme brings its own accent, so picking one puts the accent back to the theme's.
             prefs.edit().putString(Themes.THEME_PREF, t.id).putString(Themes.ACCENT_PREF, "theme").apply { if (t.fonts != null) putString(Fonts.PREF, "theme") }.apply(); recreateKeep()
         }
         c.addView(sub("Camera"))
         c.addView(cameraGrid(Themes.BODIES.distinctBy { it.family }, cur.family) { t -> if (t.family != cur.family) choose(t) })
-        val finishes = Themes.BODIES.filter { it.family == cur.family }
-        if (finishes.size > 1) c.addView(Ui.segmented(this, finishes.map { it.finish }, finishes.indexOf(cur).coerceAtLeast(0)) { i -> choose(finishes[i]) },
-            Ui.matchWrap().apply { topMargin = dp(8f) })
-        cur.from.takeIf { it.isNotEmpty() }?.let { c.addView(note(it)) }
         c.addView(sub("Mode"))
         val modes = listOf("dark", "light", "system")
         val mode = prefs.getString(Themes.MODE_PREF, "dark") ?: "dark"
         c.addView(Ui.segmented(this, listOf("Dark", Tr.t("Light", "theme"), "Auto"), modes.indexOf(mode).coerceAtLeast(0)) { i ->
-            prefs.edit().putString(Themes.MODE_PREF, modes[i]).putString(Themes.THEME_PREF, cur.id).apply(); recreateKeep()
+            prefs.edit().putString(Themes.MODE_PREF, modes[i]).apply(); recreateKeep()
         })
+        // Which body each mode shows; a choice only where the camera came in more than one finish on that side (M6 black chrome / black paint).
+        val fam = Themes.BODIES.filter { it.family == cur.family }
+        for (dark in listOf(true, false)) {
+            val sideList = fam.filter { it.dark == dark }
+            if (sideList.size > 1) {
+                c.addView(sub(if (dark) "Dark finish" else "Light finish"))
+                c.addView(Ui.segmented(this, sideList.map { it.finish }, sideList.indexOf(cur).coerceAtLeast(0)) { i -> choose(sideList[i]) })
+            }
+        }
+        val one = fam.size == 1
+        c.addView(note(if (one) Tr.t("{0} came in one finish only: Dark shows it on its black covering.").replace("{0}", cur.name)
+            else Tr.t("Dark: {0}. Light: {1}.").replace("{0}", Tr.t(Themes.side(cur, true).finish)).replace("{1}", Tr.t(Themes.side(cur, false).finish))))
+        shown.from.takeIf { it.isNotEmpty() }?.let { c.addView(note(it)) }
         // 1.5.3: accent colour and typeface (Tom, 9 Dec).
         // 1.5.129 (Tom: leather shouldn't be the only option): the body covering, or a plain equivalent.
         Themes.selected(this).texture?.let { kind ->
             c.addView(sub("Body texture"))
             val plain = prefs.getString(Ui.TEXTURE_PREF, "on") == "plain"
-            c.addView(Ui.segmented(this, listOf(if (kind == "titanium") "Brushed" else "Leather", "Plain"), if (plain) 1 else 0) { i ->
+            c.addView(Ui.segmented(this, listOf(if (kind == "titanium" || kind == "chrome") "Brushed" else "Leather", "Plain"), if (plain) 1 else 0) { i ->
                 prefs.edit().putString(Ui.TEXTURE_PREF, if (i == 1) "plain" else "on").apply(); recreateKeep()
             })
         }

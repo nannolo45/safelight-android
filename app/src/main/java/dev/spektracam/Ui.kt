@@ -41,8 +41,9 @@ object Ui {
         val kind = Themes.current.texture ?: return null
         if (c.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getString(TEXTURE_PREF, "on") == "plain") return null
         // Titanium is a light finish: on the (always dark) shoot screen it stays plain.
-        if (kind == "titanium" && Themes.current.dark) return null
-        val bmp = leatherTiles.getOrPut("$kind/$base") { if (kind == "titanium") grainTile(base, 0.035f) else leatherTile(base, kind) }
+        if ((kind == "titanium" || kind == "chrome") && Themes.current.dark) return null
+        // 1.5.163: a chrome body's light palette: the page is satin chrome, finely brushed.
+        val bmp = leatherTiles.getOrPut("$kind/$base") { when (kind) { "titanium" -> grainTile(base, 0.035f); "chrome" -> brushedTile(base, 256, 0.035f); else -> leatherTile(base, kind) } }
         return android.graphics.drawable.BitmapDrawable(c.resources, bmp).apply {
             setTileModeXY(android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT)
         }
@@ -143,6 +144,8 @@ object Ui {
             "brushed" -> streaks ?: brushedTile(0, 256, 0.10f).also { streaks = it }
             "satin" -> finestreaks ?: brushedTile(0, 256, 0.045f).also { finestreaks = it }
             "blasted" -> grains ?: grainTile(0, 0.05f).also { grains = it }
+            // 1.5.163: on a metal body's light palette the header plate is its black covering (leatherette, vulcanite...).
+            "leather" -> leatherTiles.getOrPut("plate/${t.cover}/${t.plate}") { leatherTile(t.plate, t.cover ?: "matte") }
             else -> null
         }
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -165,9 +168,16 @@ object Ui {
                     path.op(hp, android.graphics.Path.Op.UNION)
                 }
             }
+            if (t.metal == "leather") {
+                // The covering itself, with a soft shade toward the lower edge.
+                cv.drawPath(path, sp)
+                p.shader = android.graphics.LinearGradient(0f, b.top.toFloat(), 0f, b.bottom.toFloat(), 0x10FFFFFF, 0x30000000, android.graphics.Shader.TileMode.CLAMP)
+                cv.drawPath(path, p)
+            } else {
             p.shader = android.graphics.LinearGradient(0f, b.top.toFloat(), 0f, b.bottom.toFloat(), hi, lo, android.graphics.Shader.TileMode.CLAMP)
             cv.drawPath(path, p)
             if (streak != null) cv.drawPath(path, sp)
+            }
             if (t.metal == "paint") {
                 // Gloss enamel: a soft reflection across the upper part, no grain.
                 val y0 = b.top + (b.height() - humpH) * 0.18f + humpH; val y1 = b.top + (b.height() - humpH) * 0.55f + humpH
@@ -287,6 +297,37 @@ object Ui {
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(c, 8f); marginEnd = dp(c, 8f); gravity = Gravity.CENTER_VERTICAL }
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
+    }
+
+    /**
+     * 1.5.163 (Tom: "some writings in settings don't follow the accent colour"): platform widgets take the fixed red of
+     * android:colorAccent (text fields' line, cursor and selection handles, check boxes, progress bars, links). This
+     * dresses them in the current accent; run on every layout of a screen (Themes.apply) and on dialogs.
+     */
+    private val accentized = java.util.WeakHashMap<View, Int>()
+    fun accentize(v: View) {
+        if (v is ViewGroup) for (i in 0 until v.childCount) accentize(v.getChildAt(i))
+        if (accentized[v] == ACCENT) return
+        accentized[v] = ACCENT
+        val acc = ColorStateList.valueOf(ACCENT)
+        when (v) {
+            is android.widget.EditText -> {
+                if (v.backgroundTintList == null) v.backgroundTintList = acc
+                v.highlightColor = (ACCENT and 0x00FFFFFF) or 0x55000000
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    v.textCursorDrawable = GradientDrawable().apply { setColor(ACCENT); setSize(dp(v.context, 2f), 1) }
+                    v.textSelectHandle?.mutate()?.setTint(ACCENT); v.textSelectHandleLeft?.mutate()?.setTint(ACCENT); v.textSelectHandleRight?.mutate()?.setTint(ACCENT)
+                }
+            }
+            is android.widget.CompoundButton -> if (v !is android.widget.Switch && v.buttonTintList == null) v.buttonTintList = acc
+            is android.widget.ProgressBar -> {
+                if (v.progressTintList == null) v.progressTintList = acc
+                if (v.indeterminateTintList == null) v.indeterminateTintList = acc
+                if (v is SeekBar && v.thumbTintList == null) v.thumbTintList = acc
+            }
+            else -> {}
+        }
+        if (v is TextView) v.setLinkTextColor(ACCENT_TEXT)
     }
 
     /** Mix of [a] and [b] (t = share of a). */

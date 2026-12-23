@@ -55,8 +55,10 @@ data class ThemeTokens(
      * titanium), "brushed" (SX-70's brushed chrome).
      */
     val metal: String = "satin",
-    /** 1.5.161: the finish this palette belongs to (each finish has a dark and a light palette); "" = itself. */
+    /** 1.5.161: the finish this palette belongs to; "" = itself. */
     val base: String = "",
+    /** 1.5.163: on a light (metal) palette, the body's covering shown on the header plate (black leather on chrome). */
+    val cover: String? = null,
 ) {
     /** Chrome-and-black body with a covering: satin-chrome edges, leather behind. */
     val leather: Boolean get() = texture != null
@@ -161,29 +163,56 @@ object Themes {
         line = mid(c(0xFFE8E8E4), c(0xFF141414), 0.40f), accent = c(0xFFE0483C), onAccent = c(0xFFFFFFFF), texture = "pebble",
         from = "Polaroid SX-70 Alpha 1: brushed chrome on black leather; the red shutter button.")
 
+    /** The dark drawing of each metal finish (chrome plate on black leather): its shoot screen, and the Zorki's Dark. */
+    private val DARK_TWIN = HashMap<String, ThemeTokens>()
+    /** Accent on light pages: the camera's colour, deep enough to read on metal (Pen F: graphite, it has no colour). */
+    private val LIGHT_ACCENT = mapOf("m6" to 0xFFC21F27, "penf" to 0xFF3A3D42, "fm2" to 0xFFB54F0B, "ae1p" to 0xFF1C7540,
+        "zorki4" to 0xFFA93224, "hb500" to 0xFFB82733, "om1" to 0xFF2B7546, "f3" to 0xFFC81E15, "t2" to 0xFF2F55B5, "sx70" to 0xFFC23126)
+
     /**
-     * The finishes, one per real body colour. 1.5.161 (Tom, 23 Dec): Chart and Fixer are gone; every finish has a dark
-     * and a light palette ([variant]); the user picks a finish, and separately Dark / Light / Auto.
+     * 1.5.163 (Tom: "the black version could be the dark theme, while the aluminium/steel or titanium version could be the
+     * light theme. Then all the interface has to follow"): a chrome or titanium body as a light palette. The page is the
+     * metal itself (satin chrome, or champagne titanium), the header plate is the body's black covering, the text is the
+     * black of its engraving. [d] is the same body drawn dark (chrome plate on black leather), kept for the shoot screen.
      */
-    val BODIES = listOf(M6_BLACK, M6_BRASS, M6_CHROME, fin(PEN_F, "Chrome"), PEN_F_BLACK, fin(FM2, "Chrome"), FM2_BLACK, fin(AE1P, "Chrome"), AE1P_BLACK,
-        fin(T2, "Titanium").copy(metal = "blasted"), T2_BLACK, fin(ZORKI, "Chrome"), fin(HASSELBLAD, "Chrome"), HASSELBLAD_BLACK, fin(OM1, "Chrome"), OM1_BLACK,
-        fin(F3, "Black paint"), F3_T, fin(SX70, "Chrome and tan").copy(metal = "brushed"), SX70_BLACK)
+    private fun metal(d: ThemeTokens, finish: String, page: String, from: String = d.from): ThemeTokens {
+        val ti = page == "titanium"; val warm = d.family == "zorki4"
+        val app = c(when { ti -> 0xFFCFC5AD; warm -> 0xFFC7C2B6; else -> 0xFFC9C9C5 })
+        val card = c(when { ti -> 0xFFF2EDE2; warm -> 0xFFEEEAE2; else -> 0xFFEDEDEA })
+        val c2 = c(when { ti -> 0xFFE6DFD0; warm -> 0xFFE2DDD2; else -> 0xFFE0E0DC })
+        val ink = c(0xFF151515); val dim = c(0xFF46484C)
+        val acc = c(LIGHT_ACCENT[d.family] ?: 0xFFC21F27)
+        return d.copy(finish = finish, from = from, dark = false, app = app, card = card, c2 = c2, c3 = mid(c2, ink, 0.86f), ink = ink, dim = dim,
+            mute = mute(dim, app), line = c(when { ti -> 0xFFA59B84; warm -> 0xFFA19B8E; else -> 0xFFA2A29E }),
+            accent = acc, onAccent = onColor(acc), shootAccent = d.accent, shootOnAccent = d.onAccent,
+            plate = c(if (d.family == "f3") 0xFF141415 else 0xFF1E1E1F), plateInk = c(0xFFE4E4E0), metal = "leather",
+            cover = d.texture ?: "matte", texture = page, wear = 0, stripe = 0).also { DARK_TWIN[d.id] = d }
+    }
 
-    /** Accent on light pages: the camera's colour, deep enough to read on pale grey (Pen F: graphite, it has no colour). */
-    private val LIGHT_ACCENT = mapOf("m6" to 0xFFC21F27, "penf" to 0xFF3A3D42, "fm2" to 0xFFC4560C, "ae1p" to 0xFF1E7D43,
-        "zorki4" to 0xFFA93224, "hb500" to 0xFFC02A35, "om1" to 0xFF2E7D4A, "f3" to 0xFFC81E15, "t2" to 0xFF2F55B5, "sx70" to 0xFFC23126)
+    /**
+     * The finishes, one per real body colour. 1.5.163: black bodies are the dark palettes, chrome / titanium / tan ones
+     * the light palettes; Dark / Light / Auto picks between a camera's finishes (Themes.resolve).
+     */
+    val BODIES = listOf(M6_BLACK, M6_BRASS, metal(M6_CHROME, "Silver chrome", "chrome"),
+        metal(fin(PEN_F, "Chrome"), "Chrome", "chrome"), PEN_F_BLACK,
+        metal(fin(FM2, "Chrome"), "Chrome", "chrome"), FM2_BLACK,
+        metal(fin(AE1P, "Chrome"), "Chrome", "chrome"), AE1P_BLACK,
+        fin(T2, "Titanium").copy(metal = "blasted"), T2_BLACK,
+        metal(fin(ZORKI, "Chrome"), "Chrome", "chrome"),
+        metal(fin(HASSELBLAD, "Chrome"), "Chrome", "chrome"), HASSELBLAD_BLACK,
+        metal(fin(OM1, "Chrome"), "Chrome", "chrome"), OM1_BLACK,
+        fin(F3, "Black paint"), metal(F3_T, "Titanium (F3/T)", "titanium"),
+        fin(SX70, "Chrome and tan").copy(metal = "brushed"), SX70_BLACK)
 
-    /** [b]'s palette in light ([dark] false) or dark. Each finish keeps its plate, shutter, marks, type and covering. */
+    /** [b]'s palette in light ([dark] false) or dark, for a camera with no real finish on that side. */
     fun variant(b: ThemeTokens, dark: Boolean): ThemeTokens {
         if (b.dark == dark) return b.copy(base = b.id)
+        DARK_TWIN[b.id]?.takeIf { dark }?.let { return it.copy(id = b.id + "-dark", base = b.id, finish = b.finish) }
         if (!dark) {
-            // Pale silver paper (warmer for the Zorki), white cards, near-black text; the covering embossed on the pale ground.
-            val warm = b.family == "zorki4"
-            val app = c(if (warm) 0xFFE5E0D5 else 0xFFE3E3DF); val card = c(if (warm) 0xFFF7F4EE else 0xFFF6F6F3)
-            val c2 = c(if (warm) 0xFFEDE8DE else 0xFFECECE8); val ink = c(0xFF171716); val dim = c(0xFF53555A)
+            val app = c(0xFFE3E3DF); val card = c(0xFFF6F6F3); val c2 = c(0xFFECECE8); val ink = c(0xFF171716); val dim = c(0xFF53555A)
             val acc = c(LIGHT_ACCENT[b.family] ?: 0xFFC21F27)
             return b.copy(id = b.id + "-light", dark = false, base = b.id, app = app, card = card, c2 = c2, c3 = mid(c2, ink, 0.86f),
-                ink = ink, dim = dim, mute = mute(dim, app), line = c(if (warm) 0xFFCAC3B5 else 0xFFC8C8C3),
+                ink = ink, dim = dim, mute = mute(dim, app), line = c(0xFFC8C8C3),
                 accent = acc, onAccent = onColor(acc), shootAccent = b.accent, shootOnAccent = b.onAccent)
         }
         // Dark palettes of the light finishes: Contax T2 titanium (titanium plate over charcoal), SX-70 tan (dark tan leather).
@@ -195,7 +224,12 @@ object Themes {
             accent = b.shootAccent, onAccent = b.shootOnAccent)
     }
 
-    val ALL = BODIES.flatMap { listOf(variant(it, true), variant(it, false)) }
+    /** The palette a finish shows in a mode: the finish itself, the camera's finish on that side, or (Zorki: chrome only) a drawing of it. */
+    fun side(f: ThemeTokens, dark: Boolean): ThemeTokens =
+        if (f.dark == dark) f else BODIES.firstOrNull { it.family == f.family && it.dark == dark } ?: variant(f, dark)
+
+    /** Every palette that can show: the real finishes, and the drawn side of cameras that came in one colour. */
+    val ALL = BODIES + BODIES.distinctBy { it.family }.flatMap { f -> listOf(true, false).filter { d -> BODIES.none { it.family == f.family && it.dark == d } }.map { variant(f, it) } }
     val DARK = ALL.filter { it.dark }
     val LIGHT = ALL.filter { !it.dark }
 
@@ -213,6 +247,7 @@ object Themes {
     fun finish(id: String?): ThemeTokens? {
         val k = RETIRED[id] ?: id ?: return null
         return BODIES.firstOrNull { it.id == k } ?: ALL.firstOrNull { it.id == k }?.let { v -> BODIES.firstOrNull { it.id == v.base } }
+            ?: BODIES.firstOrNull { it.id == k.removeSuffix("-light").removeSuffix("-dark") }   // 1.5.162's generated palettes
     }
     fun byId(id: String?) = (RETIRED[id] ?: id).let { k -> ALL.firstOrNull { it.id == k } ?: finish(k)?.let { f -> variant(f, f.dark) } }
     /** Preference keys: the chosen finish, and Dark / Light / Auto ("system"). */
@@ -227,12 +262,14 @@ object Themes {
         val dark = when (mode) { "light" -> false; "system" -> systemDark; else -> true }
         val f = finish(finishId) ?: finish(if (mode == "light") oldLight else oldDark)?.takeIf { RETIRED[if (mode == "light") oldLight else oldDark] == null }
             ?: finish(oldDark) ?: M6_BLACK
-        return variant(f, dark)
+        return side(f, dark)
     }
 
     /** The always-dark palette of the shoot screen, carrying the theme's accent. */
     fun shoot(t: ThemeTokens): ThemeTokens {
-        // 1.5.161: a light palette takes its own finish's dark palette (same body, plate, type and covering).
+        // 1.5.163: a metal body's shoot screen is that body drawn dark: chrome top plate over its black covering.
+        DARK_TWIN[t.id]?.let { d -> return d.copy(id = t.id + "-shoot", accent = t.shootAccent, onAccent = t.shootOnAccent) }
+        // 1.5.161: other light palettes take their finish's dark palette (same body, plate, type and covering).
         val n = if (t.dark) t else variant(finish(t.id) ?: M6_BLACK, true)
         return t.copy(id = t.id + "-shoot", dark = true, app = n.app, card = n.card, c2 = n.c2, c3 = n.c3, ink = n.ink, dim = n.dim,
             mute = n.mute, line = n.line, accent = t.shootAccent, onAccent = t.shootOnAccent)
@@ -306,6 +343,8 @@ object Themes {
         // 1.2.9: content kept clear of the navigation buttons, and the Italian translation.
         SystemBars.apply(a)
         Tr.attach(a)
+        // 1.5.163: platform widgets (text fields, check boxes, progress bars, links) in the accent, not android's fixed red.
+        a.window.decorView.viewTreeObserver.addOnGlobalLayoutListener { Ui.accentize(a.window.decorView) }
     }
 }
 

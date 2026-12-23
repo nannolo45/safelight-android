@@ -11,30 +11,35 @@ class ThemeTest {
     }
     private fun contrast(a: Int, b: Int): Double { val x = lum(a); val y = lum(b); return (maxOf(x, y) + 0.05) / (minOf(x, y) + 0.05) }
 
-    @Test fun everyFinishIsDarkAndLight() {
-        // 1.5.161 (Tom): Chart and Fixer are gone; every camera finish has a dark and a light palette.
-        assertEquals("m6", Themes.DARK.first().id)
-        assertEquals(Themes.BODIES.size, Themes.DARK.size)
-        assertEquals(Themes.BODIES.size, Themes.LIGHT.size)
+    @Test fun blackBodiesAreDarkMetalBodiesLight() {
+        // 1.5.163 (Tom): a camera's black body is its dark theme, its chrome / steel / titanium body its light theme.
         assertTrue(Themes.ALL.none { it.id == "chart" || it.id == "fixer" })
-        for (b in Themes.BODIES) {
-            val d = Themes.variant(b, true); val l = Themes.variant(b, false)
-            assertTrue(b.id, d.dark && !l.dark && d.family == l.family && d.plate == l.plate && d.fonts == l.fonts)
-            assertEquals(b.id, Themes.finish(d.id)?.id); assertEquals(b.id, Themes.finish(l.id)?.id)
+        for (fam in Themes.BODIES.map { it.family }.distinct()) {
+            val f = Themes.BODIES.first { it.family == fam }
+            assertTrue(fam, Themes.side(f, true).dark && !Themes.side(f, false).dark)
         }
+        for (id in listOf("m6-chrome", "penf", "fm2", "ae1p", "zorki4", "hb500", "om1", "f3-titanium", "t2", "sx70")) assertTrue(id, !Themes.byId(id)!!.dark)
+        for (id in listOf("m6", "m6-brass", "penf-black", "fm2-black", "ae1p-black", "hb500-black", "om1-black", "f3", "t2-black", "sx70-black")) assertTrue(id, Themes.byId(id)!!.dark)
+        // Chrome pages: the plate is the body's black covering; the shoot screen draws the chrome body dark.
+        val fm2 = Themes.byId("fm2")!!
+        assertEquals("leather", fm2.metal); assertEquals("pebble", fm2.cover); assertEquals("chrome", fm2.texture)
+        val s = Themes.shoot(fm2); assertTrue(s.dark); assertEquals("satin", s.metal); assertEquals("pebble", s.texture)
+        // The Zorki came in chrome only: Dark draws it on its black leatherette.
+        assertEquals("zorki4-dark", Themes.side(Themes.byId("zorki4")!!, true).id)
     }
 
     @Test fun resolveModes() {
         assertEquals("m6", Themes.resolve("dark", null, false).id)
-        assertEquals("m6-light", Themes.resolve("light", null, false).id)
+        assertEquals("m6-chrome", Themes.resolve("light", null, false).id)
         assertEquals("m6", Themes.resolve("dark", "darkroom", false).id)   // old pick moves to the Leica M6
-        assertEquals("fm2-black", Themes.resolve("system", "fm2-black", true).id)
-        assertEquals("fm2-black-light", Themes.resolve("system", "fm2-black", false).id)
-        assertEquals("t2-dark", Themes.resolve("dark", "t2", false).id)
-        // Before 1.5.161: a dark pick and a light pick. The light one wins in Light mode unless it was Chart/Fixer.
-        assertEquals("om1", Themes.resolve("dark", null, false, "om1", "chart").id)
-        assertEquals("om1-light", Themes.resolve("light", null, false, "om1", "fixer").id)
-        assertEquals("t2", Themes.resolve("light", null, false, "om1", "t2").id)
+        assertEquals("m6-brass", Themes.resolve("dark", "m6-brass", false).id)
+        assertEquals("m6-chrome", Themes.resolve("light", "m6-brass", false).id)
+        assertEquals("fm2-black", Themes.resolve("system", "fm2", true).id)
+        assertEquals("fm2", Themes.resolve("system", "fm2-black", false).id)
+        assertEquals("fm2", Themes.resolve("light", "fm2-light", false).id)   // 1.5.162's generated palette
+        assertEquals("t2-black", Themes.resolve("dark", "t2", false).id)
+        assertEquals("om1-black", Themes.resolve("dark", null, false, "om1", "chart").id)
+        assertEquals("om1", Themes.resolve("light", null, false, "om1", "fixer").id)
     }
 
     @Test fun shootScreenIsAlwaysDark() {
