@@ -1380,7 +1380,7 @@ class CameraController(private val context: Context, private val listener: Liste
      * The preview always runs auto-exposure, so the scene is metered continuously. Manual values are
      * applied to the still capture only; the preview shows their effect as a shader gain.
      */
-    private fun applyExposure(b: CaptureRequest.Builder, preview: Boolean) {
+    private fun applyExposure(b: CaptureRequest.Builder, preview: Boolean, flash: Boolean = false) {
         val ae = pae
         if (ae != null && preview && paeTracking && isManual) {
             // 1.3.7: manual exposure, shown by the sensor itself (as far as a live frame allows: at most 1/15 s, the
@@ -1406,7 +1406,7 @@ class CameraController(private val context: Context, private val listener: Liste
             b.set(CaptureRequest.SENSOR_FRAME_DURATION, max(exp, 33_333_333L))
             return
         }
-        val m = if (preview) null else resolvedManual()
+        val m = if (preview) null else resolvedManual() ?: (if (flash) null else phoneMinSplit())
         if (m == null) {
             b.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON)
             if (chars?.get(CameraCharacteristics.CONTROL_AE_LOCK_AVAILABLE) == true) b.set(CaptureRequest.CONTROL_AE_LOCK, aeLock || flashLocked)
@@ -1421,6 +1421,26 @@ class CameraController(private val context: Context, private val listener: Liste
         b.set(CaptureRequest.SENSOR_EXPOSURE_TIME, exp)
         b.set(CaptureRequest.SENSOR_SENSITIVITY, iso)
         b.set(CaptureRequest.SENSOR_FRAME_DURATION, max(exp, 33_333_333L))
+        keepBoost(b)
+    }
+
+    /**
+     * 1.5.167: Min shutter with the Standard camera look: the phone keeps metering on the preview; a photo it would take
+     * slower than the minimum is taken at the minimum with more ISO, everything else still the phone's. Null: not needed.
+     */
+    private fun phoneMinSplit(): Pair<Long, Int>? {
+        if (!phoneSession || video != null || !manualSensor || isManual) return null
+        val c = chars ?: return null
+        val isoR = c.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE) ?: return null
+        val expR = c.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE) ?: return null
+        return minShutterSplit(lastMeteredExp, lastMeteredIso, minShutterNs, isoR.upper, expR.lower)
+    }
+
+    /** The phone's exposure can include digital gain after the RAW ([lastBoost], %): a photo with its exposure set needs the same. */
+    @Volatile private var lastBoost = 100
+    private fun keepBoost(b: CaptureRequest.Builder) {
+        val r = chars?.get(CameraCharacteristics.CONTROL_POST_RAW_SENSITIVITY_BOOST_RANGE) ?: return
+        if (phoneSession && video == null) b.set(CaptureRequest.CONTROL_POST_RAW_SENSITIVITY_BOOST, lastBoost.coerceIn(r.lower, r.upper))
     }
 
     /**
@@ -1584,6 +1604,7 @@ class CameraController(private val context: Context, private val listener: Liste
             val exp = result.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: return
             val iso = result.get(CaptureResult.SENSOR_SENSITIVITY) ?: return
             lastMeteredExp = exp; lastMeteredIso = iso
+            lastBoost = result.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST) ?: 100
             result.get(CaptureResult.LENS_FOCUS_DISTANCE)?.let { lastFocusDiopters = it }
             compEv = (result.get(CaptureResult.CONTROL_AE_EXPOSURE_COMPENSATION) ?: 0) * (compStepEv() ?: 0f)
             frameSink?.let { sink ->
@@ -1616,7 +1637,9 @@ class CameraController(private val context: Context, private val listener: Liste
                 if (g.red > 0f && g.blue > 0f) { val (i1, i2) = ill(); val m = calMats(); liveCct = SensorColor.cctOf(m[2], m[3], i1, i2, floatArrayOf(gg / g.red, 1f, gg / g.blue)) }
             }
             if (n++ % 6 != 0) return
-            main.post { listener.onMetered(exp, iso) }
+            // Shown and used as the photo will be taken.
+            val (metE, metI) = phoneMinSplit() ?: (exp to iso)
+            main.post { listener.onMetered(metE, metI) }
             val m = if (video != null) null else resolvedManual()
             // (manual × ISO) / what auto would use: the film exposure placed on the frame follows the manual offset.
             val gain = if (m == null) 1f
@@ -1896,7 +1919,7 @@ class CameraController(private val context: Context, private val listener: Liste
                     b.set(CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE, CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE_ON)
                 }
                 applyCommon(b)
-                applyExposure(b, preview = false)
+                applyExposure(b, preview = false, flash = fire || flashPlan != null)
                 if (!useRaw && !phoneSession) applyOwnStillProcessing(b)
                 if (flashPlan != null) {
                     b.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
@@ -2296,7 +2319,8 @@ class CameraController(private val context: Context, private val listener: Liste
             val jr = jpegReader ?: return@post
             val useRaw = wantRaw && rawInSession && rawReader != null
             val rr = if (useRaw) rawReader else null
-            val (exp, iso) = resolvedManual() ?: run {
+            val minSplit = phoneMinSplit()
+            val (exp, iso) = resolvedManual() ?: minSplit ?: run {
                 val isoR = c.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
                 val expR = c.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
                 lastMeteredExp.coerceIn(expR?.lower ?: 1L, expR?.upper ?: Long.MAX_VALUE) to lastMeteredIso.coerceIn(isoR?.lower ?: 1, isoR?.upper ?: Int.MAX_VALUE)
@@ -2309,7 +2333,7 @@ class CameraController(private val context: Context, private val listener: Liste
                 ?: List(n0) { exp to iso }
             val n = perFrame.size
             if (n < 1) return@post
-            val phoneAe = !manualSensor || (phoneSession && plan == null && !isManual)
+            val phoneAe = !manualSensor || (phoneSession && plan == null && !isManual && minSplit == null)
 
             // Everything is matched by sensor timestamp: results, RAW images and JPEGs can arrive in any interleaving.
             val results = HashMap<Long, TotalCaptureResult>()
@@ -2407,6 +2431,7 @@ class CameraController(private val context: Context, private val listener: Liste
                         b.set(CaptureRequest.SENSOR_EXPOSURE_TIME, exp)
                         b.set(CaptureRequest.SENSOR_SENSITIVITY, iso)
                         b.set(CaptureRequest.SENSOR_FRAME_DURATION, max(exp, 33_333_333L))
+                        keepBoost(b)
                     }
                     // Pictures that are merged must not change colour between two frames.
                     if ((jpegAll || rr == null) && c.get(CameraCharacteristics.CONTROL_AWB_LOCK_AVAILABLE) == true) b.set(CaptureRequest.CONTROL_AWB_LOCK, true)
