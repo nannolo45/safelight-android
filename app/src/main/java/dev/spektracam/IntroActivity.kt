@@ -223,9 +223,7 @@ class IntroActivity : ComponentActivity() {
         col.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
         col.addView(Ui.caps(this, "Language"), Ui.matchWrap().apply { bottomMargin = dp(6f) })
         val lang = prefs.getString(Tr.PREF, "auto") ?: "auto"
-        col.addView(Ui.segmented(this, Tr.CHOICES.map { it.second }, Tr.CHOICES.indexOfFirst { it.first == lang }.coerceAtLeast(0)) { i ->
-            prefs.edit().putString(Tr.PREF, Tr.CHOICES[i].first).apply(); recreate()
-        }, Ui.matchWrap())
+        col.addView(Ui.languages(this, lang) { prefs.edit().putString(Tr.PREF, it).apply(); recreate() }, Ui.matchWrap())
         col.addView(View(this), LinearLayout.LayoutParams(1, dp(12f)))
         // The one entrance animation: the cassette settles in.
         if (ValueAnimator.areAnimatorsEnabled()) {

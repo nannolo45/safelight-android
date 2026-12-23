@@ -89,11 +89,11 @@ object PhoneCheck {
 
     fun forget() { memo = null }
 
-    @Volatile private var memoLang = false
+    @Volatile private var memoLang = ""
 
     fun run(context: Context): Report {
-        memo?.takeIf { memoLang == Tr.active }?.let { return it }
-        memoLang = Tr.active
+        memo?.takeIf { memoLang == Tr.lang }?.let { return it }
+        memoLang = Tr.lang
         val found = Lenses.get(context)
         val cm = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
         val test = testFacts

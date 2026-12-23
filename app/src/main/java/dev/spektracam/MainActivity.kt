@@ -70,8 +70,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private lateinit var trayTitle: TextView
     private lateinit var trayContent: FrameLayout
     private lateinit var pinnedBar: LinearLayout
-    /** Whether this screen was built in Italian (1.2.9). */
-    private var trActive = false
+    /** The language this screen was built in (1.2.9). */
+    private var trLang = "en"
     /** 1.5.128: the theme the screen was built in; a theme picked in Settings rebuilds it (the top plate kept the old one). */
     private var themeAtCreate = ""
     private lateinit var shutter: ImageButton
@@ -352,7 +352,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             if (old.isNotEmpty()) Thread { old.forEach { it.deleteRecursively() } }.start()
         }
         Themes.apply(this, shoot = true)
-        trActive = Tr.active
+        trLang = Tr.lang
         setContentView(R.layout.activity_main)
         themeAtCreate = Themes.current.id + "|" + Fonts.chosen + "|" + Themes.current.accent
         // 1.5.128: chrome-and-black bodies sit on pebble-grain leatherette.
@@ -483,7 +483,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         resumed = true
         Themes.apply(this, shoot = true)
         // 1.2.9: the language was changed in Settings: build the screen again in it.
-        if (Tr.active != trActive || themeAtCreate != Themes.current.id + "|" + Fonts.chosen + "|" + Themes.current.accent) { recreate(); return }
+        if (Tr.lang != trLang || themeAtCreate != Themes.current.id + "|" + Fonts.chosen + "|" + Themes.current.accent) { recreate(); return }
         findViewById<TextView>(R.id.trayTitle)?.apply { setTextColor(Ui.ACCENT); letterSpacing = 0f; textSize = 14f; typeface = Fonts.sansSemi }
         shutter.background = shutterDrawable()
         // Lab, Looks and Settings edit the stored library and controls: reload them.
@@ -6309,7 +6309,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.159"
+        const val VERSION = "1.5.160"
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"

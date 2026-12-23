@@ -356,6 +356,17 @@ object Ui {
         }
     }
 
+    /** The language choice (1.5.160): Automatic on its own line, the languages below it in equal widths. */
+    fun languages(c: Context, current: String, onPick: (String) -> Unit): View = vstack(c, 6f).apply {
+        val on = Tr.CHOICES.firstOrNull { it.first == current }?.first ?: "auto"
+        for (part in listOf(Tr.CHOICES.take(1), Tr.CHOICES.drop(1))) addView(LinearLayout(c).apply {
+            part.forEachIndexed { i, (code, name) ->
+                addView(chip(c, name, code == on) { if (code != on) onPick(code) }.apply { setPadding(dp(c, 4f), 0, dp(c, 4f), 0) },
+                    LinearLayout.LayoutParams(0, dp(c, 38f), 1f).apply { if (i > 0) marginStart = dp(c, 6f) })
+            }
+        }, matchWrap())
+    }
+
     fun chip(c: Context, text: String, on: Boolean, heightDp: Float = 36f, onClick: () -> Unit) = TextView(c).apply {
         this.text = text
         textSize = 13f

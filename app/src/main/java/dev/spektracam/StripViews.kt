@@ -179,7 +179,7 @@ object StripViews {
 
     /** "12 looks" (or "5 types") for a view, with no strip filters on. */
     fun countLabel(id: String, lib: LookLibrary, smarts: List<SmartView>): String =
-        if (id == LookTypes.VIEW_TYPES) Tr.t("5 types") else looks(lib, smarts, id, LookTypes.COLOUR, LookTypes.ANY, LookTypes.ANY).size.let { "$it " + Tr.t(if (it == 1) "look" else "looks") }
+        if (id == LookTypes.VIEW_TYPES) Tr.t("5 types") else looks(lib, smarts, id, LookTypes.COLOUR, LookTypes.ANY, LookTypes.ANY).size.let { Tr.t(if (it == 1) "1 look" else "$it looks") }
 
     /** A smart view's sources: all, base, favourites, recent, then each visible top-level folder of yours. */
     fun sources(lib: LookLibrary): List<Pair<String, String>> =
@@ -311,7 +311,7 @@ object SmartViewEditor {
         val preview = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
         fun refresh() {
             val ls = StripViews.smartLooks(lib, SmartView("", "", src(), type(), light(), chroma()))
-            count.text = "${ls.size} " + Tr.t(if (ls.size == 1) "look" else "looks") + if (nameIn.text.isNullOrBlank()) " · " + StripViews.autoName(lib, src(), type(), light(), chroma()) else ""
+            count.text = Tr.t(if (ls.size == 1) "1 look" else "${ls.size} looks") + if (nameIn.text.isNullOrBlank()) " · " + StripViews.autoName(lib, src(), type(), light(), chroma()) else ""
             preview.removeAllViews()
             ls.take(8).forEach { e ->
                 preview.addView(ImageView(c).apply { setImageDrawable(Canister.drawable(e)); scaleType = ImageView.ScaleType.FIT_XY; contentDescription = e.name },
