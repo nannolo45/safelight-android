@@ -1841,3 +1841,5 @@ Night, HDR, Live ND, multi exposure, live composite and focus stack work with St
 This camera can't set its focus by hand	Эта камера не позволяет настроить фокус вручную
 This camera can't set its shutter speed by hand	Эта камера не позволяет настроить выдержку вручную
 Finish the multiple exposure with the camera it was started with	Завершите мультиэкспозицию той камерой, которой начали
+{0}: only with film looks. Standard camera is the phone's own picture.	{0}: только для плёночных стилей. Стандартная камера показывает снимок самого телефона.
+{0}: not available	{0}: недоступно

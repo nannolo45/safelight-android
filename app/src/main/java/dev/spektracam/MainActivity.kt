@@ -171,6 +171,11 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private var cameraUp = false
     private var phoneSwitching = false
 
+    /** Whether the controls are shown for Standard camera ([QuickMenu.FILM_ONLY] unavailable). */
+    private var phoneUi = false
+    /** Why a control does nothing now ([QuickMenu.FILM_ONLY]). */
+    private fun filmOnly(name: String) = flash(Tr.t("{0}: only with film looks. Standard camera is the phone's own picture.").replace("{0}", Tr.t(name)))
+
     /**
      * Hands exposure, white balance and picture to the phone while the Standard camera look is on, and takes them back
      * after it. The camera reopens for it (the RAW viewfinder has none of the phone's processing); not while recording or
@@ -179,6 +184,14 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private fun syncPhoneLook() {
         val want = lib.working.phone
         renderer.phone = want
+        // 1.5.165: the controls that only film looks use become unavailable, or come back with their settings.
+        if (want != phoneUi) {
+            phoneUi = want
+            if (::uiHost.isInitialized) glView.post {
+                cbarKey = null; refreshPinnedValues(); refreshOverlay()
+                if (Controls.quickNum(openMenu) != null || openMenu in setOf("creative", "exp", "wb", "base")) refreshOpenMenu()
+            }
+        }
         if (!::camera.isInitialized) return
         camera.phoneEv = evThirds / 3f
         val busy = recorder != null || night != null || composite != null || burstLeft > 0
@@ -888,23 +901,47 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         if (want != nightHint) { nightHint = want; runOnUiThread { refreshOverlay() } }
     }
 
-    private fun nightHintTapped(e: MotionEvent): Boolean {
+    /** The badge under a touch on the preview (the overlay lies over the preview, but not always at the same place). */
+    private fun badgeUnder(e: MotionEvent): String? {
         val a = IntArray(2); val o = IntArray(2); glView.getLocationOnScreen(a); overlay.getLocationOnScreen(o)
-        val hit = overlay.badgeAt(e.x + a[0] - o[0], e.y + a[1] - o[1])
-        // 1.5.73: a creative mode's / filter's badge brings its hidden panel back (1.5.74: that item's panel).
-        val item = if (hit == null) null else creativeActive().firstOrNull { itemBadge(it) == hit }
-        if (item != null) {
-            if (store.haptics) glView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            if (!cbarHidden && cbarFocus == item) hideCbar(true) else { cbarFocus = item; hideCbar(false) }
-            return true
+        return overlay.badgeAt(e.x + a[0] - o[0], e.y + a[1] - o[1])
+    }
+
+    /** 1.5.73: a creative mode's / filter's badge brings its hidden panel back (1.5.74: that item's panel). */
+    private fun itemBadgeTapped(e: MotionEvent): Boolean {
+        val hit = badgeUnder(e) ?: return false
+        val item = creativeActive().firstOrNull { itemBadge(it) == hit } ?: return false
+        if (store.haptics) glView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        if (!cbarHidden && cbarFocus == item) hideCbar(true) else { cbarFocus = item; hideCbar(false) }
+        return true
+    }
+
+    private var hintPressed = false
+    private var hintX = 0f; private var hintY = 0f
+
+    /**
+     * 1.5.165 (Tom: tapping the suggestion did nothing): the night suggestion is a button. It answers when the finger
+     * lifts, with a menu open too, and its touch never reaches the other gestures (closing the menu, focus, double tap).
+     * What counts is that it was there when the finger came down.
+     */
+    private fun nightHintTouch(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { hintPressed = nightHint && badgeUnder(ev) == NIGHT_HINT; hintX = ev.x; hintY = ev.y; return hintPressed }
+            MotionEvent.ACTION_CANCEL -> { val was = hintPressed; hintPressed = false; return was }
+            MotionEvent.ACTION_UP -> {
+                val was = hintPressed; hintPressed = false
+                if (was && maxOf(abs(ev.x - hintX), abs(ev.y - hintY)) <= dp(24f)) nightFromHint()
+                return was
+            }
         }
-        if (!nightHint) return false
-        if (hit != NIGHT_HINT) return false
+        return hintPressed
+    }
+
+    private fun nightFromHint() {
         store.drive = "night"; nightHint = false; dimSince = 0L
         if (store.haptics) glView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         flash(Tr.t("Night mode on") + " · ×${store.nightFrames}")
         refreshOverlay(); refreshOpenMenu()
-        return true
     }
 
     override fun onMetered(exposureNs: Long, iso: Int) {
@@ -1654,7 +1691,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         pinnedValues["wb"]?.text = wbLabel()
         wbNowLabel?.takeIf { it.isAttachedToWindow }?.text = wbKelvinText(awbIndex)
         pinnedValues["look"]?.text = lib.active?.name ?: "None"
-        pinnedValues["strength"]?.text = "${lib.working.strength}"
+        pinnedValues["strength"]?.text = if (lib.working.phone) "—" else "${lib.working.strength}"
         pinnedValues["disp"]?.text = "${store.dispIndex + 1}/${store.dispViews.size}"
         pinnedValues["vformat"]?.text = videoMode()?.label ?: "—"
         pinnedValues["flash"]?.apply {
@@ -1856,7 +1893,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val detector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent) = true
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-                if (openMenu == null && nightHintTapped(e)) return true
+                if (openMenu == null && itemBadgeTapped(e)) return true
                 if (openMenu != null) closeMenu() else focusAt(e.x, e.y)
                 return true
             }
@@ -1872,6 +1909,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         fun cx(ev: MotionEvent) = (0 until ev.pointerCount).sumOf { ev.getX(it).toDouble() }.toFloat() / ev.pointerCount
         fun cy(ev: MotionEvent) = (0 until ev.pointerCount).sumOf { ev.getY(it).toDouble() }.toFloat() / ev.pointerCount
         glView.setOnTouchListener { _, ev ->
+            if (nightHintTouch(ev)) return@setOnTouchListener true
             if (gndTouch(ev)) return@setOnTouchListener true
             // 1.5.41 (Tom): two-finger swipes, as the phone is held: sideways = flip camera, up/down = photo / video.
             if (ev.pointerCount > 1 || fingers > 1) {
@@ -2649,6 +2687,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     /** What a quick-menu tile shows now, and whether it is lit (an On state). */
     private fun tileState(id: String): Pair<String, Boolean> {
         fun onOff(b: Boolean) = (if (b) "On" else "Off") to b
+        if (!QuickMenu.available(id, lib.working.phone)) return "—" to false
         return when (id) {
             "focus" -> focusModeEff().replaceFirstChar { c -> c.uppercase() } to false
             "eye" -> onOff(store.faceAf && store.eyeAf)
@@ -2706,6 +2745,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     /** One tap on a tile: cycle or toggle its setting. */
     private fun tileTap(id: String) {
+        if (!QuickMenu.available(id, lib.working.phone)) { filmOnly(QuickMenu.label(id)); return }
         when (id) {
             "lab" -> startActivity(Intent(this, LabActivity::class.java).putExtra(LabActivity.EXTRA_EDIT, true).putExtra(LabActivity.EXTRA_FROM_SHOOT, true))
             "focus" -> {
@@ -2844,18 +2884,20 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 val slot = r * cols + c
                 val id = ids[slot]
                 val (value, lit) = tileState(id)
+                val usable = QuickMenu.available(id, lib.working.phone)
                 fun bg(target: Boolean) = Ui.rounded(if (target) Ui.C3 else Ui.CHIP, dp(Ui.R_CONTROL).toFloat(), if (lit || target) Ui.ACCENT else Ui.CHIP, dp(1.5f))
                 val t = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                     background = bg(false)
                     setPadding(dp(3f), dp(4f), dp(3f), dp(3f))
-                    contentDescription = "${QuickMenu.label(id)} $value"
+                    contentDescription = if (usable) "${QuickMenu.label(id)} $value" else Tr.t("{0}: not available").replace("{0}", Tr.t(QuickMenu.label(id)))
+                    alpha = if (usable) 1f else TILE_OFF_ALPHA
                     setOnClickListener { tileTap(id) }
                     // Hold a tile until it lifts, then drop it on another: the two swap places.
                     setOnLongClickListener { v ->
                         if (store.haptics) v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         // 1.5.73 (Tom): holding the tile of the creative mode that is on opens its panel over the preview.
-                        val md = Creative.tileMode(id) ?: (if (id == "creative") creativeActive().firstOrNull() else null)
+                        val md = (if (usable) Creative.tileMode(id) else null) ?: (if (id == "creative") creativeActive().firstOrNull() else null)
                         if (md != null && itemOn(md) && !store.videoOn) {
                             cbarFocus = md; closeMenu(); hideCbar(false); return@setOnLongClickListener true
                         }
@@ -2876,7 +2918,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                                 if (store.haptics) v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                 v.post { refreshOpenMenu() }
                             }
-                            android.view.DragEvent.ACTION_DRAG_ENDED -> { v.alpha = 1f; v.background = bg(false) }
+                            android.view.DragEvent.ACTION_DRAG_ENDED -> { v.alpha = if (usable) 1f else TILE_OFF_ALPHA; v.background = bg(false) }
                         }
                         true
                     }
@@ -2892,7 +2934,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(1f) })
                 // The tile's name, small, under its value.
-                val bound = boundToLook(id)
+                val bound = usable && boundToLook(id)
                 t.addView(TextView(this).apply {
                     text = QuickMenu.label(id).uppercase(); textSize = 8f; typeface = Ui.mono; gravity = Gravity.CENTER; letterSpacing = 0.04f
                     setTextColor(if (bound) Ui.ACCENT else Ui.MUTED); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
@@ -2992,7 +3034,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     /** What is on, the mode first, then the filters (photo only). */
     // 1.5.97: video has no modes and no graduated ND, but the bloom / mist filters (their panel too).
-    private fun creativeActive(): List<String> = if (store.videoOn) store.filters.filter { it == "bloom" || it == "mist" } else
+    // 1.5.165: with Standard camera the filters don't act, so they don't count as on.
+    private fun creativeActive(): List<String> = creativeStored().filter { !lib.working.phone || !Creative.isFilter(it) }
+    private fun creativeStored(): List<String> = if (store.videoOn) store.filters.filter { it == "bloom" || it == "mist" } else
         (if (store.creative != "off") listOf(store.creative) else emptyList()) + store.filters
     private fun itemOn(id: String) = if (Creative.isFilter(id)) store.filterOn(id) else store.creative == id
     private fun setItem(id: String, on: Boolean) {
@@ -3069,8 +3113,12 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         }
         val r2 = cbarRow()
         col.addView(r2, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(5f) })
-        cbarChips(r2, filters.map { (if (store.filterOn(it.first)) "✓ " else "") + it.second to store.filterOn(it.first) }) { i ->
+        val film = !lib.working.phone
+        fun on(id: String) = film && store.filterOn(id)
+        if (!film) r2.alpha = TILE_OFF_ALPHA
+        cbarChips(r2, filters.map { (if (on(it.first)) "✓ " else "") + it.second to on(it.first) }) { i ->
             val id = filters[i].first
+            if (!film) { filmOnly(Creative.label(id)); return@cbarChips }
             creativeSet { val on = !store.filterOn(id); setItem(id, on); if (on) cbarFocus = id }
         }
         if (creativeActive().isEmpty()) {
@@ -3789,7 +3837,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         if (nightHint && vm == null && store.drive != "night" && store.creative == "off") b += NIGHT_HINT to false
         // 1.5.45: a creative mode changes what the shutter does: always shown.
         // 1.5.74: one badge per filter that is on too (tap one: its panel).
-        for (it in creativeActive()) if (!lib.working.phone || !Creative.isFilter(it)) b += itemBadge(it) to true   // 1.5.97: video shows its bloom / mist badges too
+        for (it in creativeActive()) b += itemBadge(it) to true   // 1.5.97: video shows its bloom / mist badges too
         // Flash / light: shown whenever it's not off (lit when it will fire).
         if (vm == null && usesScreenFlash() && store.screenFlash != "off") b += FlashIcons.screenBadge(store.screenFlash) to (screenFlashWillFire() || store.screenFlash == "torch")
         if (vm != null && videoScreenLight() && store.videoScreenLight) b += FlashIcons.screenBadge("torch") to true
@@ -3811,7 +3859,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             if (store.frame != "4:3") b += store.frame to false
             // RAW + JPEG is the default: only the departure from it gets a badge.
             if (!(prefs.getBoolean("keepDng", true) && useRaw)) b += "JPEG ONLY" to false
-            if (prefs.getString("colorSpace", "srgb") == "p3") b += "P3" to false
+            if (prefs.getString("colorSpace", "srgb") == "p3" && !lib.working.phone) b += "P3" to false
         }
         overlay.badges = b
         overlay.invalidate()
@@ -3863,7 +3911,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     onChange = { isoIdx = it; camera.setManual(cameraShutterNs(), manualIso()); refreshPinnedValues() }, onDone = { refreshExpTiles() }, compact = side)
             }
             col.addView(v, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (side) 2f else 8f) })
-            if (expSel != "ev" && !side) col.addView(minShutterRow())
+            if (expSel != "ev" && !side && !lib.working.phone) col.addView(minShutterRow())
             return col
         }
         when (expSel) {
@@ -3876,7 +3924,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 Ui.chip(this, n, i == isoIdx) { isoIdx = i; camera.setManual(cameraShutterNs(), manualIso()); refreshPinnedValues(); refreshOpenMenu() }
             }).also { keepStrip("exp.iso", it, isoIdx) })
         }
-        if (expSel != "ev" && !side) col.addView(minShutterRow())
+        if (expSel != "ev" && !side && !lib.working.phone) col.addView(minShutterRow())
         return col
     }
 
@@ -3968,6 +4016,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             col.addView(Ui.slider(this, "Kelvin", 20, 120, wbKelvin / 100, lk ?: 55, fmt = { "${it * 100} K" }, labelWidthDp = 64f, valueWidthDp = 72f, mark = lk) { v -> setCustomWb(v * 100, wbTint) })
             col.addView(Ui.slider(this, "WB tint", -50, 50, wbTint, lt ?: 0, labelWidthDp = 64f, mark = lt) { v -> setCustomWb(wbKelvin, v) })
         }
+        if (lib.working.phone) return col  // the filters are part of film looks
         col.addView(Ui.slider(this, "Filter warmth", -10, 10, lib.working.warmth, lib.active?.recipe?.warmth ?: 0, labelWidthDp = 64f,
             onDone = { store.saveLibrary(lib) }) { v -> lib.working = lib.working.copy(warmth = v); lookChanged(save = false) })
         col.addView(Ui.slider(this, "Filter tint", -10, 10, lib.working.tint, lib.active?.recipe?.tint ?: 0, labelWidthDp = 64f,
@@ -4030,7 +4079,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             }.apply { addView(list) })
             return col
         }
-        col.addView(Ui.slider(this, "Strength", 0, 100, lib.working.strength, lib.active?.recipe?.strength ?: 100, fmt = { "$it" }, labelWidthDp = 72f,
+        if (!lib.working.phone) col.addView(Ui.slider(this, "Strength", 0, 100, lib.working.strength, lib.active?.recipe?.strength ?: 100, fmt = { "$it" }, labelWidthDp = 72f,
             onDone = { store.saveLibrary(lib) }) { v -> lib.working = lib.working.copy(strength = v); lookChanged(save = false) })
         return col
     }
@@ -6483,7 +6532,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.164"
+        const val VERSION = "1.5.165"
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"
@@ -6509,6 +6558,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         private const val HELD_TAP_MS = 2500L
         /** 1.5.45 Live ND: frames waiting to be merged before further ones are dropped (each ~24 MB). */
         private const val MAX_BACKLOG = 8
+        /** A control the picked look has no use for. */
+        private const val TILE_OFF_ALPHA = 0.38f
         /** 1.5.26: screen flash Auto fires below this scene EV; the screen stays white this long before the shot. */
         const val SCREEN_FLASH_EV = 6f
         const val SCREEN_FLASH_SETTLE_MS = 600L

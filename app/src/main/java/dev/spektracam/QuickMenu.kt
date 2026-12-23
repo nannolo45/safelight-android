@@ -39,6 +39,14 @@ object QuickMenu {
     /** The video quick menu (1.1.2): what decides the clip first, then the aids that matter while filming. */
     val DEFAULT_VIDEO: List<String> = listOf("vsize", "vfps", "vquality", "vcodec", "vsound", "vstab", "vslow", "focus", "meter", "wb", "histogram", "clipping")
 
+    /**
+     * 1.5.165 (Tom: "grain, and many other functions in the q menu, shouldnt be on while the standard camera is chosen"):
+     * tiles that act on Safelight's film or its own exposure and noise reduction. Standard camera uses none of those, so
+     * they are unavailable there; their settings are kept for the next film look.
+     */
+    val FILM_ONLY = setOf("grain", "finish", "bleach", "colour", "minss", "c_gnd", "c_bloom", "c_mist", "vgrain", "vnr")
+    fun available(id: String, phoneLook: Boolean) = !phoneLook || id !in FILM_ONLY
+
     fun isTile(id: String?) = TILES.any { it.id == id }
     /** Tiles the photo ([video] = false) or video quick menu can show. */
     fun tilesFor(video: Boolean) = TILES.filter { if (video) it.video else it.photo }
