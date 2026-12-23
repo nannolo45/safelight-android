@@ -354,13 +354,23 @@ class RgbStack(private val refPx: IntArray, val w: Int, val h: Int) {
 
     fun effectiveFrames(): Float = if (wsum.isEmpty()) 1f else wsum.sumOf { it.code }.toFloat() / (wsum.size * Q)
 
-    fun merged(): IntArray = IntArray(w * h) { i ->
-        val x = i % w; val y = i / w
-        val cx = x / 2; val cy = y / 2
-        val ws = if (cx < cw && cy < ch) wsum[cy * cw + cx].code else Q
-        val half = ws / 2
-        (0xFF shl 24) or (((r[i].code + half) / ws).coerceAtMost(255) shl 16) or
-            (((g[i].code + half) / ws).coerceAtMost(255) shl 8) or ((b[i].code + half) / ws).coerceAtMost(255)
+    fun merged(): IntArray = merged(null)
+
+    /** Mean brightness of the first frame (codes, 0..1). */
+    fun meanLuma(): Float = refPyr.last().v.let { v -> if (v.isEmpty()) 0f else v.sum() / v.size }
+
+    /** [curve] (code 0..1 → code): a tone change made on the sums, before they are rounded to 8 bits. */
+    fun merged(curve: ((Float) -> Float)?): IntArray {
+        val table = curve?.let { c -> ByteArray(4096) { (c(it / 4095f) * 255f).roundToInt().coerceIn(0, 255).toByte() } }
+        return IntArray(w * h) { i ->
+            val x = i % w; val y = i / w
+            val cx = x / 2; val cy = y / 2
+            val ws = if (cx < cw && cy < ch) wsum[cy * cw + cx].code else Q
+            val half = ws / 2
+            fun v(s: Int): Int = if (table == null) ((s + half) / ws).coerceAtMost(255)
+                else table[(s * (4095f / 255f) / ws).roundToInt().coerceIn(0, 4095)].toInt() and 0xFF
+            (0xFF shl 24) or (v(r[i].code) shl 16) or (v(g[i].code) shl 8) or v(b[i].code)
+        }
     }
 
     companion object {

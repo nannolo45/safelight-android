@@ -1,6 +1,5 @@
-Safelight 1.5.163
+Safelight 1.5.164
 
-- Dark and Light now come from each camera's real bodies: the black one is Dark, the chrome or titanium one is Light.
-- In Light the whole app is the metal itself, with the camera's black leather on the header.
-- The Leica M6 still lets you pick black chrome or worn black paint for Dark. The Zorki 4, made only in chrome, shows it on its black leatherette in Dark.
-- Text fields, check boxes and progress bars now take your accent colour instead of a fixed red.
+- Night, HDR, Live ND, multi exposure, live composite and focus stack now work with Standard camera and keep the phone's natural look. The DNG is still saved where the lens gives RAW.
+- All these modes work with the front camera and with extra lenses that have no RAW, with any look.
+- If a lens can't do a mode, Safelight says why: focus stack needs a lens that can focus, live composite one with manual exposure.

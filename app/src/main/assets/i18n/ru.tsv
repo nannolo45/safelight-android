@@ -1011,7 +1011,7 @@ Name of Q{0}	Имя Q{0}
 Quick menu {0}	Быстрое меню {0}
 Creative modes	Творческие режимы
 Creative	Творческие
-Live ND, multiple exposure, HDR bracket, live composite and focus stack, plus filters on one photo: graduated ND, bloom and mist. On the shoot screen they live in the Creative menu: put it in a box (Your screen › Creative modes), on a Q tile (Creative), or on any gesture (Gestures › Creative modes). Each takes several RAW frames from the back camera and saves one photo with the look plus a DNG; RAW must be on.	Live ND, мультиэкспозиция, HDR-брекетинг, Live Composite и фокус-стекинг, а также фильтры на одном фото: градиентный ND, Bloom и туман. На экране съёмки они в меню творческих режимов: поместите его в ячейку (Ваш экран › Творческие режимы), на плитку Q («Творческие») или на любой жест (Жесты › Творческие режимы). Каждый режим снимает несколько кадров RAW задней камерой и сохраняет одно фото со стилем и DNG; RAW должен быть включён.
+Live ND, multiple exposure, HDR bracket, live composite and focus stack, plus filters on one photo: graduated ND, bloom and mist. On the shoot screen they live in the Creative menu: put it in a box (Your screen › Creative modes), on a Q tile (Creative), or on any gesture (Gestures › Creative modes). Each takes several frames and saves one photo with the look, plus a DNG where the lens gives RAW. They work with the front camera and other lenses too: focus stack needs a lens that can focus, live composite one with manual exposure.	Live ND, мультиэкспозиция, HDR-брекетинг, Live Composite и фокус-стекинг, а также фильтры на одном фото: градиентный ND, Bloom и туман. На экране съёмки они в меню творческих режимов: поместите его в ячейку (Ваш экран › Творческие режимы), на плитку Q («Творческие») или на любой жест (Жесты › Творческие режимы). Каждый режим снимает несколько кадров и сохраняет одно фото со стилем, а также DNG, если объектив даёт RAW. Режимы работают и с передней камерой, и с другими объективами: для фокус-стекинга нужен объектив с фокусировкой, для Live Composite — с ручной экспозицией.
 Mode	Режим
 Live ND strength	Сила Live ND
 Multiple exposure: frames · blend	Мультиэкспозиция: кадры · смешивание
@@ -1836,3 +1836,8 @@ Dark finish	Тёмная отделка
 Light finish	Светлая отделка
 {0} came in one finish only: Dark shows it on its black covering.	{0} выпускалась только в одной отделке: тёмная тема показывает её на чёрной обтяжке.
 Dark: {0}. Light: {1}.	Тёмная: {0}. Светлая: {1}.
+Night and creative modes, natural look	Ночь и творческие режимы, естественный вид
+Night, HDR, Live ND, multi exposure, live composite and focus stack work with Standard camera too: they merge the phone's own pictures, so the photo keeps its natural look. The front camera and other lenses can use them as well.	Ночь, HDR, Live ND, мультиэкспозиция, Live Composite и фокус-стекинг работают и со стандартной камерой: они объединяют снимки самого телефона, поэтому фото сохраняет естественный вид. Их можно использовать и с передней камерой, и с другими объективами.
+This camera can't set its focus by hand	Эта камера не позволяет настроить фокус вручную
+This camera can't set its shutter speed by hand	Эта камера не позволяет настроить выдержку вручную
+Finish the multiple exposure with the camera it was started with	Завершите мультиэкспозицию той камерой, которой начали

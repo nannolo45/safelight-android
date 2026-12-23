@@ -2366,7 +2366,7 @@ class SettingsActivity : ComponentActivity() {
 
     /** 1.5.47 (Tom: "where is the creative menu in settings?"): the creative modes' settings, as in the shoot-screen menu. */
     private fun creativeCard() {
-        val c = card("creative", "Creative modes", "Live ND, multiple exposure, HDR bracket, live composite and focus stack, plus filters on one photo: graduated ND, bloom and mist. On the shoot screen they live in the Creative menu: put it in a box (Your screen › Creative modes), on a Q tile (Creative), or on any gesture (Gestures › Creative modes). Each takes several RAW frames from the back camera and saves one photo with the look plus a DNG; RAW must be on.")
+        val c = card("creative", "Creative modes", "Live ND, multiple exposure, HDR bracket, live composite and focus stack, plus filters on one photo: graduated ND, bloom and mist. On the shoot screen they live in the Creative menu: put it in a box (Your screen › Creative modes), on a Q tile (Creative), or on any gesture (Gestures › Creative modes). Each takes several frames and saves one photo with the look, plus a DNG where the lens gives RAW. They work with the front camera and other lenses too: focus stack needs a lens that can focus, live composite one with manual exposure.")
         c.addView(sub("Mode"))
         // 1.5.72: multi-frame modes, then the one-photo filters (as in the shoot-screen menu).
         // 1.5.74 (Tom): filters stack with each other and with the mode.

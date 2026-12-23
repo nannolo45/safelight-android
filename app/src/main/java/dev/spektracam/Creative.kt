@@ -81,7 +81,6 @@ object Creative {
 
     fun ndLabel(stops: Int) = "ND${1 shl stops}"
     fun label(id: String) = MODES.firstOrNull { it.first == id }?.second ?: "Off"
-    fun needsRaw(id: String) = id != "off" && !isFilter(id)
     /** 1.5.72: simulated filters on the photo (no RAW, no burst); 1.5.74: they stack with each other and with a mode. */
     fun isFilter(id: String) = id in FILTER_IDS
 
@@ -442,7 +441,7 @@ class FocusStack(ref: RawFrame) : SumStack(ref) {
     private val fitLog = ArrayList<String>()
 
     init {
-        val e = sharpness(prevPyr[0].v, IntArray(cw * ch) { it })
+        val e = sharpness(prevPyr[0].v, IntArray(cw * ch) { it }, cw, ch)
         for (c in 0 until cw * ch) {
             val wt = weightOf(e[c])
             val cx = c % cw; val cy = c / cw
@@ -453,25 +452,12 @@ class FocusStack(ref: RawFrame) : SumStack(ref) {
 
     private fun weightOf(e: Float): Float { val v = e + 1e-3f; return v * v * v }
 
-    /** Local contrast per cell of [lum] (cells of the frame) seen through [src] (ref cell → frame cell, −1 = none). */
-    private fun sharpness(lum: FloatArray, src: IntArray): FloatArray {
-        val lap = FloatArray(cw * ch)
-        for (cy in 1 until ch - 1) for (cx in 1 until cw - 1) {
-            val c = cy * cw + cx
-            val s0 = src[c]; if (s0 < 0) continue
-            val l = src[c - 1]; val r = src[c + 1]; val u = src[c - cw]; val d = src[c + cw]
-            if (l < 0 || r < 0 || u < 0 || d < 0) continue
-            lap[c] = kotlin.math.abs(4f * lum[s0] - lum[l] - lum[r] - lum[u] - lum[d])
-        }
-        return boxBlur(lap, cw, ch, 3)
-    }
-
     override suspend fun add(f: RawFrame, product: Double): Boolean {
         if (!fits(f)) return false
         val cells = BayerStack.cells(f)
         val pyr = NightAlign.pyramid(cells)
         val plan = NightAlign.plan(prevPyr, pyr)
-        val fit = fitScale(plan)
+        val fit = fitScale(plan, cw, ch)
         // Chain: prev = (sc, ox, oy) of ref; cur = (1 + a)·prev − a·c + t.
         val a = fit[0]; val ccx = cw / 2f; val ccy = ch / 2f
         sc *= (1f + a); ox = (1f + a) * ox - a * ccx + fit[1]; oy = (1f + a) * oy - a * ccy + fit[2]
@@ -481,7 +467,7 @@ class FocusStack(ref: RawFrame) : SumStack(ref) {
             val x = (sc * (c % cw) + ox).roundToInt(); val y = (sc * (c / cw) + oy).roundToInt()
             if (x < 0 || y < 0 || x >= cw || y >= ch) -1 else y * cw + x
         }
-        val e = sharpness(cells.v, src)
+        val e = sharpness(cells.v, src, cw, ch)
         val fb = f.black
         Developer.parallelRows(ch) { y0, y1 ->
             for (cy in y0 until y1) for (cx in 0 until cw) {
@@ -498,38 +484,51 @@ class FocusStack(ref: RawFrame) : SumStack(ref) {
         return true
     }
 
-    /** Least-squares scale a and shift (tx, ty) (cells) from the tile shifts: shift = a·(p − centre) + t, one outlier pass. */
-    private fun fitScale(plan: NightAlign.Plan): FloatArray {
-        val n = plan.tilesX * plan.tilesY
-        val ux = FloatArray(n) { (it % plan.tilesX) * NightAlign.TILE + NightAlign.TILE / 2f - cw / 2f }
-        val uy = FloatArray(n) { (it / plan.tilesX) * NightAlign.TILE + NightAlign.TILE / 2f - ch / 2f }
-        val keep = BooleanArray(n) { true }
-        var res = floatArrayOf(0f, plan.globalX.toFloat(), plan.globalY.toFloat())
-        repeat(2) { pass ->
-            var m = 0; var mx = 0.0; var my = 0.0; var mux = 0.0; var muy = 0.0
-            for (t in 0 until n) if (keep[t]) { m++; mx += plan.sx[t]; my += plan.sy[t]; mux += ux[t]; muy += uy[t] }
-            if (m < 4) return res
-            mx /= m; my /= m; mux /= m; muy /= m
-            var num = 0.0; var den = 0.0
-            for (t in 0 until n) if (keep[t]) {
-                val dx = ux[t] - mux; val dy = uy[t] - muy
-                num += dx * (plan.sx[t] - mx) + dy * (plan.sy[t] - my); den += dx * dx + dy * dy
-            }
-            val a = if (den > 0) (num / den).toFloat().coerceIn(-0.05f, 0.05f) else 0f
-            val tx = (mx - a * mux).toFloat(); val ty = (my - a * muy).toFloat()
-            res = floatArrayOf(a, tx, ty)
-            if (pass == 0) for (t in 0 until n) {
-                val rx = plan.sx[t] - (a * ux[t] + tx); val ry = plan.sy[t] - (a * uy[t] + ty)
-                if (rx * rx + ry * ry > 4f) keep[t] = false
-            }
-        }
-        return res
-    }
-
     override fun noiseAveraging(): Float = 1f
     override fun diagLine() = "focus stack: $frames frames, scale/shift ${fitLog.joinToString(" ")}\n"
 
     companion object {
+        /** Local contrast per cell of [lum] (cells of the frame) seen through [src] (ref cell → frame cell, −1 = none). */
+        fun sharpness(lum: FloatArray, src: IntArray, cw: Int, ch: Int): FloatArray {
+            val lap = FloatArray(cw * ch)
+            for (cy in 1 until ch - 1) for (cx in 1 until cw - 1) {
+                val c = cy * cw + cx
+                val s0 = src[c]; if (s0 < 0) continue
+                val l = src[c - 1]; val r = src[c + 1]; val u = src[c - cw]; val d = src[c + cw]
+                if (l < 0 || r < 0 || u < 0 || d < 0) continue
+                lap[c] = kotlin.math.abs(4f * lum[s0] - lum[l] - lum[r] - lum[u] - lum[d])
+            }
+            return boxBlur(lap, cw, ch, 3)
+        }
+
+        /** Least-squares scale a and shift (tx, ty) (cells) from the tile shifts: shift = a·(p − centre) + t, one outlier pass. */
+        fun fitScale(plan: NightAlign.Plan, cw: Int, ch: Int): FloatArray {
+            val n = plan.tilesX * plan.tilesY
+            val ux = FloatArray(n) { (it % plan.tilesX) * NightAlign.TILE + NightAlign.TILE / 2f - cw / 2f }
+            val uy = FloatArray(n) { (it / plan.tilesX) * NightAlign.TILE + NightAlign.TILE / 2f - ch / 2f }
+            val keep = BooleanArray(n) { true }
+            var res = floatArrayOf(0f, plan.globalX.toFloat(), plan.globalY.toFloat())
+            repeat(2) { pass ->
+                var m = 0; var mx = 0.0; var my = 0.0; var mux = 0.0; var muy = 0.0
+                for (t in 0 until n) if (keep[t]) { m++; mx += plan.sx[t]; my += plan.sy[t]; mux += ux[t]; muy += uy[t] }
+                if (m < 4) return res
+                mx /= m; my /= m; mux /= m; muy /= m
+                var num = 0.0; var den = 0.0
+                for (t in 0 until n) if (keep[t]) {
+                    val dx = ux[t] - mux; val dy = uy[t] - muy
+                    num += dx * (plan.sx[t] - mx) + dy * (plan.sy[t] - my); den += dx * dx + dy * dy
+                }
+                val a = if (den > 0) (num / den).toFloat().coerceIn(-0.05f, 0.05f) else 0f
+                val tx = (mx - a * mux).toFloat(); val ty = (my - a * muy).toFloat()
+                res = floatArrayOf(a, tx, ty)
+                if (pass == 0) for (t in 0 until n) {
+                    val rx = plan.sx[t] - (a * ux[t] + tx); val ry = plan.sy[t] - (a * uy[t] + ty)
+                    if (rx * rx + ry * ry > 4f) keep[t] = false
+                }
+            }
+            return res
+        }
+
         /** Box blur of radius [r] (separable running sums). */
         fun boxBlur(v: FloatArray, w: Int, h: Int, r: Int): FloatArray {
             val tmp = FloatArray(w * h); val out = FloatArray(w * h)
