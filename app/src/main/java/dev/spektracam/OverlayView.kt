@@ -194,6 +194,7 @@ class OverlayView(context: Context) : View(context) {
             canvas.rotate(ui.toFloat(), cx, cy)
             if (ui == 90 || ui == 270) crop.set(cx - crop.height() / 2, cy - crop.width() / 2, cx + crop.height() / 2, cy + crop.width() / 2)
         }
+        badgeTurn = ui; badgeCx = crop.centerX(); badgeCy = crop.centerY()
         val inset = dp(8f)
         val hist = bins
         val histW = dp(104f)
@@ -298,13 +299,20 @@ class OverlayView(context: Context) : View(context) {
         }
     }
 
-    /** 1.5.55: where each badge was drawn (view coordinates; only while the UI isn't turned), for taps ([badgeAt]). */
-    private val badgeRects = ArrayList<Pair<String, android.graphics.RectF>>()
+    /** 1.5.55: where each badge was drawn (before the turn by [badgeTurn] about [badgeCx], [badgeCy]), for taps ([badgeAt]). */
+    private val badgeRects = ArrayList<Pair<String, RectF>>()
+    private var badgeTurn = 0
+    private var badgeCx = 0f; private var badgeCy = 0f
 
-    /** The badge (its label as given) under ([x], [y]) in this view's coordinates, or null. */
+    /**
+     * The badge (its label as given) under ([x], [y]) in this view's coordinates, or null. The chips are only 24 dp high:
+     * a tap within 12 dp counts, for the nearest one. 1.5.165: also with the phone held sideways.
+     */
     fun badgeAt(x: Float, y: Float): String? {
-        val slop = dp(6f)
-        return badgeRects.firstOrNull { (_, r) -> x >= r.left - slop && x <= r.right + slop && y >= r.top - slop && y <= r.bottom + slop }?.first
+        val p = floatArrayOf(x, y)
+        if (badgeTurn != 0) android.graphics.Matrix().apply { setRotate(-badgeTurn.toFloat(), badgeCx, badgeCy) }.mapPoints(p)
+        fun away(r: RectF) = maxOf(r.left - p[0], p[0] - r.right, r.top - p[1], p[1] - r.bottom)
+        return badgeRects.minByOrNull { away(it.second) }?.takeIf { away(it.second) <= dp(12f) }?.first
     }
 
     private val badgeIcons = HashMap<Int, android.graphics.drawable.Drawable>()
@@ -325,7 +333,7 @@ class OverlayView(context: Context) : View(context) {
             if (x > 0 && x + w > maxW) { x = 0f; y += chipH + gap }
             fill.color = 0xCC0E0D0C.toInt()
             canvas.drawRoundRect(x0 + x, y0 + y, x0 + x + w, y0 + y + chipH, chipH / 2, chipH / 2, fill)
-            if (uiRotation == 0) badgeRects += label0 to android.graphics.RectF(x0 + x, y0 + y, x0 + x + w, y0 + y + chipH)
+            badgeRects += label0 to RectF(x0 + x, y0 + y, x0 + x + w, y0 + y + chipH)
             text.color = if (accent) Ui.ACCENT else Ui.PAPER
             if (iconRes != null) {
                 val d = badgeIcon(iconRes)

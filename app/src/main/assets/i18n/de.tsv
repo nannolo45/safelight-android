@@ -1841,3 +1841,5 @@ Night, HDR, Live ND, multi exposure, live composite and focus stack work with St
 This camera can't set its focus by hand	Bei dieser Kamera lässt sich der Fokus nicht von Hand einstellen
 This camera can't set its shutter speed by hand	Bei dieser Kamera lässt sich die Belichtungszeit nicht von Hand einstellen
 Finish the multiple exposure with the camera it was started with	Beende die Mehrfachbelichtung mit der Kamera, mit der du sie begonnen hast
+{0}: only with film looks. Standard camera is the phone's own picture.	{0}: nur mit Film-Looks. Standardkamera ist das eigene Bild des Telefons.
+{0}: not available	{0}: nicht verfügbar
