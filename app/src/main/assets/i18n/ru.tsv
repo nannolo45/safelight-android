@@ -1607,7 +1607,7 @@ A lens button (1×) next to the flip button switches between this phone's lenses
 Exposure stays automatic: the camera has no manual controls for apps.	Экспозиция остаётся автоматической: у камеры нет ручного управления для приложений.
 This phone gives apps no sensor data, so photos are JPEG, developed from the phone's image.	Этот телефон не даёт приложениям данных сенсора, поэтому фото в JPEG, проявленные из изображения телефона.
 Next: a walk around the camera	Далее: прогулка по камере
-Show me around opens the camera and points at its controls one by one, with your own boxes, gestures and lenses. About a minute; leave it at any step. Setup and the walk are both in Settings › App.	«Показать всё» открывает камеру и по очереди показывает элементы управления, с вашими ячейками, жестами и объективами. Около минуты; можно выйти на любом шаге. Настройка и экскурсия находятся в Настройки › Приложение.
+Show me around opens the camera and points at its controls one by one, with your own boxes, gestures and lenses. About a minute; leave it at any step. The tour stays at the top of Settings.	«Показать всё» открывает камеру и по очереди показывает элементы управления, с вашими ячейками, жестами и объективами. Около минуты; можно выйти на любом шаге. Тур всегда вверху настроек.
 Skip the tour and start shooting	Пропустить экскурсию и начать съёмку
 Show me around	Показать всё
 Set up again	Настроить заново
@@ -1700,7 +1700,6 @@ Format, frame rate, codec, film video from RAW, sound, stabilisation.	Форма
 The app	Приложение
 Safelight updates itself from GitHub: check here, or it checks when Settings opens.	Safelight обновляется сам через GitHub: проверьте здесь, или он проверит при открытии настроек.
 Set up again (with the phone check), Show me around for this tour, and Camera info.	«Настроить заново» (с проверкой телефона), «Показать всё» для этой экскурсии и «Сведения о камере».
-Setup and this tour are in Settings › App whenever you want them again.	Настройка и эта экскурсия всегда есть в Настройки › Приложение.
 Back to the camera	Назад к камере
 Developing photos and videos	Проявка фото и видео
 Prompt and reopen by themselves	Запрос и перезапуск без касаний
@@ -1797,7 +1796,6 @@ In Settings	В настройках
 There is more new in Settings: the tour goes on there.	В настройках есть ещё новое: тур продолжится там.
 Nothing new to show	Нечего нового показать
 That's all that's new	Это всё новое
-Show me around, in Settings › App, has the whole tour.	Полный тур — в Настройки › Приложение › Показать всё.
 What's new ({0})	Что нового ({0})
 New in Safelight	Новое в Safelight
 One new thing to show you. Tap for a short tour.	Есть одна новинка. Нажмите, чтобы посмотреть короткий тур.
@@ -1828,8 +1826,6 @@ Creative modes: Live ND, multi exposure, HDR and more.	Творческие ре
 Controls, the app's look, your looks and developing again: the tour goes on in Settings.	Управление, вид приложения, ваши образы и повторная проявка: тур продолжится в настройках.
 Photo and video each keep their own boxes and quick menus.	У фото и видео свои поля и быстрые меню.
 Swipe on the picture to open a menu. Change them in Settings › Controls › Gestures.	Проведите по изображению, чтобы открыть меню. Изменить: Настройки › Управление › Жесты.
-A short tour of what's new. Settings › App › What's new shows it again.	Короткий тур по новинкам. Настройки › Приложение › Что нового покажет его снова.
-Every page of settings. Search at the top finds any setting.	Все страницы настроек. Поиск вверху найдёт любую настройку.
 Every box on the shoot screen. Double-tap one to change it; hold and drag to swap two.	Каждое поле экрана съёмки. Дважды нажмите, чтобы изменить; удерживайте и перетащите, чтобы поменять два местами.
 What each swipe, tap and hold on the picture does.	Что делает каждое смахивание, касание и удержание на изображении.
 Your own menus of tiles. Open one with a Q box or a gesture.	Ваши меню плиток. Откройте полем Q или жестом.
@@ -1846,3 +1842,9 @@ Several frames in one.	Несколько кадров в одном.
 Bright and dark both kept.	Сохраняются и света, и тени.
 Light trails and stars.	Световые следы и звёзды.
 Near and far both sharp.	Резко и вблизи, и вдали.
+Tour and setup	Тур и настройка
+A short walk around the camera and these settings.	Короткая прогулка по камере и этим настройкам.
+The tour stays at the top of Settings whenever you want it again.	Тур всегда вверху настроек, когда захотите пройти его снова.
+Show me around, at the top of Settings, has the whole tour.	Полный тур — «Показать всё» вверху настроек.
+Every page of settings. Search finds any setting; the tour stays at the top.	Все страницы настроек. Поиск найдёт любую настройку; тур всегда вверху.
+A short tour of what's new. What's new, at the top of Settings, shows it again.	Короткий тур по новинкам. «Что нового» вверху настроек покажет его снова.

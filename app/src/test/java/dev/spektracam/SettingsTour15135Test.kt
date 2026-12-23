@@ -69,4 +69,24 @@ class SettingsTour15135Test {
         all(root).filterIsInstance<TextView>().first { it.text.toString() == "Back to the camera" && it.isShown }.performClick(); idle()
         assertTrue(a.isFinishing)
     }
+
+    /** 1.5.169 (Tom: new users can't tell where the tutorial lives): the tour card is first on the Settings home. */
+    @Test fun tourCardLeadsTheHomePage() {
+        ctx.getSharedPreferences("spektracam", Context.MODE_PRIVATE).edit().putString(Tr.PREF, "en").putInt(IntroActivity.PREF, IntroActivity.VERSION).apply()
+        val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        idle()
+        val root = a.window.decorView
+        draw(root, "settings-home.png")
+        val card = all(root).first { it.tag == "tourCard" }
+        assertTrue(card.isShown)
+        val texts = all(card).filterIsInstance<TextView>().map { it.text.toString() }
+        assertTrue(texts.toString(), texts.containsAll(listOf("Tour and setup", "Show me around", "Set up again")))
+        // Above every page row.
+        val firstRow = all(root).filterIsInstance<TextView>().first { it.text.toString() == Tr.t("Controls") && it.isShown }
+        val y = IntArray(2); val y2 = IntArray(2); card.getLocationOnScreen(y); firstRow.getLocationOnScreen(y2)
+        assertTrue("card ${y[1]} above rows ${y2[1]}", y[1] < y2[1])
+        all(card).filterIsInstance<TextView>().first { it.text.toString() == "Show me around" }.performClick(); idle()
+        assertTrue(ctx.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getBoolean(ShootTour.PREF_PENDING, false))
+        assertTrue(a.isFinishing)
+    }
 }

@@ -308,7 +308,7 @@ class SettingsActivity : ComponentActivity() {
         fun at(title: String, body: String, page: String, key: String, part: String) =
             ShootTour.Step(title, body, target = { groups[key] }, onEnter = { tourShow(page, key) }, part = part, key = WhatsNew.SETTINGS + key)
         val steps = ArrayList<ShootTour.Step>()
-        steps += ShootTour.Step("Settings", "Every page of settings. Search at the top finds any setting.",
+        steps += ShootTour.Step("Settings", "Every page of settings. Search finds any setting; the tour stays at the top.",
             target = { content }, onEnter = { if (section != "home") { section = "home"; build() }; scroll.scrollTo(0, 0) }, part = "Settings")
         val pC = "Your controls"
         steps += at("Your screen", "Every box on the shoot screen. Double-tap one to change it; hold and drag to swap two.", "controls", "screen", pC)
@@ -332,14 +332,14 @@ class SettingsActivity : ComponentActivity() {
         val pA = "The app"
         steps += at("Updates", "Safelight updates itself from GitHub: check here, or it checks when Settings opens.", "more", "updates", pA)
         steps += at("Safelight", "Set up again (with the phone check), Show me around for this tour, and Camera info.", "more", "about", pA)
-        steps += ShootTour.Step("That's it", "Setup and this tour are in Settings › App whenever you want them again.", next = "Back to the camera",
+        steps += ShootTour.Step("That's it", "The tour stays at the top of Settings whenever you want it again.", next = "Back to the camera",
             onNext = { finish() })
         if (onlyNew) {
             val fresh = steps.filter { WhatsNew.isNew(this, it.key) }
             if (fresh.isEmpty()) return
             steps.clear()
             steps += fresh.map { it.copy(part = "What's new") }
-            steps += ShootTour.Step("That's all that's new", "Show me around, in Settings › App, has the whole tour.", next = "Back to the camera", onNext = { finish() })
+            steps += ShootTour.Step("That's all that's new", "Show me around, at the top of Settings, has the whole tour.", next = "Back to the camera", onNext = { finish() })
         }
         tour = ShootTour(this, steps) { tour = null }.also { it.start(findViewById(android.R.id.content)) }
     }
@@ -438,7 +438,45 @@ class SettingsActivity : ComponentActivity() {
         try { homeRows() } finally { content = keep }
     }
 
+    /**
+     * The tour's buttons: Show me around (1.5.134), What's new while something is unseen (1.5.161), Set up again
+     * (1.5.69: the first-run intro; 1.5.134 with the phone check). On the home card and in App › Safelight.
+     */
+    private fun tourChips(primary: Boolean): List<View> {
+        fun toCamera() {
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            finish()
+        }
+        return listOfNotNull(
+            Ui.chip(this, "Show me around", primary) { prefs.edit().putBoolean(ShootTour.PREF_PENDING, true).apply(); toCamera() },
+            WhatsNew.unseen(this).size.takeIf { it > 0 }?.let { n ->
+                Ui.chip(this, Tr.t("What's new ({0})").replace("{0}", "$n"), false) { WhatsNew.request(this); toCamera() }
+            },
+            Ui.chip(this, "Set up again", false) {
+                startActivity(Intent(this, IntroActivity::class.java).putExtra(IntroActivity.EXTRA_FROM_SETTINGS, true))
+            },
+        )
+    }
+
+    /** 1.5.169 (Tom: "for new users it's not clear where the tutorial lives, make it more prominent"): first on the home page. */
+    private fun tourCard() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = Ui.rounded(Ui.CARD, dp(Ui.R_CARD).toFloat(), Ui.ACCENT, dp(1f)); setPadding(dp(14f), dp(12f), dp(12f), dp(12f))
+        tag = "tourCard"
+        addView(LinearLayout(this@SettingsActivity).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(ImageView(this@SettingsActivity).apply { setImageResource(R.drawable.ic_info); imageTintList = android.content.res.ColorStateList.valueOf(Ui.ACCENT) }, LinearLayout.LayoutParams(dp(24f), dp(24f)))
+            addView(Ui.vstack(this@SettingsActivity).apply {
+                setPadding(dp(14f), 0, dp(8f), 0)
+                addView(TextView(this@SettingsActivity).apply { text = "Tour and setup"; textSize = 16f; typeface = Fonts.sansSemi; setTextColor(Ui.PAPER) })
+                addView(TextView(this@SettingsActivity).apply { text = "A short walk around the camera and these settings."; textSize = 12.5f; setTextColor(Ui.MUTED) })
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        })
+        addView(flow(tourChips(primary = true), contentW - dp(26f)), Ui.matchWrap().apply { topMargin = dp(10f) })
+    }
+
     private fun homeRows() {
+        content.addView(tourCard(), Ui.matchWrap())
         for ((id, icon) in HOME_ROWS) {
             val sum = try { hubSummary(id) } catch (e: Throwable) { "" }
             content.addView(LinearLayout(this).apply {
@@ -2711,27 +2749,8 @@ class SettingsActivity : ComponentActivity() {
         appearance()
         updates()
         val c = card("about", "Safelight ${MainActivity.VERSION}")
-        c.addView(flow(listOf(
-            Ui.chip(this, "Camera info", false) { startActivity(Intent(this, CapabilitiesActivity::class.java)) },
-            // 1.5.69: the first-run intro, again. 1.5.134: setup (with the phone check) and the walk over the shoot screen.
-            Ui.chip(this, "Set up again", false) {
-                startActivity(Intent(this, IntroActivity::class.java).putExtra(IntroActivity.EXTRA_FROM_SETTINGS, true))
-            },
-            Ui.chip(this, "Show me around", false) {
-                prefs.edit().putBoolean(ShootTour.PREF_PENDING, true).apply()
-                startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                finish()
-            },
-        ) + listOfNotNull(
-            // 1.5.161: the walk of what updates added, while some of it is unseen.
-            WhatsNew.unseen(this).size.takeIf { it > 0 }?.let { n ->
-                Ui.chip(this, Tr.t("What's new ({0})").replace("{0}", "$n"), false) {
-                    WhatsNew.request(this)
-                    startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-                    finish()
-                }
-            },
-        ), contentW - dp(24f)))
+        c.addView(flow(listOf(Ui.chip(this, "Camera info", false) { startActivity(Intent(this, CapabilitiesActivity::class.java)) }) +
+            tourChips(primary = false), contentW - dp(24f)))
         c.addView(note("Film simulation: spektrafilm by Andrea Volpato. LUTs licensed CC BY-SA 4.0.\nType: IBM Plex Sans and Plex Mono, SIL Open Font License. Camera themes use Google Fonts faces under the SIL Open Font License."))
     }
 
