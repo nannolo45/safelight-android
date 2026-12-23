@@ -33,7 +33,7 @@ class ShootTour(private val activity: Activity, private val steps: List<Step>, p
     /** A finger gesture drawn over [Step.target]: [dir] u r d l, or t = tap, 2 = double tap; [fingers] 1 or 2. */
     class Gesture(val dir: Char, val fingers: Int, val caption: String)
 
-    class Step(
+    data class Step(
         val title: String,
         val body: String,
         /** The control to point at (null = none: the card alone, in the middle). */
@@ -51,6 +51,8 @@ class ShootTour(private val activity: Activity, private val steps: List<Step>, p
         val part: String = "",
         /** Runs when the walk arrives at this step, before the control is looked for (open a page, scroll to it). */
         val onEnter: (() -> Unit)? = null,
+        /** 1.5.161: remembered once shown, so a later update's walk of new steps ([WhatsNew]) leaves it out. */
+        val key: String = "",
     )
 
     private fun dp(v: Float) = Ui.dp(activity, v)
@@ -190,6 +192,7 @@ class ShootTour(private val activity: Activity, private val steps: List<Step>, p
         index = i
         val s = steps[i]
         if (!enteredAlready) s.onEnter?.invoke()
+        WhatsNew.markSeen(activity, s.key)
         val partSteps = steps.indices.filter { steps[it].part == s.part }
         val label = if (s.part.isEmpty()) Tr.t("SHOW ME AROUND") else Tr.t(s.part).uppercase()
         eyebrow.text = label + "  ·  ${partSteps.indexOf(i) + 1} / ${partSteps.size}"

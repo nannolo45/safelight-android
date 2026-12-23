@@ -1822,3 +1822,13 @@ White balance: {0}, {1}. Tap to close the list	Баланс белого: {0}, {
 White balance: {0}, {1}. Tap to choose another	Баланс белого: {0}, {1}. Коснитесь, чтобы выбрать другой
 Point the camera at the scene: the capture is saved in 2 seconds	Наведите камеру на сцену: снимок сохранится через 2 секунды
 Report failed: {0}	Не удалось создать отчёт: {0}
+A short tour of what the latest updates added. Skip it at any step; Settings › App › What's new shows it again until you've seen it.	Короткий тур по тому, что добавили последние обновления. Его можно пропустить на любом шаге; Настройки › Приложение › Что нового покажет его снова, пока вы его не посмотрите.
+In Settings	В настройках
+There is more new in Settings: the tour goes on there.	В настройках есть ещё новое: тур продолжится там.
+Nothing new to show	Нечего нового показать
+That's all that's new	Это всё новое
+Show me around, in Settings › App, has the whole tour.	Полный тур — в Настройки › Приложение › Показать всё.
+What's new ({0})	Что нового ({0})
+New in Safelight	Новое в Safelight
+One new thing to show you. Tap for a short tour.	Есть одна новинка. Нажмите, чтобы посмотреть короткий тур.
+{0} new things to show you. Tap for a short tour.	Новинок: {0}. Нажмите, чтобы посмотреть короткий тур.

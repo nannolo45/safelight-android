@@ -284,7 +284,8 @@ class SettingsActivity : ComponentActivity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus && !tourAsked && intent?.getBooleanExtra(EXTRA_TOUR, false) == true) {
             tourAsked = true
-            window.decorView.postDelayed({ if (!isFinishing) startTour() }, 300)
+            val onlyNew = intent?.getBooleanExtra(EXTRA_ONLY_NEW, false) == true
+            window.decorView.postDelayed({ if (!isFinishing) startTour(onlyNew) }, 300)
         }
     }
 
@@ -300,10 +301,12 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
-    fun startTour() {
+    /** [onlyNew] (1.5.161): only the groups an update added to the walk that this person hasn't seen ([WhatsNew]). */
+    fun startTour(onlyNew: Boolean = false) {
         if (tour != null || isFinishing) return
+        // Each step's key is its group's, as "settings:<group>": list it in WhatsNew.STEPS when a group is new.
         fun at(title: String, body: String, page: String, key: String, part: String) =
-            ShootTour.Step(title, body, target = { groups[key] }, onEnter = { tourShow(page, key) }, part = part)
+            ShootTour.Step(title, body, target = { groups[key] }, onEnter = { tourShow(page, key) }, part = part, key = WhatsNew.SETTINGS + key)
         val steps = ArrayList<ShootTour.Step>()
         steps += ShootTour.Step("Settings", "Every page of settings, and Search at the top finds any setting by name. Here is where each part of the camera is made yours.",
             target = { content }, onEnter = { if (section != "home") { section = "home"; build() }; scroll.scrollTo(0, 0) }, part = "Settings")
@@ -331,6 +334,13 @@ class SettingsActivity : ComponentActivity() {
         steps += at("Safelight", "Set up again (with the phone check), Show me around for this tour, and Camera info.", "more", "about", pA)
         steps += ShootTour.Step("That's it", "Setup and this tour are in Settings › App whenever you want them again.", next = "Back to the camera",
             onNext = { finish() })
+        if (onlyNew) {
+            val fresh = steps.filter { WhatsNew.isNew(this, it.key) }
+            if (fresh.isEmpty()) return
+            steps.clear()
+            steps += fresh.map { it.copy(part = "What's new") }
+            steps += ShootTour.Step("That's all that's new", "Show me around, in Settings › App, has the whole tour.", next = "Back to the camera", onNext = { finish() })
+        }
         tour = ShootTour(this, steps) { tour = null }.also { it.start(findViewById(android.R.id.content)) }
     }
 
@@ -2712,6 +2722,15 @@ class SettingsActivity : ComponentActivity() {
                 startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
                 finish()
             },
+        ) + listOfNotNull(
+            // 1.5.161: the walk of what updates added, while some of it is unseen.
+            WhatsNew.unseen(this).size.takeIf { it > 0 }?.let { n ->
+                Ui.chip(this, Tr.t("What's new ({0})").replace("{0}", "$n"), false) {
+                    WhatsNew.request(this)
+                    startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                    finish()
+                }
+            },
         ), contentW - dp(24f)))
         c.addView(note("Film simulation: spektrafilm by Andrea Volpato. LUTs licensed CC BY-SA 4.0.\nType: IBM Plex Sans and Plex Mono, SIL Open Font License. Camera themes use Google Fonts faces under the SIL Open Font License."))
     }
@@ -2961,6 +2980,7 @@ class SettingsActivity : ComponentActivity() {
         const val EXTRA_SECTION = "section"
         /** 1.5.135: open on the Settings part of the walk. */
         const val EXTRA_TOUR = "tour"
+        const val EXTRA_ONLY_NEW = "tourOnlyNew"
         /** "screen" · "gestures" · "feel" (old: "lock" · "pins" · "dpad" · "tap"). */
         const val EXTRA_GROUP = "group"
         const val EXTRA_KEEP_GROUP = "keepGroup"
