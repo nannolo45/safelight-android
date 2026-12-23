@@ -1003,7 +1003,6 @@ Q2	Q2
 H.264 + RAW	H.264 + RAW
 H.264+RAW	H.264+RAW
 Quick menus	Schnellmenüs
-As many quick menus as you like (up to {0}), each with its own name and tiles. Open one with a Q box (it shows Q1, Q2…), a swipe, double tap, hold or two-finger swipe set to it (Settings › Gestures and Your screen list them by name). Photo and video each have their own tiles: in video mode the video ones open. Tap a tile, double-tap it to pick what it shows; hold and drag a tile onto another to swap them.	So viele Schnellmenüs, wie du willst (bis zu {0}), jedes mit eigenem Namen und eigenen Kacheln. Öffne eins mit einem Q-Feld (es zeigt Q1, Q2…) oder mit Wischen, Doppeltippen, Halten oder Zwei-Finger-Wischen, das darauf eingestellt ist (Einstellungen › Gesten und Dein Bildschirm führen sie mit Namen auf). Foto und Video haben je eigene Kacheln: Im Videomodus öffnen sich die für Video. Tippe auf eine Kachel, doppeltippe, um zu wählen, was sie zeigt; halte und zieh eine Kachel auf eine andere, um sie zu tauschen.
 + Add	+ Hinzufügen
 Delete Q{0} “{1}”?	Q{0} „{1}“ löschen?
 Its tiles go. Gestures and boxes set to it then do nothing until you set them again.	Die Kacheln gehen verloren. Gesten und Felder, die darauf stehen, tun dann nichts, bis du sie neu belegst.
@@ -1160,9 +1159,7 @@ Looks tray: your folders and film stocks, one tap to switch.	Look-Leiste: deine 
 The Look editor: tune a look on a photo or the live camera, compare A and B.	Der Look-Editor: Stimme einen Look an einem Foto oder der Livekamera ab, vergleiche A und B.
 Exposure and creative modes	Belichtung und Kreativmodi
 Automatic when you want it, manual one box at a time.	Automatisch, wenn du willst, manuell Feld für Feld.
-Auto exposure protects bright areas, like film does.	Die Belichtungsautomatik schützt helle Bereiche, wie Film es tut.
 Tap EV, Shutter speed or ISO to set it by hand. Min shutter keeps auto from going too slow.	Tippe auf EV, Verschlusszeit oder ISO, um sie von Hand einzustellen. Längste Zeit verhindert, dass die Automatik zu lang belichtet.
-Creative modes: Live ND, graduated ND, multi exposure, live composite, HDR bracket, focus stack.	Kreativmodi: Live ND, Grauverlauf, Mehrfachbelichtung, Live Composite, HDR-Reihe, Fokus-Stacking.
 A few choices	Ein paar Entscheidungen
 You can change all of these later.	Du kannst das alles später ändern.
 Keep RAW files	RAW-Dateien behalten
@@ -1621,7 +1618,6 @@ A short walk around the shoot screen, with your own controls. Tap Next, or leave
 The look in use	Der aktive Look
 The film look on the picture now. Tap its name to open your looks.	Der Film-Look, der gerade auf dem Bild liegt. Tippe auf seinen Namen, um deine Looks zu öffnen.
 Open the looks	Looks öffnen
-Swipe sideways through your looks: the one in the middle is on. Hold a look to add it to Favourites. Swipe up or down on the strip for the next view. Above it: daylight or tungsten looks, colour or B&W, and a grid.	Wische seitlich durch deine Looks: Der in der Mitte ist aktiv. Halte einen Look, um ihn zu den Favoriten hinzuzufügen. Wische auf dem Streifen hoch oder runter für die nächste Ansicht. Darüber: Tageslicht- oder Kunstlicht-Looks, Farbe oder SW und ein Raster.
 Your looks	Deine Looks
 Tap a look to use it. Settings › Looks chooses film strip, grid, row or list.	Tippe auf einen Look, um ihn zu nutzen. In Einstellungen › Looks wählst du Filmstreifen, Raster, Reihe oder Liste.
 Exposure and boxes	Belichtung und Felder
@@ -1661,11 +1657,9 @@ Flip: front or back camera.	Wechseln: Front- oder Rückkamera.
 The gear: Settings.	Das Zahnrad: Einstellungen.
 At the top	Ganz oben
 Swipes on the view	Wischen auf dem Bild
-Swipe on the picture to open a menu; swipe or tap again to close it. Change them in Settings › Controls › Gestures.	Wische über das Bild, um ein Menü zu öffnen; wische oder tippe erneut, um es zu schließen. Ändere sie in Einstellungen › Bedienung › Gesten.
 Taps and two fingers	Tippen und zwei Finger
 Tap: focus and meter there	Tippen: dort fokussieren und messen
 Double-tap: {0}	Doppeltippen: {0}
-Auto exposure protects bright areas, like film. Min shutter, in the exposure menu, keeps it from going too slow.	Die Belichtungsautomatik schützt helle Bereiche, wie Film. Längste Zeit im Belichtungsmenü verhindert, dass sie zu lang belichtet.
 Settings and the Look editor	Einstellungen und Look-Editor
 Controls, gestures and boxes, swipe views, your looks and the Look editor (tune a look on a photo or live, or develop a RAW photo again with another look), photo, video and the app. Search finds any setting.	Bedienung, Gesten und Felder, Wischansichten, deine Looks und der Look-Editor (stimme einen Look an einem Foto oder live ab, oder entwickle ein RAW-Foto erneut mit einem anderen Look), Foto, Video und die App. Die Suche findet jede Einstellung.
 That's it	Das war's
@@ -1673,7 +1667,6 @@ Setup and this walk are in Settings › App whenever you want them again.	Einric
 # 1.5.135: the walk in parts, every control on its own, and the part in Settings.
 End tour	Rundgang beenden
 Skip this part	Teil überspringen
-A walk around Safelight in parts: the look, the controls, gestures, exposure, and how to make it all yours. Skip a part you know, or end the tour at any step.	Ein Rundgang durch Safelight in Teilen: der Look, die Bedienung, Gesten, Belichtung und wie du alles zu deinem machst. Überspring einen Teil, den du kennst, oder beende den Rundgang jederzeit.
 The look	Der Look
 The controls	Die Bedienung
 Make it yours	Mach es zu deinem
@@ -1689,32 +1682,20 @@ Left of the shutter	Links vom Auslöser
 Right of the shutter	Rechts vom Auslöser
 Far right	Ganz rechts
 Photo or video	Foto oder Video
-Switches between photo and video; each keeps its own boxes and quick menus.\nShown or hidden in Settings › Controls › Your screen.	Schaltet zwischen Foto und Video um; beide haben eigene Felder und Schnellmenüs.\nEin- oder ausgeblendet in Einstellungen › Bedienung › Dein Bildschirm.
 Flip	Wechseln
 Front or back camera. A two-finger sideways swipe does the same.	Front- oder Rückkamera. Seitliches Wischen mit zwei Fingern tut dasselbe.
 Everything else, including how to change all of the above. The last part of this tour goes there.	Alles andere, auch wie du all das oben änderst. Der letzte Teil dieses Rundgangs führt dorthin.
 Change them in Settings › Controls › Gestures.	Ändere sie in Einstellungen › Bedienung › Gesten.
-Boxes, gestures and quick menus, the look of the app, your looks and the Look editor, and developing photos and videos again: the tour goes on in Settings, pointing at each.	Felder, Gesten und Schnellmenüs, das Aussehen der App, deine Looks und der Look-Editor, und das erneute Entwickeln von Fotos und Videos: Der Rundgang geht in den Einstellungen weiter und zeigt auf jedes davon.
 Open Settings	Einstellungen öffnen
-Every page of settings, and Search at the top finds any setting by name. Here is where each part of the camera is made yours.	Alle Seiten der Einstellungen, und Suchen ganz oben findet jede Einstellung nach Namen. Hier machst du jeden Teil der Kamera zu deinem.
 Your controls	Deine Bedienung
-Every box of the shoot screen: tap a box, double-tap it to pick what it shows. Hold one and drag it onto another to swap them. Photo and video each have their own boxes; the Photo/Video switch and lens button are here too.	Jedes Feld des Aufnahmebildschirms: Tippe auf ein Feld, doppeltippe, um zu wählen, was es zeigt. Halte eins und zieh es auf ein anderes, um sie zu tauschen. Foto und Video haben je eigene Felder; der Foto/Video-Umschalter und die Objektivtaste sind auch hier.
-What each swipe, two-finger swipe, double tap and hold on the picture does. Tap a key, double-tap it to change it.	Was jedes Wischen, Zwei-Finger-Wischen, Doppeltippen und Halten auf dem Bild tut. Tippe auf eine Taste, doppeltippe, um sie zu ändern.
-As many quick menus as you like, each with its own name and tiles. Open one with a Q box or a gesture.	So viele Schnellmenüs, wie du willst, jedes mit eigenem Namen und eigenen Kacheln. Öffne eins mit einem Q-Feld oder einer Geste.
-How exposure, shutter and ISO are set: dials or sliders, clicks, haptics, the volume keys.	Wie Belichtung, Verschluss und ISO eingestellt werden: Einstellräder oder Regler, Klicks, Haptik, die Lautstärketasten.
 Screen and app	Bildschirm und App
 What DISP shows over the picture, view by view: grid, levels, histogram, focus peaking and more.	Was DISP über dem Bild zeigt, Ansicht für Ansicht: Raster, Wasserwaage, Histogramm, Fokus-Peaking und mehr.
-Pick a camera, then Dark, Light or Auto (Auto follows the phone): every camera has both. Accent colour and typeface are here too. The shoot screen always stays dark.	Wähle eine Kamera, dann Dunkel, Hell oder Auto (Auto folgt dem Telefon): Jede Kamera hat beides. Akzentfarbe und Schriftart findest du auch hier. Der Aufnahmebildschirm bleibt immer dunkel.
 The Look editor	Der Look-Editor
-Tune a look on your photos or live, side by side with another. Save it to the look or as a new one; a film stock keeps your settings until you restore it.	Stimme einen Look an deinen Fotos oder live ab, neben einem anderen. Speichere ihn in den Look oder als neuen; ein Film behält deine Einstellungen, bis du ihn wiederherstellst.
-Every look in folders. Hold to drag, ⋯ for folder options, + Add looks to make, paste or import one. Search finds a look by name or film stock.	Alle Looks in Ordnern. Halte zum Ziehen, ⋯ für Ordneroptionen, + Looks hinzufügen, um einen zu erstellen, einzufügen oder zu importieren. Die Suche findet einen Look nach Name oder Film.
-The views you swipe through on the film strip, in this order. Switch views off, drag ≡ to move them, or add a smart view.	Die Ansichten, durch die du auf dem Filmstreifen wischst, in dieser Reihenfolge. Schalte Ansichten aus, zieh ≡, um sie zu verschieben, oder füge eine Smart-Ansicht hinzu.
 Sliders on top of every film look: saturation, contrast, warmth, brightness, grain, halation and more.	Regler zusätzlich zu jedem Film-Look: Sättigung, Kontrast, Wärme, Helligkeit, Korn, Lichthof und mehr.
 Develop again	Neu entwickeln
 Photos and videos kept with RAW can be developed again with any look. The originals stay as they are.	Mit RAW behaltene Fotos und Videos lassen sich erneut mit jedem Look entwickeln. Die Originale bleiben, wie sie sind.
 Develop from RAW, the RAW viewfinder, and how the preview matches your photos.	Aus RAW entwickeln, der RAW-Sucher und wie die Vorschau zu deinen Fotos passt.
 What is saved with each photo: the film JPEG always, RAW (DNG + XMP) if you want it.	Was mit jedem Foto gespeichert wird: immer das Film-JPEG, dazu RAW (DNG + XMP), wenn du willst.
-Live ND, multi exposure, HDR bracket, live composite, focus stack, and filters: graduated ND, bloom, mist.	Live ND, Mehrfachbelichtung, HDR-Reihe, Live Composite, Fokus-Stacking und Filter: Grauverlauf, Bloom, Nebel.
 Format, frame rate, codec, film video from RAW, sound, stabilisation.	Format, Bildrate, Codec, Filmvideo aus RAW, Ton, Stabilisierung.
 The app	Die App
 Safelight updates itself from GitHub: check here, or it checks when Settings opens.	Safelight aktualisiert sich selbst über GitHub: Prüfe hier, oder es prüft beim Öffnen der Einstellungen.
@@ -1789,19 +1770,9 @@ Tells you when a new version is ready, with what's new. Optional.	Sagt dir, wenn
 EV: brighter or darker. Tap to set it; tap twice for 0. Red while it isn't 0.	EV: heller oder dunkler. Tippe zum Einstellen; zweimal tippen für 0. Rot, solange es nicht 0 ist.
 S: shutter speed. A is automatic; tap to set it by hand, tap twice for automatic. Red while set by hand.	S: Verschlusszeit. A ist automatisch; tippe, um sie von Hand einzustellen, zweimal für automatisch. Rot, solange von Hand eingestellt.
 ISO: A is automatic; tap to set it by hand, tap twice for automatic. Red while set by hand.	ISO: A ist automatisch; tippe, um sie von Hand einzustellen, zweimal für automatisch. Rot, solange von Hand eingestellt.
-Swipe sideways through your looks: the one in the middle is on. Hold a look to add it to Favourites (or, asking first, take it out). Swipe up or down on the strip or on the view's name for the next view. Above it: daylight or tungsten looks, colour or B&W, and a grid.	Wische seitlich durch deine Looks: Der in der Mitte ist aktiv. Halte einen Look, um ihn zu den Favoriten hinzuzufügen (oder, nach Rückfrage, herauszunehmen). Wische auf dem Streifen oder auf dem Namen der Ansicht hoch oder runter für die nächste Ansicht. Darüber: Tageslicht- oder Kunstlicht-Looks, Farbe oder SW und ein Raster.
 Its sound and vibration, each on its own: Settings › Controls › Feel.	Ton und Vibration, jeweils für sich: Einstellungen › Bedienung › Bediengefühl.
-How exposure, shutter and ISO are set: dials or sliders, clicks, the volume keys. The shutter's sound and vibration each have their own switch.	Wie Belichtung, Verschluss und ISO eingestellt werden: Einstellräder oder Regler, Klicks, die Lautstärketasten. Ton und Vibration des Auslösers haben je einen eigenen Schalter.
-One look isn't film: Standard camera, in the Phone view, is the phone's own picture, with none of Safelight's film. The RAW is still kept, so you can develop that photo later with any film look (Settings › Looks › Develop).	Ein Look ist kein Film: Standardkamera, in der Ansicht Telefon, ist das eigene Bild des Telefons, ganz ohne Safelights Film. Das RAW wird trotzdem behalten, sodass du das Foto später mit jedem Film-Look entwickeln kannst (Einstellungen › Looks › Entwickeln).
-In photo mode it reads QR codes: a card at the bottom of the view lets you open or copy the link. EV sets the phone's own exposure. In video it records the phone's standard video.	Im Fotomodus liest sie QR-Codes: Eine Karte unten im Bild lässt dich den Link öffnen oder kopieren. EV stellt die eigene Belichtung des Telefons ein. Im Videomodus nimmt sie das Standardvideo des Telefons auf.
 Notifications	Mitteilungen
-Favourites is the first view on the film strip: the looks you reach for. Hold any look to add it; hold a favourite to take it out (it asks first). Settings › Looks › Swipe views › Favourites picks them from a grid.	Favoriten ist die erste Ansicht auf dem Filmstreifen: die Looks, zu denen du greifst. Halte einen beliebigen Look, um ihn hinzuzufügen; halte einen Favoriten, um ihn herauszunehmen (es wird vorher gefragt). Einstellungen › Looks › Wischansichten › Favoriten wählt sie aus einem Raster.
 A new install starts with one of each kind:	Eine neue Installation beginnt mit einem von jeder Art:
-Portra 400: soft, warm colour negative; kind to skin, for people and everyday light.	Portra 400: weiches, warmes Farbnegativ; schmeichelt der Haut, für Menschen und Alltagslicht.
-CineStill 800T: tungsten cinema film; night streets and lamps, with red glow round lights.	CineStill 800T: Kunstlicht-Kinofilm; Straßen und Lampen bei Nacht, mit rotem Schein um Lichter.
-Kodak Tri-X 400: classic grainy black and white; street and strong light.	Kodak Tri-X 400: klassisches, körniges Schwarzweiß; Straße und hartes Licht.
-Kodachrome 64: slide film, deep and saturated; bright sun and blue skies.	Kodachrome 64: Diafilm, tief und gesättigt; helle Sonne und blauer Himmel.
-Golden Haze: a styled look, warm and softly faded; golden hour and backlight.	Golden Haze: ein stilisierter Look, warm und sanft verblasst; goldene Stunde und Gegenlicht.
 Version {0} is downloaded and ready to install.	Version {0} ist heruntergeladen und zur Installation bereit.
 Version {0} is available.	Version {0} ist verfügbar.
 Downloading version {0}	Version {0} wird heruntergeladen
@@ -1822,7 +1793,6 @@ White balance: {0}, {1}. Tap to close the list	Weißabgleich: {0}, {1}. Tippe, u
 White balance: {0}, {1}. Tap to choose another	Weißabgleich: {0}, {1}. Tippe, um einen anderen zu wählen
 Point the camera at the scene: the capture is saved in 2 seconds	Richte die Kamera auf die Szene: Die Aufnahme wird in 2 Sekunden gespeichert
 Report failed: {0}	Bericht fehlgeschlagen: {0}
-A short tour of what the latest updates added. Skip it at any step; Settings › App › What's new shows it again until you've seen it.	Eine kurze Tour durch das, was die letzten Updates hinzugefügt haben. Du kannst sie jederzeit überspringen; Einstellungen › App › Neuigkeiten zeigt sie wieder, bis du sie gesehen hast.
 In Settings	In den Einstellungen
 There is more new in Settings: the tour goes on there.	In den Einstellungen gibt es noch mehr Neues: Die Tour geht dort weiter.
 Nothing new to show	Nichts Neues zu zeigen
@@ -1837,9 +1807,42 @@ Light finish	Helle Ausführung
 {0} came in one finish only: Dark shows it on its black covering.	{0} gab es nur in einer Ausführung: Dunkel zeigt sie auf ihrer schwarzen Belederung.
 Dark: {0}. Light: {1}.	Dunkel: {0}. Hell: {1}.
 Night and creative modes, natural look	Nacht und Kreativmodi, natürlicher Look
-Night, HDR, Live ND, multi exposure, live composite and focus stack work with Standard camera too: they merge the phone's own pictures, so the photo keeps its natural look. The front camera and other lenses can use them as well.	Nacht, HDR, Live ND, Mehrfachbelichtung, Live Composite und Fokus-Stacking gehen auch mit der Standardkamera: Sie fügen die eigenen Bilder des Telefons zusammen, das Foto behält also seinen natürlichen Look. Auch die Frontkamera und andere Objektive können sie nutzen.
 This camera can't set its focus by hand	Bei dieser Kamera lässt sich der Fokus nicht von Hand einstellen
 This camera can't set its shutter speed by hand	Bei dieser Kamera lässt sich die Belichtungszeit nicht von Hand einstellen
 Finish the multiple exposure with the camera it was started with	Beende die Mehrfachbelichtung mit der Kamera, mit der du sie begonnen hast
 {0}: only with film looks. Standard camera is the phone's own picture.	{0}: nur mit Film-Looks. Standardkamera ist das eigene Bild des Telefons.
 {0}: not available	{0}: nicht verfügbar
+Starting favourites	Start-Favoriten
+The looks you reach for, first on the film strip. Hold any look to add it; hold a favourite to take it out.	Deine Lieblings-Looks, zuerst im Filmstreifen. Halte einen Look gedrückt, um ihn hinzuzufügen; halte einen Favoriten gedrückt, um ihn zu entfernen.
+The phone's own picture, no film. The RAW is still kept, so you can develop it later with any look. In photo mode it reads QR codes.	Das eigene Bild des Telefons, ohne Film. Das RAW wird trotzdem gespeichert, du kannst es später mit jedem Look entwickeln. Im Fotomodus liest es QR-Codes.
+Warm, soft colour. People, everyday light.	Warme, weiche Farben. Menschen, Alltagslicht.
+Tungsten cinema film. Night, lamps, red glow.	Kunstlicht-Kinofilm. Nacht, Lampen, rotes Glühen.
+Grainy black and white. Street, strong light.	Körniges Schwarzweiß. Straße, starkes Licht.
+Rich slide film. Sun and blue skies.	Satter Diafilm. Sonne und blauer Himmel.
+Warm and faded. Golden hour.	Warm und verblasst. Goldene Stunde.
+A walk around Safelight in five short parts. Skip any part, or end the tour at any step.	Ein Rundgang durch Safelight in fünf kurzen Teilen. Überspringe einen Teil oder beende die Tour jederzeit.
+Swipe sideways through your looks; the one in the middle is on. Swipe up or down for the next view.	Wische seitlich durch deine Looks; der mittlere ist aktiv. Wische nach oben oder unten für die nächste Ansicht.
+Night, HDR, Live ND and the other creative modes work with Standard camera too, and the photo keeps its natural look. On every lens.	Nacht, HDR, Live ND und die anderen Kreativmodi funktionieren auch mit Standardkamera, und das Foto behält seinen natürlichen Look. Auf jedem Objektiv.
+Auto exposure protects highlights, like film. Min shutter stops it going too slow.	Die Belichtungsautomatik schützt die Lichter, wie Film. Min. Verschlusszeit verhindert zu lange Zeiten.
+Creative modes: Live ND, multi exposure, HDR and more.	Kreativmodi: Live ND, Mehrfachbelichtung, HDR und mehr.
+Controls, the app's look, your looks and developing again: the tour goes on in Settings.	Bedienung, Aussehen der App, deine Looks und erneutes Entwickeln: Die Tour geht in den Einstellungen weiter.
+Photo and video each keep their own boxes and quick menus.	Foto und Video haben jeweils eigene Felder und Schnellmenüs.
+Swipe on the picture to open a menu. Change them in Settings › Controls › Gestures.	Wische über das Bild, um ein Menü zu öffnen. Ändern unter Einstellungen › Bedienung › Gesten.
+A short tour of what's new. Settings › App › What's new shows it again.	Eine kurze Tour durch die Neuigkeiten. Einstellungen › App › Neuigkeiten zeigt sie wieder.
+Every page of settings. Search at the top finds any setting.	Alle Seiten der Einstellungen. Die Suche oben findet jede Einstellung.
+Every box on the shoot screen. Double-tap one to change it; hold and drag to swap two.	Jedes Feld des Aufnahmebildschirms. Doppeltippen zum Ändern; gedrückt halten und ziehen, um zwei zu tauschen.
+What each swipe, tap and hold on the picture does.	Was jedes Wischen, Tippen und Halten auf dem Bild bewirkt.
+Your own menus of tiles. Open one with a Q box or a gesture.	Deine eigenen Kachelmenüs. Öffne eines mit einem Q-Feld oder einer Geste.
+Dials or sliders, clicks, volume keys, shutter sound and vibration.	Räder oder Schieberegler, Klicks, Lautstärketasten, Auslöserton und Vibration.
+Pick a camera, then Dark, Light or Auto. Accent colour and typeface are here too.	Wähle eine Kamera, dann Dunkel, Hell oder Auto. Akzentfarbe und Schrift sind auch hier.
+Tune a look on your photos or live, next to another, and save it.	Passe einen Look an deinen Fotos oder live an, neben einem anderen, und speichere ihn.
+Every look in folders. Hold to drag; + Add looks makes or imports one.	Alle Looks in Ordnern. Halten zum Ziehen; + Looks hinzufügen erstellt oder importiert einen.
+The views on the film strip, in order. Switch them off or drag ≡ to move them.	Die Ansichten im Filmstreifen, in Reihenfolge. Schalte sie aus oder ziehe ≡, um sie zu verschieben.
+Live ND, multi exposure, HDR and more, plus graduated ND, bloom and mist.	Live ND, Mehrfachbelichtung, HDR und mehr, dazu Verlaufs-ND, Bloom und Nebel.
+The creative modes:	Die Kreativmodi:
+In the Phone view of the film strip.	In der Ansicht Telefon des Filmstreifens.
+Long exposures in daylight.	Langzeitbelichtungen bei Tageslicht.
+Several frames in one.	Mehrere Bilder in einem.
+Bright and dark both kept.	Helles und Dunkles bleiben erhalten.
+Light trails and stars.	Lichtspuren und Sterne.
+Near and far both sharp.	Nah und fern scharf.
