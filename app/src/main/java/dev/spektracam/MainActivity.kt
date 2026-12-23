@@ -6543,7 +6543,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.169"
+        const val VERSION = "1.5.170"
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"
