@@ -55,6 +55,8 @@ class ThemeTest {
             assertTrue("${t.id} ink", contrast(t.ink, t.app) >= 7.0)
             assertTrue("${t.id} on-accent", contrast(t.onAccent, t.accent) >= 3.0)
             assertTrue("${t.id} accent on card", contrast(t.accent, t.card) >= 3.0)
+            // 1.5.166 (Tom: descriptions hard to read): quiet text reads on the cards.
+            assertTrue("${t.id} muted on card ${contrast(t.mute, t.card)}", contrast(t.mute, t.card) >= 4.5)
         }
     }
 }
