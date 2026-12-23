@@ -1,6 +1,4 @@
-Safelight 1.5.168
+Safelight 1.5.169
 
-- The tour is shorter: a sentence or two per step instead of a wall of text.
-- More pictures: the starting favourites show their film canisters, the creative modes their icons.
-- The look steps point at the open film strip.
-- What's new no longer lists the starting favourites: they only matter on a new install.
+- The tour is easy to find: a "Tour and setup" card leads the Settings page, with Show me around, What's new and Set up again.
+- Setup and the tour's last step say where to find it again.

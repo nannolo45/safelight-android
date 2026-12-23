@@ -1607,7 +1607,7 @@ A lens button (1×) next to the flip button switches between this phone's lenses
 Exposure stays automatic: the camera has no manual controls for apps.	Die Belichtung bleibt automatisch: Die Kamera hat keine manuelle Steuerung für Apps.
 This phone gives apps no sensor data, so photos are JPEG, developed from the phone's image.	Dieses Telefon gibt Apps keine Sensordaten, daher sind Fotos JPEG, entwickelt aus dem Bild des Telefons.
 Next: a walk around the camera	Als Nächstes: ein Rundgang durch die Kamera
-Show me around opens the camera and points at its controls one by one, with your own boxes, gestures and lenses. About a minute; leave it at any step. Setup and the walk are both in Settings › App.	Zeig mir alles öffnet die Kamera und zeigt nacheinander auf ihre Bedienelemente, mit deinen eigenen Feldern, Gesten und Objektiven. Etwa eine Minute; du kannst jederzeit aussteigen. Einrichtung und Rundgang sind beide unter Einstellungen › App.
+Show me around opens the camera and points at its controls one by one, with your own boxes, gestures and lenses. About a minute; leave it at any step. The tour stays at the top of Settings.	Zeig mir alles öffnet die Kamera und zeigt nacheinander auf ihre Bedienelemente, mit deinen eigenen Feldern, Gesten und Objektiven. Etwa eine Minute; du kannst jederzeit aussteigen. Die Tour bleibt oben in den Einstellungen.
 Skip the tour and start shooting	Rundgang überspringen und loslegen
 Show me around	Zeig mir alles
 Set up again	Neu einrichten
@@ -1700,7 +1700,6 @@ Format, frame rate, codec, film video from RAW, sound, stabilisation.	Format, Bi
 The app	Die App
 Safelight updates itself from GitHub: check here, or it checks when Settings opens.	Safelight aktualisiert sich selbst über GitHub: Prüfe hier, oder es prüft beim Öffnen der Einstellungen.
 Set up again (with the phone check), Show me around for this tour, and Camera info.	Neu einrichten (mit der Telefonprüfung), Zeig mir alles für diesen Rundgang und Kamera-Info.
-Setup and this tour are in Settings › App whenever you want them again.	Einrichtung und dieser Rundgang sind jederzeit unter Einstellungen › App.
 Back to the camera	Zurück zur Kamera
 Developing photos and videos	Fotos und Videos entwickeln
 Prompt and reopen by themselves	Von selbst fragen und neu öffnen
@@ -1797,7 +1796,6 @@ In Settings	In den Einstellungen
 There is more new in Settings: the tour goes on there.	In den Einstellungen gibt es noch mehr Neues: Die Tour geht dort weiter.
 Nothing new to show	Nichts Neues zu zeigen
 That's all that's new	Das war alles Neue
-Show me around, in Settings › App, has the whole tour.	Zeig mir alles, unter Einstellungen › App, hat die ganze Tour.
 What's new ({0})	Neuigkeiten ({0})
 New in Safelight	Neu in Safelight
 One new thing to show you. Tap for a short tour.	Eine Neuigkeit zum Zeigen. Tippe für eine kurze Tour.
@@ -1828,8 +1826,6 @@ Creative modes: Live ND, multi exposure, HDR and more.	Kreativmodi: Live ND, Meh
 Controls, the app's look, your looks and developing again: the tour goes on in Settings.	Bedienung, Aussehen der App, deine Looks und erneutes Entwickeln: Die Tour geht in den Einstellungen weiter.
 Photo and video each keep their own boxes and quick menus.	Foto und Video haben jeweils eigene Felder und Schnellmenüs.
 Swipe on the picture to open a menu. Change them in Settings › Controls › Gestures.	Wische über das Bild, um ein Menü zu öffnen. Ändern unter Einstellungen › Bedienung › Gesten.
-A short tour of what's new. Settings › App › What's new shows it again.	Eine kurze Tour durch die Neuigkeiten. Einstellungen › App › Neuigkeiten zeigt sie wieder.
-Every page of settings. Search at the top finds any setting.	Alle Seiten der Einstellungen. Die Suche oben findet jede Einstellung.
 Every box on the shoot screen. Double-tap one to change it; hold and drag to swap two.	Jedes Feld des Aufnahmebildschirms. Doppeltippen zum Ändern; gedrückt halten und ziehen, um zwei zu tauschen.
 What each swipe, tap and hold on the picture does.	Was jedes Wischen, Tippen und Halten auf dem Bild bewirkt.
 Your own menus of tiles. Open one with a Q box or a gesture.	Deine eigenen Kachelmenüs. Öffne eines mit einem Q-Feld oder einer Geste.
@@ -1846,3 +1842,9 @@ Several frames in one.	Mehrere Bilder in einem.
 Bright and dark both kept.	Helles und Dunkles bleiben erhalten.
 Light trails and stars.	Lichtspuren und Sterne.
 Near and far both sharp.	Nah und fern scharf.
+Tour and setup	Tour und Einrichtung
+A short walk around the camera and these settings.	Ein kurzer Rundgang durch die Kamera und diese Einstellungen.
+The tour stays at the top of Settings whenever you want it again.	Die Tour bleibt oben in den Einstellungen, wann immer du sie wieder willst.
+Show me around, at the top of Settings, has the whole tour.	Zeig mir alles, oben in den Einstellungen, hat die ganze Tour.
+Every page of settings. Search finds any setting; the tour stays at the top.	Alle Seiten der Einstellungen. Die Suche findet jede Einstellung; die Tour bleibt oben.
+A short tour of what's new. What's new, at the top of Settings, shows it again.	Eine kurze Tour durch die Neuigkeiten. Neuigkeiten, oben in den Einstellungen, zeigt sie wieder.
