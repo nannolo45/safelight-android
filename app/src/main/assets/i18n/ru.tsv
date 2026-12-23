@@ -1,0 +1,1824 @@
+# Safelight Russian UI (1.5.160). English as shown on screen <TAB> Russian. {0}.. = any text; \n = new line. {0#a|b|c} = the word for the count in {0} (1, 2-4, 5+).
+OK	OK
+Cancel	Отмена
+Close	Закрыть
+Done	Готово
+Save	Сохранить
+Delete	Удалить
+Remove	Убрать
+Edit	Изменить
+Rename	Переименовать
+Rename…	Переименовать…
+Duplicate	Дублировать
+Share	Поделиться
+Copy	Копировать
+Copied	Скопировано
+Open	Открыть
+Add	Добавить
+Create	Создать
+Import	Импорт
+Restore	Восстановить
+Discard	Не сохранять
+Replace	Заменить
+Keep both	Оставить оба
+Change name	Изменить имя
+No thanks	Нет, спасибо
+Dismiss	Скрыть
+Undo	Отменить
+Use	Использовать
+Pin	Закрепить
+Unpin	Открепить
+Show now	Показать сейчас
+Show	Показать
+Mirror	Отразить
+Collapse	Свернуть
+Expand	Развернуть
+Selected	Выбрано
+In use	Выбран
+Empty.	Пусто.
+On	Вкл
+Off	Выкл
+None	Нет
+Nothing	Ничего
+All	Все
+Auto	Авто
+Other	Другое
+Settings	Настройки
+Close settings	Закрыть настройки
+Settings › {0}	Настройки › {0}
+Controls	Управление
+Looks	Стили
+More	Ещё
+Capture	Съёмка
+Display	Экран
+Quick menu	Быстрое меню
+Close menu	Закрыть меню
+Switch camera	Сменить камеру
+Last photo	Последнее фото
+Shutter	Затвор
+Done.	Готово.
+NOTHING APPLIED	СТИЛЬ НЕ ВЫБРАН
+LOOK · {0}	СТИЛЬ · {0}
+LOOK	СТИЛЬ
+No look	Без стиля
+Look	Стиль
+Swipe the preview to open menus · tap to focus	Проведите по изображению, чтобы открыть меню · коснитесь для фокусировки
+Camera permission is needed	Нужен доступ к камере
+This camera ignored the neutral preview request — see Settings › Camera info	Эта камера не выполнила запрос нейтрального предпросмотра — см. Настройки › Сведения о камере
+Development failed: {0}	Не удалось проявить: {0}
+DISP: next view	DISP: следующий вид
+LIGHT	СВЕТ
+Flash	Вспышка
+AE-L	AE-L
+AF-L	AF-L
+AE/AF-L	AE/AF-L
+AE + AF locked	AE + AF зафиксированы
+AE locked	AE зафиксирована
+AF locked	AF зафиксирован
+Unlocked	Фиксация снята
+AE+AF	AE+AF
+Exposure lock	Фиксация экспозиции
+Focus lock	Фиксация фокуса
+Exposure and focus lock	Фиксация экспозиции и фокуса
+Eye AF on	AF по глазам вкл
+Eye AF off	AF по глазам выкл
+Face AF on	AF по лицам вкл
+Face AF off	AF по лицам выкл
+Self-timer {0} s	Автоспуск {0} с
+Self-timer off	Автоспуск выкл
+JPEG + RAW	JPEG + RAW
+JPEG only	Только JPEG
+This camera has no light	У этой камеры нет подсветки
+Video light on	Видеосвет вкл
+Video light off	Видеосвет выкл
+Without look	Без стиля
+Look on	Стиль вкл
+Grid off	Сетка выкл
+Level on	Уровень вкл
+Level off	Уровень выкл
+Histogram on	Гистограмма вкл
+Histogram off	Гистограмма выкл
+Clipping on	Клиппинг вкл
+Clipping off	Клиппинг выкл
+Peaking off	Пикинг выкл
+Peaking on	Пикинг вкл
+Peaking on (shows in manual focus)	Пикинг вкл (виден при ручной фокусировке)
+Recipe reset	Рецепт сброшен
+Focus locked	Фокус зафиксирован
+AF centred	AF по центру
+Tracking this eye	Слежение за этим глазом
+Tracking this face	Слежение за этим лицом
+Spot	Точечный
+Focus	Фокус
+Recipe · {0}	Рецепт · {0}
+Video quick menu	Быстрое меню видео
+Burst ×{0}	Серия ×{0}
+Night ×{0}	Ночь ×{0}
+Timer	Таймер
+Single	Один кадр
+Video	Видео
+Photo	Фото
+{0} fps	{0} к/с
+High	Высокое
+HEVC	HEVC
+Strong	Сильное
+Standard	Стандарт
+This phone only encodes H.264	Этот телефон кодирует только H.264
+Slow motion needs a frame rate above 60	Для замедленной съёмки нужна частота выше 60
+Continuous	Непрерывно
+Distance	Расстояние
+Peaking	Пикинг
+Average	Средний
+Centre	Центр
+Metering	Экспозамер
+Lock	Фиксация
+Burst	Серия
+Night	Ночь
+Self-timer	Автоспуск
+Frames	Кадры
+Delay	Задержка
+Bursts save JPEG only, no RAW.	Серии сохраняются только в JPEG, без RAW.
+Press the shutter again to cancel.	Нажмите затвор ещё раз, чтобы отменить.
+Hold still. The frames are aligned and merged into one photo; the single frames go to Documents/Safelight/Night. More in Settings › Capture.	Держите телефон неподвижно. Кадры выравниваются и объединяются в одно фото; отдельные кадры сохраняются в Documents/Safelight/Night. Подробнее: Настройки › Съёмка.
+Hold still. The frames are aligned and merged into one photo. More in Settings › Capture.	Держите телефон неподвижно. Кадры выравниваются и объединяются в одно фото. Подробнее: Настройки › Съёмка.
+One photo per press.	Одно фото за нажатие.
+Crop	Кадрирование
+The photo is cropped. The RAW keeps the whole sensor.	Фото обрезается. В RAW остаётся весь сенсор.
+Faces	Лица
+Face AF	AF по лицам
+Eye AF	AF по глазам
+RAW files and their .xmp sidecars go to Documents/Safelight; JPEGs to Pictures/Safelight.	Файлы RAW и их .xmp сохраняются в Documents/Safelight, JPEG — в Pictures/Safelight.
+NIGHT ×{0}	НОЧЬ ×{0}
+FLASH A	ВСП. A
+FLASH	ВСП.
+TORCH	ФОНАРЬ
+SLOW ×{0}	ЗАМЕДЛ. ×{0}
+NO SOUND	БЕЗ ЗВУКА
+HOT	ПЕРЕГРЕВ
+MF {0}	MF {0}
+CENTRE	ЦЕНТР
+SPOT	ТОЧКА
+AF-S	AF-S
+BURST ×{0}	СЕРИЯ ×{0}
+{0} S TIMER	ТАЙМЕР {0} С
+SHUTTER	ЗАТВОР
+More in the Look editor  ›	Больше в редакторе стилей  ›
+Edit the quick menu	Изменить быстрое меню
+Grid	Сетка
+Row	Ряд
+List	Список
+Top level	Верхний уровень
+Inside {0}	Внутри: {0}
+Layout: {0}	Раскладка: {0}
+Layout and looks per page	Раскладка и число стилей на странице
+Empty folder. Hold a look and drag it onto a folder tab to file it there.	Пустая папка. Удерживайте стиль и перетащите его на вкладку папки, чтобы положить туда.
+Neutral base	Нейтральная основа
+{0}: sorted by hand now	{0}: теперь порядок ручной
+Filed in {0}	Добавлено в папку: {0}
+Moved “{0}” to {1}	«{0}» перемещён → {1}
+“{0}” is a quick look now	«{0}» теперь в быстрых стилях
+Added “{0}” to {1}	«{0}» добавлен → {1}
+Already in {0}	Уже есть в папке: {0}
+Add to folder…	Добавить в папку…
+Remove from {0}	Убрать из папки: {0}
+Move earlier	Переместить раньше
+Move later	Переместить позже
+Edit in Look editor	Открыть в редакторе стилей
+Add to folder	Добавить в папку
+New folder…	Новая папка…
+The phone reports overheating: recording stopped	Телефон сообщает о перегреве: запись остановлена
+No microphone permission: recording without sound	Нет доступа к микрофону: запись без звука
+Stop recording first	Сначала остановите запись
+Wait for the photo to finish	Дождитесь завершения фото
+This camera can't record video	Эта камера не может снимать видео
+Video · {0}	Видео · {0}
+Torch	Фонарь
+This camera has no flash	У этой камеры нет вспышки
+Flash: {0}	Вспышка: {0}
+slow motion	замедленная съёмка
+real time	обычная скорость
+Video isn't ready	Видео не готово
+Couldn't start recording: {0}. Details are in Camera info.	Не удалось начать запись: {0}. Подробности в сведениях о камере.
+The encoder refused the preview surface	Кодировщик отклонил поверхность предпросмотра
+Recording failed	Ошибка записи
+Timer cancelled	Таймер отменён
+Still developing…	Ещё проявляется…
+Night · hold still	Ночь · не двигайтесь
+Couldn't decode capture	Не удалось декодировать снимок
+MediaStore insert failed	Не удалось сохранить в галерею
+Daylight	Дневной свет
+Cloudy	Облачно
+Shade	Тень
+Tungsten	Лампы
+Fluorescent	Люминесцентный
+Camera error {0}	Ошибка камеры {0}
+Couldn't open camera: {0}	Не удалось открыть камеру: {0}
+Camera session failed	Ошибка сеанса камеры
+Camera session failed: {0}	Ошибка сеанса камеры: {0}
+This camera can't record {0}	Эта камера не может снимать {0}
+Video session failed: {0}	Ошибка сеанса видео: {0}
+Capture failed ({0})	Не удалось снять ({0})
+Capture failed: {0}	Не удалось снять: {0}
+Burst frame failed ({0})	Сбой кадра серии ({0})
+Burst failed: {0}	Сбой серии: {0}
+Night shot failed: {0}	Не удалось снять ночное фото: {0}
+Couldn't create the video file	Не удалось создать видеофайл
+Nothing was recorded	Ничего не записано
+No encoder for {0}	Нет кодировщика для {0}
+LEVEL	УРОВЕНЬ
+Dial	Диск
+Double-tap to reset	Двойное касание для сброса
+Colour mix wheel	Круг цветового микса
+Q	Q
+EYE	ГЛАЗ
+FACE	ЛИЦО
+RCP	РЕЦ
+EXP	ЭКСП
+BASE	ОСН
+FOC	ФОК
+DRV	РЕЖ
+FRM	КАДР
+DSP	ЭКР
+FMT	ФМТ
+AE·AF	AE·AF
+FLIP	КАМ
+TMR	ТМР
+NEXT	СЛЕД
+PREV	ПРЕД
+NONE	НЕТ
+CMP	СРАВ
+GRID	СЕТК
+LVL	УРОВ
+HIST	ГИСТ
+CLIP	КЛИП
+PEAK	ПИК
+LAB	ЛАБ
+RST	СБР
+AF·C	AF·C
+STR	СИЛА
+LOCK	ФИКС
+PAD	КРЕС
+MODE	РЕЖИМ
+VIDEO	ВИДЕО
+A|B	A|B
+Exposure	Экспозиция
+EV	EV
+Shutter speed	Выдержка
+ISO	ISO
+White balance	Баланс белого
+WB	ББ
+Strength	Сила
+AE/AF lock (cycles)	AE/AF, цикл
+AE/AF lock	Фиксация AE/AF
+AE/AF	AE/AF
+AE lock	Фиксация AE
+AE	AE
+AF lock	Фиксация AF
+AF	AF
+D-pad	Крестовина
+DISP	DISP
+Q button	Кнопка Q
+Photo / Video switch	Переключатель Фото / Видео
+Flash / video light	Вспышка / видеосвет
+Video format	Формат видео
+Level	Уровень
+Histogram	Гистограмма
+Clipping	Клиппинг
+Badges	Индикаторы
+Clean	Чистый
+Everything	Всё
+Thirds	Трети
+Phi grid	Сетка фи
+Golden spiral	Золотая спираль
+Diagonals	Диагонали
+Golden triangles	Золотые треугольники
+Centre cross	Крест по центру
+Square	Квадрат
+Recipe	Рецепт
+Base	Основа
+Focus & metering	Фокус и замер
+Drive	Режим съёмки
+Frame	Кадр
+Format	Формат
+Menus	Меню
+Camera	Камера
+Cycle AE / AF / both / off	По кругу: AE / AF / оба / выкл
+AE + AF lock	Фиксация AE + AF
+Eye AF on/off	AF по глазам вкл/выкл
+Face AF on/off	AF по лицам вкл/выкл
+Flip camera	Сменить камеру
+Self-timer on/off	Автоспуск вкл/выкл
+RAW on/off	RAW вкл/выкл
+Flash (next mode)	Вспышка (следующий режим)
+Video light on/off	Видеосвет вкл/выкл
+Photo ↔ Video	Фото ↔ Видео
+Video format (next)	Формат видео (следующий)
+Next look	Следующий стиль
+Previous look	Предыдущий стиль
+No look ↔ last look	Без стиля ↔ последний стиль
+Hold to compare	Удерживать для сравнения
+Focus peaking	Фокус-пикинг
+Recentre AF	Вернуть AF в центр
+AF point bigger	Точка AF больше
+AF point smaller	Точка AF меньше
+AF point size (cycle)	Размер точки AF (по кругу)
+DISP (next view)	DISP (следующий вид)
+Open the Look editor	Открыть редактор стилей
+Reset recipe tweaks	Сбросить правки рецепта
+AE + AF	AE + AF
+AE only	Только AE
+AF only	Только AF
+Lock button	Кнопка фиксации
+AF point size	Размер точки AF
+Colour	Цвет
+Light	Свет
+Look editor	Редактор стилей
+Photo / Video	Фото / Видео
+Format (all)	Формат (всё)
+Resolution	Разрешение
+Frame rate	Частота кадров
+Quality	Качество
+Codec	Кодек
+Sound	Звук
+Stabilisation	Стабилизация
+Slow motion	Замедленная съёмка
+Film grain	Зерно плёнки
+Noise reduction	Шумоподавление
+Ref {0}	Реф {0}
+Shot {0}	Снимок {0}
+Only A	Только A
+Only B	Только B
+Display P3	Display P3
+sRGB	sRGB
+Fine	Высокое
+Max	Макс.
+Reset {0}	Сбросить: {0}
+Fewer: {0}	Меньше: {0}
+More: {0}	Больше: {0}
+Rows in the grid	Рядов в сетке
+Looks across (grid and row)	Стилей в ширину (сетка и ряд)
+Rows in the list	Рядов в списке
+Sensor RAW	RAW с сенсора
+not captured	не снимается
+Phone's processing	Обработка телефона
+neutral · preview	нейтрально · предпросмотр
+phone look · preview	как у телефона · предпросмотр
+Develop	Проявить
++ your look	+ ваш стиль
+DNG + XMP	DNG + XMP
+Manual	Вручную
+Name	Имя
+Film stock	Плёнка
+Recently used	Недавние
+Quick	Быстрые
+All mine	Все мои
+Film stocks	Плёнки
+No film	Без плёнки
+Imported look	Импортированный стиль
+Imported	Импортированные
+Folder	Папка
+Folders	Папки
+Folders…	Папки…
+1 look	1 стиль
+{0} looks	{0} {0#стиль|стиля|стилей}
+1 folder	1 папка
+{0} folders	{0} {0#папка|папки|папок}
+hidden	скрыта
+Couldn't open that photo	Не удалось открыть это фото
+‹  Shoot	‹  Съёмка
+Look editor · Library	Редактор стилей · Библиотека
+Look being edited	Редактируемый стиль
+No sample photo yet	Пока нет фото для примера
+The Look editor tunes your look on a real photo. Take one with the camera, or use one from your gallery.	Редактор настраивает стиль на настоящем фото. Снимите его камерой или возьмите из галереи.
+Take a photo	Снять фото
+From gallery	Из галереи
+Photo ▾	Фото ▾
+⇄ Swap	⇄ Поменять
+Side A is No look again	Сторона A снова «Без стиля»
+Split	Разделить
+TONE	ТОН
+COLOUR	ЦВЕТ
+DETAIL	ДЕТАЛИ
+TEXTURE	ТЕКСТУРА
+Reference photos	Образцовые фото
+Tap a photo to use it. ★ pins it as a reference; pinned photos stay first and are never pushed out by new shots.	Коснитесь фото, чтобы использовать его. ★ закрепляет его как образец; закреплённые фото стоят первыми, и новые снимки их не вытесняют.
+Pin as reference	Закрепить как образец
+Pinned	Закреплённые
+No references yet.	Образцов пока нет.
+Recent shots	Последние снимки
+No shots yet. Take a photo with the camera.	Снимков пока нет. Сделайте фото камерой.
++ From gallery	+ Из галереи
+Couldn't read this sample	Не удалось прочитать этот пример
+{0} selected · tap a folder to add	Выбрано: {0} · коснитесь папки, чтобы добавить
+Library · {0}	Библиотека · {0}
++ Folder	+ Папка
+Empty folder. Long-press a look in any folder, then tap this folder to add it here.	Пустая папка. Удерживайте стиль в любой папке, затем коснитесь этой, чтобы добавить его сюда.
+{0}, {1} looks	{0}, {1} {1#стиль|стиля|стилей}
+{0} fills itself	«{0}» заполняется сама
+Added {0} to {1}	Добавлено: {0} → {1}
+New subfolder	Новая подпапка
+Delete folder	Удалить папку
+Hide from the Looks menu	Скрыть из меню стилей
+Show in the Looks menu	Показывать в меню стилей
+Move up	Переместить выше
+Move down	Переместить ниже
+Move out of {0}	Вынести из папки: {0}
+Sort: {0}	Порядок: {0}
+Rename folder	Переименовать папку
+Delete the folder “{0}”? The looks stay in your library.	Удалить папку «{0}»? Стили останутся в библиотеке.
+Delete the folder “{0}”? The looks stay in your library. Its subfolders move up a level.	Удалить папку «{0}»? Стили останутся в библиотеке. Её подпапки поднимутся на уровень выше.
+Delete the folder “{0}”? The looks stay in your library. Its subfolder moves up a level.	Удалить папку «{0}»? Стили останутся в библиотеке. Её подпапка поднимется на уровень выше.
+Delete the folder “{0}”? The looks stay in your library. Its {1} subfolders move up a level.	Удалить папку «{0}»? Стили останутся в библиотеке. Её подпапки ({1}) поднимутся на уровень выше.
+At least one folder has to stay visible	Хотя бы одна папка должна оставаться видимой
+New subfolder in {0}	Новая подпапка в папке {0}
+{0}, selected	{0}, выбрано
+{0}, pinned	{0}, закреплено
+No look can only be side A	«Без стиля» может быть только стороной A
+Tapping a look puts it on side {0}. The look you edit and save is always B.	Касание стиля ставит его на сторону {0}. Редактируется и сохраняется всегда B.
+side {0}	сторона {0}
+Share codes	Поделиться кодами
+Removed {0} from {1}	Убрано: {0} ← {1}
+Rename look	Переименовать стиль
+Pick a look first	Сначала выберите стиль
+Duplicated “{0}”	«{0}» дублирован
+New folder	Новая папка
+Film looks can't be deleted	Стили плёнок нельзя удалить
+Delete “{0}”?	Удалить «{0}»?
+Delete {0} looks?	Удалить {0} {0#стиль|стиля|стилей}?
+Deleted {0}	Удалено: {0}
+Share looks	Поделиться стилями
+Anyone with Safelight (or Spektra Cam) can import this with Import in the Look editor library.	Любой, у кого есть Safelight (или Spektra Cam), может импортировать это через «Импорт» в библиотеке редактора стилей.
+Share “{0}”	Поделиться «{0}»
+Safelight look	Стиль Safelight
+Code copied	Код скопирован
+Send…	Отправить…
+Share look	Поделиться стилем
+Couldn't read that file	Не удалось прочитать этот файл
+One code per line	По одному коду в строке
+Import looks	Импорт стилей
+From file…	Из файла…
+That isn't a Safelight look code. Codes start with sfl1: (or spk1:)	Это не код стиля Safelight. Коды начинаются с sfl1: (или spk1:)
+Added “{0}”	«{0}» добавлен
+Imported {0} looks ({1} skipped)	Импортировано: {0} {0#стиль|стиля|стилей} (пропущено: {1})
+Put them in a new folder?	Положить их в новую папку?
+Its sections become subfolders: {0}.	Её разделы станут подпапками: {0}.
+Create folder	Создать папку
+LAB · LIBRARY	ЛАБ · БИБЛИОТЕКА
+LAB · EDITING	ЛАБ · РЕДАКТИРОВАНИЕ
+‹  Looks	‹  Стили
+“{0}” already exists	«{0}» уже существует
+It's a film stock.	Это плёнка.
+It's a film stock. Replacing saves these settings to it; you can restore its default later.	Это плёнка. При замене эти настройки сохранятся в ней; исходные можно вернуть позже.
+New look	Новый стиль
+Saved to “{0}”	Сохранено в «{0}»
+Saved as “{0}”	Сохранено как «{0}»
+Unsaved changes	Несохранённые изменения
+Your edits to “{0}” aren't saved.	Ваши изменения в «{0}» не сохранены.
+Save as new…	Сохранить как новый…
+My look	Мой стиль
+Save as a new look to give it a name	Сохраните как новый стиль, чтобы дать ему имя
+Save to “{0}”	Сохранить в «{0}»
+Save as new look…	Сохранить как новый стиль…
+Rename “{0}”…	Переименовать «{0}»…
+Revert changes	Отменить изменения
+Restore “{0}” default	Вернуть исходный «{0}»
+Saved to {0} · Restore default is in the Save menu	Сохранено в {0} · «Вернуть исходный» находится в меню «Сохранить»
+Saved	Сохранено
+Restore {0}?	Восстановить {0}?
+Its saved settings go back to the built-in film stock.	Сохранённые настройки вернутся к встроенной плёнке.
+{0} restored	{0}: восстановлено
+Film stock · spektrafilm	Плёнка · spektrafilm
+No film yet: pick a stock to start this look from.	Плёнки пока нет: выберите, с какой начать этот стиль.
+Contrast	Контраст
+Highlights	Света
+Shadows	Тени
+Fade	Выцветание
+Protect highlights	Защита светов
+1 stop	1 ступень
+2 stops	2 ступени
+{0} tone {1}	{0}, тон {1}
+Amount	Величина
+Warmth	Теплота
+Tint	Оттенок
+Saturation	Насыщенность
+Colour mix	Цветовой микс
+This colour: saved	Этот цвет: как сохранено
+All: saved	Все: как сохранено
+All: 0	Все: 0
+{0}: saturation {1}, hue {2}	{0}: насыщенность {1}, тон {2}
+{0}: saturation {1}, hue {2}, changed	{0}: насыщенность {1}, тон {2}, изменено
+saved: S {0} · H {1}	сохранено: Н {0} · Т {1}
+as saved	как сохранено
+{0} back to saved	{0}: возвращено к сохранённому
+{0} less	{0}: меньше
+{0} more	{0}: больше
+Hue	Цветовой тон
+Tap a dot or a box to pick a colour: tapping never changes it. To change one, hold its dot and drag: outward for stronger colour, inward to mute it, around the ring to shift its hue. The dashed ring means unchanged. Changed colours are orange in the boxes, and the dashed outline with hollow marks shows the look as saved. Double-tap a dot to put that colour back to saved.	Коснитесь точки или ячейки, чтобы выбрать цвет: касание его не меняет. Чтобы изменить цвет, удерживайте точку и тяните: наружу — ярче, внутрь — глуше, по кругу — сдвиг цветового тона. Пунктирное кольцо означает «без изменений». Изменённые цвета в ячейках оранжевые, а пунктирный контур с полыми метками показывает сохранённый стиль. Двойное касание точки возвращает цвет к сохранённому.
+Toning	Тонирование
+Tints the film's darks and lights after the colour mix. Use it for sepia, blue or warm black-and-white.	Окрашивает тени и света плёнки после цветового микса. Подходит для сепии, синего или тёплого чёрно-белого.
+Balance	Баланс
+Sharpening	Резкость
+Sharpening size	Радиус резкости
+Normal	Норма
+Wide	Широкий
+Detail only shows at 100%: tap the photo to move the 100% view. Noise reduction works on RAW shots; samples are the phone's JPEGs, so it isn't visible here.	Детали видны только при 100 %: коснитесь фото, чтобы переместить область 100 %. Шумоподавление работает со снимками RAW; примеры — это JPEG телефона, поэтому здесь его не видно.
+Grain	Зерно
+Grain size	Размер зерна
+Medium	Среднее
+Coarse	Крупное
+Halation	Ореолы
+Vignette	Виньетка
+Reds	Красные
+Oranges	Оранжевые
+Yellows	Жёлтые
+Limes	Лаймовые
+Greens	Зелёные
+Teals	Бирюзовые
+Cyans	Голубые
+Sky blues	Небесные
+Blues	Синие
+Violets	Фиолетовые
+Magentas	Пурпурные
+Pinks	Розовые
+Before and after. Drag to move the divider.	До и после. Перетащите разделитель.
+Tone curve	Тоновая кривая
+Safelight closed unexpectedly	Safelight неожиданно закрылся
+This tab hit an error	На этой вкладке произошла ошибка
+Copy the details and paste them to Claude: they show exactly where it went wrong.	Скопируйте подробности и вставьте их в Claude: они точно показывают, где произошёл сбой.
+Copy details	Копировать подробности
+Safelight crash	Сбой Safelight
+About {0}	О разделе: {0}
+Box {0}: {1}	Ячейка {0}: {1}
+Your screen	Ваш экран
+Tap a box, double-tap it to pick what it shows. Box E is the small square at the far right, opposite the last photo. Hold a box until it lifts, then drag it onto another to swap them, or onto the list to empty it. Photo and video each have their own boxes. Anything can go in any box: values open their dial, locks toggle, the d-pad gives the four swipe actions as keys, DISP steps through your views, Q opens the quick menu.	Коснитесь ячейки; двойным касанием выберите, что она показывает. Ячейка E — маленький квадрат справа, напротив последнего фото. Удерживайте ячейку, пока она не поднимется, затем перетащите на другую, чтобы поменять их местами, или на список, чтобы очистить. У фото и видео свои ячейки. В любую ячейку можно поместить что угодно: значения открывают свой диск, фиксации переключаются, крестовина даёт четыре действия смахиваний в виде кнопок, DISP листает ваши виды, Q открывает быстрое меню.
+Box {0} shows	Ячейка {0} показывает
+swaps with {0}	меняется с {0}
+Photo / Video switch in the top bar	Переключатель Фото / Видео в верхней панели
+Shrink the live view above open menus	Уменьшать изображение над открытыми меню
+Gestures	Жесты
+Swipe on the preview in a direction to run that key's action; the centre is double tap. Long press is a hold on the preview. Tap a key, double-tap it to change it, hold and drag one key onto another to swap them. “Hold to compare” shows the photo without the look while you hold. Two fingers: each direction has its own action (sideways flips the camera and up / down switches photo / video unless you change them).	Проведите по изображению в нужную сторону, чтобы выполнить действие этой кнопки; центр — двойное касание. Долгое нажатие — удержание на изображении. Коснитесь кнопки, двойным касанием измените её; удерживайте и перетащите одну на другую, чтобы поменять местами. «Удерживать для сравнения» показывает фото без стиля, пока вы держите палец. Два пальца: у каждого направления своё действие (вбок — смена камеры, вверх / вниз — фото / видео, если вы это не изменили).
+HOLD	УДЕРЖ.
+Long press	Долгое нажатие
+{0} runs	{0} выполняет
+Feel	Отклик
+How exposure, shutter speed and ISO are set, in the top bar and in the Exposure menu. Dials turn with a click per third and stop hard at both ends.	Как задаются экспозиция, выдержка и ISO в верхней панели и в меню экспозиции. Диски щёлкают на каждой трети ступени и жёстко останавливаются на обоих концах.
+Sliders	Ползунки
+Ruler	Линейка
+Dials	Диски
+Haptic clicks	Тактильные щелчки
+Status badges on the preview	Индикаторы на изображении
+Opened by Q, a swipe or double tap set to Quick menu. On the shoot screen you can also hold a tile and drop it on another to swap them. Photo and video each have their own: in video mode the video one opens. Quick menu 2 is a second set of tiles, opened by any gesture, key or box set to Quick menu 2. Tap a tile, double-tap it to pick what it shows; hold and drag a tile onto another to swap them.	Открывается кнопкой Q, смахиванием или двойным касанием, если им назначено быстрое меню. На экране съёмки плитку тоже можно удержать и перетащить на другую, чтобы поменять местами. У фото и видео свои меню: в режиме видео открывается своё. Быстрое меню 2 — второй набор плиток; его открывает любой жест, кнопка или ячейка с назначением «Быстрое меню 2». Коснитесь плитки, двойным касанием выберите, что она показывает; удерживайте и перетащите плитку на другую, чтобы поменять местами.
+Tile {0} shows	Плитка {0} показывает
+Open by itself when switching to video	Открывать автоматически при переходе в видео
+DISP views	Виды DISP
+Each press of DISP — a box, a swipe or double tap — steps to the next view. Pick what each view shows; up to {0} views.	Каждое нажатие DISP — ячейка, смахивание или двойное касание — переключает на следующий вид. Выберите, что показывает каждый вид; всего до {0}.
+View {0}: {1}	Вид {0}: {1}
+on screen	на экране
+View {0} shows	Вид {0} показывает
++ Add view	+ Добавить вид
+Composition guide	Композиционная сетка
+Drawn whenever a view shows the grid. Spiral and triangles can be mirrored.	Рисуется, когда вид показывает сетку. Спираль и треугольники можно отразить.
+{0}, chosen	{0}, выбрано
+Focus aids	Помощь фокусировки
+The focus frame follows a detected face, or jumps to its nearest eye; tap a face on the preview to pick it. Locking focus stops the following. Peaking outlines what is sharp while focusing by hand.	Рамка фокуса следует за найденным лицом или переходит к ближайшему глазу; коснитесь лица на изображении, чтобы выбрать его. Фиксация фокуса останавливает слежение. Пикинг обводит резкие места при ручной фокусировке.
+Focus peaking (manual focus)	Фокус-пикинг (ручная фокусировка)
+Focus point size	Размер точки фокуса
+Focus point preview, size {0} of {1}	Вид точки фокуса, размер {0} из {1}
+Also in the quick menu (AF point size) and as swipe or double-tap actions: AF point bigger, smaller, or cycle.	Есть и в быстром меню (Размер точки AF), и как действие для смахивания или двойного касания: точка AF больше, меньше или по кругу.
+The Look editor edits a look on your reference photos, side by side with another look. Save to the look, as a new look, or — for a film stock — keep your settings on it (Restore default undoes that). You can also double-tap a look below to open it.	Редактор меняет стиль на ваших образцовых фото, рядом с другим стилем. Сохраните в этот стиль, как новый или — для плёнки — оставьте свои настройки на ней («Вернуть исходный» отменяет это). Можно также дважды коснуться стиля ниже, чтобы открыть его.
+Open in Look editor	Открыть редактор
+Open {0} in the Look editor	Открыть {0} в редакторе стилей
+Library	Библиотека
+Search finds a look by name or film stock in every folder. All looks shows every look in one list, A to Z, with the folder it is in; the chips narrow it to one folder and everything inside it. Recent holds the looks you used last. Folders work like folders on a computer: tap one to open it, ‹ goes back up, and the path under the name jumps to any level. Looks that aren't in any folder sit at the top level, after the folders. Tap a look to select it, double-tap to open it in the Look editor. Hold a look to pick it up: drop it on another look to put it there, on a folder to file it, or on ‹ to move it up a level (at the top it leaves the folder). Between your own folders a look moves; from Quick, All mine or Film stocks it is added. Holding also selects several: taps then add or remove, and the whole selection travels with the drag. Hold a folder to drag it: drop it on the left or right part of another folder to put it before or after, in the middle to put it inside, or on ‹ to move it up a level. ⋯ on a folder has its options (rename, hide from the Looks menu, delete). + Add makes folders and looks, or imports codes. Grid or list sets how folders and looks are shown. Film stocks are built in: they can be used and put in folders, not deleted. Colour or B&W is set by hand; black-and-white stocks start as B&W.	Поиск находит стиль по имени или плёнке во всех папках. «Все стили» показывает их одним списком от А до Я с указанием папки; кнопки фильтра сужают его до одной папки со всем содержимым. «Недавние» — последние использованные стили. Папки работают как на компьютере: коснитесь, чтобы открыть, ‹ возвращает выше, а путь под именем переходит на любой уровень. Стили без папки лежат на верхнем уровне после папок. Коснитесь стиля, чтобы выбрать его, двойное касание открывает его в редакторе. Удерживайте стиль, чтобы поднять его: отпустите на другом стиле, чтобы поставить туда, на папке — чтобы положить в неё, или на ‹ — чтобы перенести на уровень выше (на самом верху он выйдет из папки). Между вашими папками стиль перемещается; из «Быстрых», «Всех моих» или «Плёнок» он добавляется. Удержание также выбирает несколько: касания добавляют или убирают, и всё выбранное движется вместе. Удерживайте папку, чтобы перетащить её: отпустите на левой или правой части другой папки, чтобы поставить до или после, в середине — чтобы вложить, или на ‹ — чтобы поднять на уровень. ⋯ на папке открывает её параметры (переименовать, скрыть из меню стилей, удалить). + Добавить создаёт папки и стили или импортирует коды. Сетка или список задаёт вид папок и стилей. Плёнки встроены: их можно использовать и класть в папки, но не удалять. Цвет или ЧБ задаётся вручную; чёрно-белые плёнки изначально отмечены как ЧБ.
+{0}, on	{0}, вкл
+{0}, off	{0}, выкл
+Show what's inside folders	Показывать содержимое папок
+Folders as tiles	Папки плитками
+Folders opened in place	Папки раскрываются на месте
+Sort and filter: {0}	Сортировка и фильтр: {0}
+Sort by	Сортировать
+Sorts the looks here at the top level (the same order as All mine). Each folder has its own sort.	Сортирует стили здесь, на верхнем уровне (тот же порядок, что и во «Всех моих»). У каждой папки своя сортировка.
+Dragging looks to reorder them switches this back to Manual.	Если перетаскивать стили, сортировка снова станет ручной.
+Not in a folder	Не в папке
+Nothing here with this filter.	С этим фильтром здесь ничего нет.
+No looks directly in this folder: they're in its subfolders.	В самой папке стилей нет: они в её подпапках.
+Empty. Hold a look and drop it on this folder, or use Folders… on a selection.	Пусто. Удерживайте стиль и отпустите его на этой папке или используйте «Папки…» для выбранных.
+Add looks	Добавить стили
+Look codes start with sfl1: (older spk1: codes still work). One code per line; a text file of codes works too.	Коды стилей начинаются с sfl1: (старые коды spk1: тоже работают). По одному коду в строке; подойдёт и текстовый файл с кодами.
+Paste codes	Вставить коды
+New from current	Новый из текущего
+Saved “{0}”	«{0}» сохранён
+Looks menu on the shoot screen	Меню стилей на экране съёмки
+{0} selected	Выбрано: {0}
+Clear selection	Снять выделение
+Using “{0}”	Используется «{0}»
+Restore default	Вернуть исходный
+Restore {0} film stocks?	Вернуть исходные плёнки ({0})?
+Their saved settings go back to the built-in film stock.	Их сохранённые настройки вернутся к встроенной плёнке.
+Mark colour	Отметить как цвет
+Mark B&W	Отметить как ЧБ
+Film stocks are built in and stay.	Плёнки встроены и остаются.
+New subfolder in {0}…	Новая подпапка в папке {0}…
+Add {0} to	Добавить {0} в
+Folder name	Имя папки
+Added to {0}	Добавлено → {0}
+Paste look codes	Вставить коды стилей
+No look codes found. Codes start with sfl1: (or spk1:)	Коды стилей не найдены. Коды начинаются с sfl1: (или spk1:)
+Added {0} looks	Добавлено: {0} {0#стиль|стиля|стилей}
+Added {0} looks ({1} skipped)	Добавлено: {0} {0#стиль|стиля|стилей} (пропущено: {1})
+Inside “{0}”	Внутри «{0}»
+Put the {0} looks in a folder?	Положить {0} {0#стиль|стиля|стилей} в папку?
+Moved {0} to {1}	Перемещено: {0} → {1}
+Back to {0}	Назад: {0}
+Back to the top level	Назад на верхний уровень
+the top level	верхний уровень
+Took {0} out of {1}	Вынесено: {0} ← {1}
+All folders	Все папки
++ Subfolder	+ Подпапка
+Folder options	Параметры папки
+Folder {0}, {1}	Папка {0}, {1}
+New subfolder…	Новая подпапка…
+Move to the top level	Переместить на верхний уровень
+Delete folder…	Удалить папку…
+Hold a folder and drag it. Drop it on the top or bottom edge of another folder to put it before or after that one; drop it in the middle to put it inside, as a subfolder. Looks can be dropped in the middle too. Tap a folder for its options. Hidden folders (dimmed) stay out of the Looks menu on the shoot screen, with everything inside them. Quick, All mine and Film stocks are built in and stay at the top level.	Удерживайте папку и перетащите её. Отпустите у верхнего или нижнего края другой папки, чтобы поставить до или после неё; в середине — чтобы вложить как подпапку. Стили тоже можно отпускать в середине. Коснитесь папки, чтобы открыть её параметры. Скрытые папки (затемнены) не показываются в меню стилей на экране съёмки вместе со всем содержимым. «Быстрые», «Все мои» и «Плёнки» встроены и остаются на верхнем уровне.
++ New folder	+ Новая папка
+{0}, hidden	{0}, скрыта
+“{0}” is now inside “{1}”	«{0}» теперь внутри «{1}»
+Each photo	Каждое фото
+The film JPEG is always saved. It is developed from the sensor's RAW data, or from the phone's own processed image when RAW is off. Highlighted boxes are the files that get saved.	Плёночный JPEG сохраняется всегда. Он проявляется из данных RAW сенсора или, если RAW выключен, из обработанного телефоном изображения. Выделенные ячейки — это файлы, которые сохраняются.
+Processing	Обработка
+RAW: develops the sensor data, as spektrafilm intends; the preview can only approximate it, and calibrates itself from each RAW photo. Off: develops the phone's processed image — faster, and matches the preview. Neutral asks the phone for a plain rendering with no added contrast or shadow lifting.	RAW: проявляет данные сенсора, как задумано в spektrafilm; предпросмотр может лишь приблизиться к этому и калибруется по каждому фото RAW. Выкл: проявляет обработанное телефоном изображение — быстрее и совпадает с предпросмотром. «Нейтрально» просит у телефона простую картинку без добавленного контраста и подъёма теней.
+Dim scenes	Тёмные сцены
+Keep them dim	Оставлять тёмными
+Lift to mid-grey	Поднимать до среднего серого
+Exposure follows how bright the scene really is: a room at night stays darker than an office (down to 3 stops under mid-grey).	Экспозиция следует реальной яркости сцены: комната ночью остаётся темнее офиса (до 3 ступеней ниже среднего серого).
+Every scene's average is placed on mid-grey, however dark it was (as before 1.1.7).	Среднее каждой сцены ставится на средний серый, какой бы тёмной она ни была (как до 1.1.7).
+Auto white balance	Автоматический баланс белого
+Bright areas	Яркие участки
+Protect	Защищать
+Let them glow	Пусть светятся
+Lamps, windows and strips of light keep their detail: the camera's exposure is turned down until they fit, and the photo is placed so they stay out of white, even if the rest gets darker.	Лампы, окна и полосы света сохраняют детали: экспозиция камеры снижается, пока они не поместятся, а фото размещается так, чтобы они не ушли в белое, даже если остальное станет темнее.
+Bright areas are held back only partly and may burn out, so the rest of the scene is brighter (as before 1.3.0).	Яркие участки сдерживаются лишь частично и могут выгореть, зато остальная сцена ярче (как до 1.3.0).
+Camera's	Как у камеры
+Natural	Естественный
+Neutral	Нейтральный
+The phone's own auto white balance, as it is (it keeps lamplight quite orange). Only with WB on Auto; the look's Warmth still adds on top.	Собственный автоматический баланс белого телефона как есть (свет ламп остаётся довольно оранжевым). Только при ББ «Авто»; теплота стиля добавляется сверху.
+Removes nearly all of the warm or cool cast the phone leaves; lamplight looks almost white. Only with WB on Auto; the look's Warmth still adds on top.	Убирает почти весь тёплый или холодный оттенок, который оставляет телефон; свет ламп выглядит почти белым. Только при ББ «Авто»; теплота стиля добавляется сверху.
+Removes most of the warm or cool cast the phone leaves, keeping a little of the light's mood. Only with WB on Auto; the look's Warmth still adds on top.	Убирает большую часть тёплого или холодного оттенка, который оставляет телефон, сохраняя немного настроения света. Только при ББ «Авто»; теплота стиля добавляется сверху.
+Lens colour correction (RAW)	Коррекция цвета объектива (RAW)
+Camera's map	Карта камеры
+Brightness only	Только яркость
+If colours drift across the frame (e.g. greenish or magenta corners), take the same photo with each and compare.	Если цвета плывут по кадру (например, зеленоватые или пурпурные углы), снимите одно и то же с каждым вариантом и сравните.
+Files	Файлы
+Film JPEG	Плёночный JPEG
+JPEGs → Pictures/Safelight\nDNG + .xmp → Documents/Safelight	JPEG → Pictures/Safelight\nDNG + .xmp → Documents/Safelight
+Output	Вывод
+Colour space	Цветовое пространство
+Switch between photo and video with the switch in the top bar (or place it in a box, the quick menu or a gesture). Video records the look as the preview shows it, with the camera's real shutter speed and ISO. Rates above 60 use the camera's high-speed mode: the look still applies, manual exposure doesn't, and there is no sound in slow motion. Stabilisation crops the frame a little. Strong noise reduction cleans dim scenes best but can cost frame rate at 4K 60. With the auto shutter speed at twice the frame rate, the app holds the shutter there and moves only the ISO, so dim scenes get the lowest ISO a natural-looking shutter allows; metering is then the whole frame.	Переключайтесь между фото и видео в верхней панели (или поместите переключатель в ячейку, быстрое меню или на жест). Видео записывает стиль таким, каким его показывает предпросмотр, с реальными выдержкой и ISO камеры. Частоты выше 60 используют скоростной режим камеры: стиль работает, ручная экспозиция — нет, а в замедленной съёмке нет звука. Стабилизация немного обрезает кадр. Сильное шумоподавление лучше всего чистит тёмные сцены, но при 4K 60 может снизить частоту кадров. Если автоматическая выдержка равна удвоенной частоте кадров, приложение держит её и меняет только ISO, поэтому тёмные сцены получают минимальное ISO, которое допускает естественная выдержка; замер тогда идёт по всему кадру.
+This camera reports no video modes.	Эта камера не сообщает о режимах видео.
+HEVC (H.265)	HEVC (H.265)
+{0}×{1} · {2} fps · {3}	{0}×{1} · {2} к/с · {3}
+{0} (not offered)	{0} (недоступно)
+Auto shutter speed	Автоматическая выдержка
+Twice the frame rate	Удвоенная частота кадров
+Phone's choice	Выбор телефона
+Mains lights (avoids flicker)	Сетевое освещение (без мерцания)
+Ignore	Не учитывать
+{0} fps → 1/{1} s, ISO follows the light	{0} к/с → 1/{1} с, ISO следует за светом
+Noise reduction (the camera's own)	Шумоподавление (самой камеры)
+Film grain in video	Зерно плёнки в видео
+Stop recording if the phone reports overheating	Останавливать запись, если телефон сообщает о перегреве
+High-speed clips play slowed down	Скоростные клипы воспроизводятся замедленно
+Videos → Movies/Safelight	Видео → Movies/Safelight
+Night mode	Ночной режим
+Choose Night under Drive on the shoot screen. One press takes several frames at the same exposure; they are aligned and merged into one cleaner photo. Anything that moved between frames is taken from the first frame only, so it stays sharp instead of ghosting.	Выберите «Ночь» в режиме съёмки на экране съёмки. Одно нажатие снимает несколько кадров с одинаковой экспозицией; они выравниваются и объединяются в одно более чистое фото. Всё, что сдвинулось между кадрами, берётся только из первого кадра, поэтому остаётся резким, без призраков.
+Frames per photo	Кадров на фото
+In the gallery	В галерее
+Phone's JPEG	JPEG телефона
+Keep the single frames (DNG)	Сохранять отдельные кадры (DNG)
+Keep the single frames (JPEG)	Сохранять отдельные кадры (JPEG)
+Gallery: only the phone's JPEG (first frame) → Pictures/Safelight	Галерея: только JPEG телефона (первый кадр) → Pictures/Safelight
+Gallery: only the merged film JPEG → Pictures/Safelight	Галерея: только объединённый плёночный JPEG → Pictures/Safelight
+Frames → Documents/Safelight/Night/SPK_…/	Кадры → Documents/Safelight/Night/SPK_…/
+Frames + the film JPEG → Documents/Safelight/Night/SPK_…/	Кадры + плёночный JPEG → Documents/Safelight/Night/SPK_…/
+Frames + the phone's JPEG → Documents/Safelight/Night/SPK_…/	Кадры + JPEG телефона → Documents/Safelight/Night/SPK_…/
+Merged DNG + .xmp → Documents/Safelight	Объединённый DNG + .xmp → Documents/Safelight
+The frames folder has a .nomedia file, so galleries leave it alone; darktable, Lightroom or Sequator can stack the DNGs later. Keep the phone steady, or lean it on something, for the cleanest result.	В папке кадров есть файл .nomedia, поэтому галереи её не трогают; darktable, Lightroom или Sequator смогут сложить DNG позже. Для самого чистого результата держите телефон неподвижно или прислоните к чему-нибудь.
+Preview calibration	Калибровка предпросмотра
+back  {0}	задняя  {0}
+front {0}	передняя {0}
+not calibrated	не откалибровано
+1 RAW photo	1 фото RAW
+{0} RAW photos	{0} фото RAW
+Safelight {0}	Safelight {0}
+Camera info	Сведения о камере
+Reset calibration	Сбросить калибровку
+Calibration reset	Калибровка сброшена
+Film simulation: spektrafilm by Andrea Volpato. LUTs licensed CC BY-SA 4.0.\nType: IBM Plex Sans and Plex Mono, SIL Open Font License. Camera themes use Google Fonts faces under the SIL Open Font License.	Имитация плёнки: spektrafilm, автор Андреа Вольпато. LUT по лицензии CC BY-SA 4.0.\nШрифты: IBM Plex Sans и Plex Mono, SIL Open Font License. Темы камер используют шрифты Google Fonts по лицензии SIL Open Font License.
+Appearance	Оформление
+System follows the phone's dark mode. The shoot screen always stays dark; it takes the theme's accent.	«Система» следует тёмному режиму телефона. Экран съёмки всегда тёмный; он берёт акцентный цвет темы.
+Dark	Тёмная
+System	Система
+Dark theme	Тёмная тема
+Light theme	Светлая тема
+Swipe up	Смахивание вверх
+Swipe right	Смахивание вправо
+Swipe down	Смахивание вниз
+Swipe left	Смахивание влево
+Double tap	Двойное касание
+B&W	ЧБ
+Develop from RAW	Проявлять из RAW
+Neutral preview	Нейтральный предпросмотр
+The phone's own JPEG	Собственный JPEG телефона
+JPEG quality	Качество JPEG
+{0} (needs RAW)	{0} (нужен RAW)
+preview	предпросмотр
+{0}, {1}, open	{0}, {1}, открыто
+{0}, {1}, folded	{0}, {1}, свёрнуто
+Language	Язык
+Automatic	Автоматически
+Automatic follows the phone's language. Film stock, look and folder names you chose stay as they are.	«Автоматически» следует языку телефона. Выбранные вами имена плёнок, стилей и папок не меняются.
+theme|Light	Светлая
+Add it to	Добавить в
+Add them to	Добавить в
+Share report	Поделиться отчётом
+Diagnostics	Диагностика
+Lamps, windows and strips of light keep more of their detail: the exposure is placed so the brightest spots stay in the film's shoulder, by up to 1½ stops.	Лампы, окна и полосы света сохраняют больше деталей: экспозиция ставится так, чтобы самые яркие места оставались в плече плёнки, до 1½ ступени.
+Layout for	Раскладка для
+Development	Проявка
+Exposure and colour	Экспозиция и цвет
+Lens colour correction	Коррекция цвета объектива
+RAW: develops the sensor data, as spektrafilm intends; the preview calibrates itself from each RAW photo to match it. Off: develops the phone's processed image, faster, and exactly what the preview shows.	RAW: проявляет данные сенсора, как задумано в spektrafilm; предпросмотр калибруется по каждому фото RAW, чтобы совпадать с ним. Выкл: проявляет обработанное телефоном изображение — быстрее и точно то, что показывает предпросмотр.
+The film JPEG is always saved. Highlighted boxes are the files that get saved.	Плёночный JPEG сохраняется всегда. Выделенные ячейки — это файлы, которые сохраняются.
+Film finish	Финиш плёнки
+Lab scan	Лаб. скан
+Print	Отпечаток
+Film stocks look like a scanned negative: bright whites that can burn out, and blacks that stay just above black.	Плёнки выглядят как отсканированный негатив: яркие белые, которые могут выгореть, и чёрные чуть светлее чёрного.
+Film stocks look like the optical print itself: the paper's softer black and creamier white.	Плёнки выглядят как сам оптический отпечаток: более мягкий чёрный и кремовый белый бумаги.
+photo	фото
+FILM	ПЛЁНКА
+DEVELOP	ПРОЯВКА
+ADVANCED	ДОПОЛНИТЕЛЬНО
+Push / pull	Пуш / пулл
+Print filtration	Фильтрация печати
+Print warmth	Теплота печати
+Print tint	Оттенок печати
+Push: more contrast and grain, as a film developed longer. Pull: softer and finer.	Пуш: больше контраста и зерна, как у плёнки с долгой проявкой. Пулл: мягче и мельче.
+The lab's colour filters on the enlarger: they move the colour of the print, more in the mid-tones than in black and white.	Цветные фильтры лаборатории на увеличителе: они сдвигают цвет отпечатка, в средних тонах сильнее, чем в чёрном и белом.
+Print filtration needs a colour film stock; push and pull work on every film.	Для фильтрации печати нужна цветная плёнка; пуш и пулл работают с любой.
+Digital finishing, applied after the film. The built-in film looks leave all of this at zero.	Цифровая доводка после плёнки. Встроенные стили плёнок оставляют всё это на нуле.
+Options for {0}	Параметры: {0}
+Add looks or a folder	Добавить стили или папку
++  Add	+  Добавить
+New look from the one in use…	Новый стиль из текущего…
+Paste look codes…	Вставить коды стилей…
+Import a file of codes…	Импортировать файл с кодами…
+Built-in folder: can't be deleted	Встроенная папка: удалить нельзя
+Film border	Рамка плёнки
+Frame edge	Край кадра
+Film strip	Полоса плёнки
+A thin band of the film's own black around the frame, as a scanner's carrier shows it.	Тонкая полоса собственного чёрного плёнки вокруг кадра, как её показывает рамка сканера.
+The whole film strip: rebate, sprocket holes and the stock's edge markings with the frame number, all rendered through the look's film.	Вся полоса плёнки: край, перфорация и маркировка плёнки с номером кадра, всё это проведено через плёнку стиля.
+Saved photos only. The film's border is rendered through the look's own film and grain.	Только на сохранённых фото. Рамка проводится через плёнку и зерно самого стиля.
+default	по умолчанию
+Look being edited. Tap to pick another	Редактируемый стиль. Коснитесь, чтобы выбрать другой
++  Folder	+  Папка
++  Subfolder	+  Подпапка
++  Add looks	+  Добавить стили
+Back to the default name	Вернуть имя по умолчанию
+Film finish: Print	Финиш плёнки: отпечаток
+Film finish: Lab scan	Финиш плёнки: лабораторный скан
+Pick a look	Выберите стиль
+Looks ▾	Стили ▾
+Accent colour	Акцентный цвет
+Typeface	Шрифт
+selected	выбрано
+Theme's own	Как в теме
+Safelight red	Красный Safelight
+Brass	Латунь
+Orange	Оранжевый
+Green	Зелёный
+Teal	Бирюзовый
+Blue	Синий
+Violet	Фиолетовый
+Paper	Бумага
+Phone's own	Как в телефоне
+Condensed	Узкий
+Serif	С засечками
+T keeps the theme's own (Darkroom red, Leatherette brass, Chart orange, Fixer blue). Light themes get a deeper tone of the same colour.	T сохраняет цвет темы (Darkroom — красный, Leatherette — латунь, Chart — оранжевый, Fixer — синий). Светлые темы получают более глубокий тон того же цвета.
+Numbers on the shoot screen (EV, shutter, ISO) stay in Plex Mono so they line up.	Числа на экране съёмки (EV, выдержка, ISO) остаются в Plex Mono, чтобы стоять ровно.
+No look  ▾	Без стиля  ▾
+Pick a look to open in the Look editor. In use: {0}	Выберите стиль для редактора. Используется: {0}
+All looks	Все стили
+Brightness	Яркость
+Back to defaults	Вернуть по умолчанию
+These sliders act on top of every film look, in the viewfinder, photos and the Look editor, and keep each look's own settings. No look stays untouched. Tap a value to put it back to its default.	Эти ползунки действуют поверх каждого стиля плёнки: в видоискателе, на фото и в редакторе — и не меняют собственных настроек стиля. «Без стиля» не затрагивается. Коснитесь значения, чтобы вернуть его по умолчанию.
+The Look editor edits a look on your reference photos, side by side with another look. Save to the look, as a new look, or — for a film stock — keep your settings on it (Restore default undoes that). You can also double-tap a look in Looks › Library to open it.	Редактор меняет стиль на ваших образцовых фото, рядом с другим стилем. Сохраните в этот стиль, как новый или — для плёнки — оставьте свои настройки на ней («Вернуть исходный» отменяет это). Можно также дважды коснуться стиля в Стили › Библиотека, чтобы открыть его.
+Global adjustments	Общие настройки
+Preview: {0}	Предпросмотр: {0}
+Add a reference photo in the Look editor to see a preview here.	Добавьте образцовое фото в редакторе стилей, чтобы видеть здесь предпросмотр.
+Preview of {0} with the global adjustments	Предпросмотр {0} с общими настройками
+GLOBAL	ОБЩИЕ
+The viewfinder, just now	Видоискатель, только что
+The viewfinder, {0} min ago	Видоискатель, {0} мин назад
+Use the camera's view	Взять кадр с камеры
+These act on top of every film look: viewfinder, photos and here. They aren't saved into the look; No look stays untouched.	Они действуют поверх каждого стиля плёнки: видоискатель, фото и здесь. В стиль они не сохраняются; «Без стиля» не затрагивается.
+Badges on	Индикаторы вкл
+Badges off	Индикаторы выкл
+Live	Живой вид
+The camera, live, through the look you're editing	Камера в реальном времени через редактируемый стиль
+Use the live camera	Использовать живую камеру
+This look	Этот стиль
+Vibrance	Красочность
+Saved as you move them, no need to press anything. They act on top of every film look: viewfinder, photos and here. They aren't part of the look being edited; No look stays untouched.	Сохраняются при движении, нажимать ничего не нужно. Они действуют поверх каждого стиля плёнки: видоискатель, фото и здесь. К редактируемому стилю они не относятся; «Без стиля» не затрагивается.
+Global adjustments saved. They apply to every film look.	Общие настройки сохранены. Они применяются ко всем стилям плёнки.
+Pre-flash on tap (flash Auto or On)	Предвспышка по касанию (вспышка Авто или Вкл)
+Tapping the screen with the flash on Auto or On fires the metering pre-flash once and keeps its exposure for the next photo (for 15 s).	Касание экрана при вспышке «Авто» или «Вкл» один раз даёт замерную предвспышку и сохраняет её экспозицию для следующего фото (на 15 с).
+Look's	Как в стиле
+no photos yet	фото пока нет
+{0} of {1} photo on	включено {0} из {1} фото
+{0} of {1} photos on	включено {0} из {1} фото
+Learn from new RAW photos	Учиться на новых фото RAW
+Training photos	Обучающие фото
+Retrain	Переобучить
+Start from scratch	Начать с нуля
+Start the preview calibration from scratch?	Начать калибровку предпросмотра с нуля?
+Removes every training photo (your saved photos stay). The preview shows the camera's own colours until the next RAW photo.	Убирает все обучающие фото (сохранённые фото остаются). До следующего фото RAW предпросмотр показывает собственные цвета камеры.
+Calibration cleared	Калибровка очищена
+Preview re-trained	Предпросмотр переобучен
+Back camera	Задняя камера
+Front camera	Передняя камера
+No training photos yet. Take a photo with Develop from RAW on, and it appears here.	Обучающих фото пока нет. Сделайте фото с включённым «Проявлять из RAW», и оно появится здесь.
+Drag to resize the photo	Потяните, чтобы изменить размер фото
+Slider	Ползунок
+− / + buttons	Кнопки − / +
+Wide sliders move in steps of 5. Double-tap a slider or its value to reset it; hold the value to type an exact number.	Широкие ползунки двигаются с шагом 5. Двойное касание ползунка или значения сбрасывает его; удерживайте значение, чтобы ввести точное число.
+{0} to {1}	от {0} до {1}
+not trained yet	ещё не обучено
+Preview calibration trained ✓  New photos no longer change it, so if the preview still differs from the photo, that's a real difference.	Калибровка предпросмотра обучена ✓  Новые фото её больше не меняют, так что если предпросмотр всё же отличается от фото, это реальная разница.
+Each RAW photo teaches the live preview to look like the developed photo: it compares what the screen showed at the shutter with the RAW. Photos taken in the dark or above ISO 3200 are kept but start switched off. TRAINED ✓ means the newest photos no longer move the preview by a visible amount (under 4 of 255 screen levels): if the preview still differs from your photos then, it's a real difference worth reporting. In Training photos, “off by” is how far each photo's own preview is from its RAW after training (median, in levels); one far above the others is worth switching off.	Каждое фото RAW учит предпросмотр выглядеть как проявленное фото: сравнивается то, что экран показывал при спуске, с RAW. Фото, снятые в темноте или при ISO выше 3200, сохраняются, но изначально выключены. ОБУЧЕНО ✓ означает, что новые фото больше не сдвигают предпросмотр заметно (меньше 4 из 255 уровней экрана): если он и тогда отличается от ваших фото, это реальная разница, о которой стоит сообщить. В «Обучающих фото» «отклонение» показывает, насколько предпросмотр каждого фото далёк от его RAW после обучения (медиана, в уровнях); если одно намного выше остальных, его стоит выключить.
+TRAINED ✓ (steady within {0} levels)	ОБУЧЕНО ✓ (стабильно в пределах {0} ур.)
+learning, {0} of {1} photos needed	обучается, {0} из {1} нужных фото
+learning: the newest photos still move it by {0} levels (done below {1})	обучается: новые фото ещё сдвигают на {0} ур. (готово ниже {1})
+off by {0} levels	отклонение {0} ур.
+Training	Обучение
+Each RAW photo teaches the live preview to look like the developed photo, by comparing what the screen showed at the shutter with the RAW. Looks don't matter. Vary the light, colours and tones, and hold still for a moment as you press.	Каждое фото RAW учит предпросмотр выглядеть как проявленное фото, сравнивая то, что экран показывал при спуске, с RAW. Стиль не важен. Меняйте свет, цвета и тона и на мгновение замрите при нажатии.
+TRAINED ✓ needs all four: 6 photos, 7 of 8 tones (black to white), 5 of 6 colour families, and steady (the newest 3 photos move the preview by under 4 of 255 levels). Then, if the preview still differs from your photos, it's a real difference worth reporting. Photos whose preview doesn't match the photo are never kept; photos far off the rest are switched off by the app (marked “unusual”); dark or above ISO 3200 start off.	Для ОБУЧЕНО ✓ нужны все четыре: 6 фото, 7 из 8 тонов (от чёрного до белого), 5 из 6 цветовых групп и стабильность (последние 3 фото сдвигают предпросмотр меньше чем на 4 из 255 уровней). Если он и тогда отличается от ваших фото, это реальная разница, о которой стоит сообщить. Фото, у которых предпросмотр не совпал со снимком, никогда не сохраняются; сильно выбивающиеся приложение выключает (с пометкой «необычное»); тёмные или с ISO выше 3200 изначально выключены.
+Back camera: {0}	Задняя камера: {0}
+Front camera: {0}	Передняя камера: {0}
+learning	обучается
+TRAINED ✓	ОБУЧЕНО ✓
+{0} photos {1} of {2}	{0} фото {1} из {2}
+{0} tones {1} of {2}	{0} тона {1} из {2}
+{0} colours {1} of {2}	{0} цвета {1} из {2}
+{0} colours {1} of {2} (try {3})	{0} цвета {1} из {2} (попробуйте: {3})
+{0} steady ({1} levels)	{0} стабильно ({1} ур.)
+{0} steady (from {1} photos)	{0} стабильно (с {1} фото)
+{0} steady {1} levels, needs under {2}	{0} стабильность {1} ур., нужно меньше {2}
+light: lamps {0}, daylight {1}	свет: лампы {0}, дневной {1}
+{0} photo switched off as unusual	{0} фото выключено как необычное
+{0} photos switched off as unusual	{0} фото выключено как необычные
+switched off: unusual	выключено: необычное
+Preview training done ✓  If the preview still differs from your photos now, that's a real difference.	Обучение предпросмотра завершено ✓  Если предпросмотр всё ещё отличается от ваших фото, это реальная разница.
+red	красный
+yellow	жёлтый
+green	зелёный
+cyan	голубой
+magenta	пурпурный
+blue	синий
+Done ✓	Готово ✓
+Learning	Обучается
+No photos yet	Фото пока нет
+Checking…	Проверка…
+Take a few RAW photos with this camera.	Сделайте этой камерой несколько фото RAW.
+Open again in a moment.	Откройте снова чуть позже.
+Photos	Фото
+Tones	Тона
+Colours	Цвета
+Steady	Стабильность
+{0} photos in use	Используется фото: {0}
+{0} of {1}: take {2} more	{0} из {1}: снимите ещё {2}
+black to white covered	есть всё от чёрного до белого
+missing: {0}	не хватает: {0}
+missing: {0} (enough already)	не хватает: {0} (уже достаточно)
+all colour families seen	все цветовые группы есть
+missing: {0}: shoot something {1}	не хватает: {0}. Снимите что-нибудь такого цвета: {1}
+checked once there are {0} photos	проверяется, когда наберётся {0} фото
+new photos no longer change it	новые фото её больше не меняют
+new photos still change it by {0} of 255 levels; done below {1}. More varied photos settle it.	новые фото ещё меняют её на {0} из 255 уровней; готово ниже {1}. Более разнообразные фото её стабилизируют.
+Light seen: {0}	Замеченный свет: {0}
+{0} unusual photo set aside	{0} необычное фото отложено
+{0} unusual photos set aside	Отложено необычных фото: {0}
+Done means all four are ticked; then, if the preview still differs from your photos, it's a real difference worth reporting. Photos whose preview didn't line up with the photo are never kept; photos far off the rest are switched off by the app (shown as unusual in Training photos).	«Готово» означает, что отмечены все четыре пункта; если предпросмотр и тогда отличается от ваших фото, это реальная разница, о которой стоит сообщить. Фото, у которых предпросмотр не совпал со снимком, никогда не сохраняются; сильно выбивающиеся приложение выключает (в «Обучающих фото» они помечены как необычные).
+Save training data	Сохранить данные обучения
+Saved Documents/Safelight/Debug/{0}	Сохранено: Documents/Safelight/Debug/{0}
+Couldn't save the training data	Не удалось сохранить данные обучения
+Uncorrected	Без коррекции
+Lenses make the corners darker and slightly tinted. Camera's map: the phone's own correction of both. Brightness only: fixes the darkening and leaves colour alone; pick it if Camera's map gives you greenish or magenta corners.	Объективы делают углы темнее и слегка окрашивают их. Карта камеры: собственная коррекция телефона для того и другого. Только яркость: исправляет затемнение и не трогает цвет; выберите её, если карта камеры даёт зеленоватые или пурпурные углы.
+Lab scan: like a scanned negative, bright whites that can burn out and deep blacks. Print: like the optical print itself, the paper's softer black and creamier white. Compare the two ends of the grey steps. Shown with Portra 400 on a drawn test scene.	Лаб. скан: как отсканированный негатив, яркие белые, которые могут выгореть, и глубокие чёрные. Отпечаток: как сам оптический отпечаток, более мягкий чёрный и кремовый белый бумаги. Сравните оба конца серой шкалы. Показано с Portra 400 на нарисованной тестовой сцене.
+deep shadows	глубокие тени
+shadows	тени
+dark tones	тёмные тона
+lower mid-tones	нижние средние тона
+upper mid-tones	верхние средние тона
+light tones	светлые тона
+highlights	света
+bright whites	яркие белые
+lamps	лампы
+daylight	дневной свет
+TEST VIDEO FROM RAW (5 S)	ТЕСТ ВИДЕО ИЗ RAW (5 С)
+Testing… keep the phone still	Идёт тест… держите телефон неподвижно
+Screen flash: {0}	Вспышка экраном: {0}
+Screen {0}	Экран {0}
+SCREEN A	ЭКРАН A
+SCREEN	ЭКРАН
+SCREEN LIGHT	СВЕТ ЭКРАНА
+RAW negative	Негатив RAW
+Record a RAW negative (back camera, 2K)	Записывать негатив RAW (задняя камера, 2K)
+The clip is saved flat (log, from the sensor's RAW frames, white balance and colour as in RAW photos) as SFN_….mp4. The preview still shows the look. Develop it with any look afterwards; the film copy is saved as a new video.	Клип сохраняется плоским (лог, из кадров RAW сенсора, баланс белого и цвет как у фото RAW) в файл SFN_….mp4. Предпросмотр по-прежнему показывает стиль. Потом проявите его с любым стилем; плёночная копия сохранится как новое видео.
+Develop RAW videos	Проявить видео RAW
+Play	Воспроизвести
+Stop	Стоп
+RAW videos (newest first)	Видео RAW (сначала новые)
+Shoot screen's look	Стиль с экрана съёмки
+Tap a clip, choose a look, then Play or Develop.	Коснитесь клипа, выберите стиль, затем «Воспроизвести» или «Проявить».
+No RAW videos yet. Turn on Settings › Capture › Video › Record a RAW negative, then record.	Видео RAW пока нет. Включите Настройки › Съёмка › Видео › Записывать негатив RAW и начните запись.
+Not ready yet, try again	Ещё не готово, попробуйте снова
+Development failed	Не удалось проявить
+Developing	Проявка
+End of clip	Конец клипа
+Stopped	Остановлено
+Finishing the file…	Файл завершается…
+RAW video needs the back camera	Для видео RAW нужна задняя камера
+Video with the look	Видео со стилем
+RAW negative: develop it later in Settings › Capture › Video	Негатив RAW: проявите позже в Настройки › Съёмка › Видео
+RAW video isn't possible in this mode; recording normal video	Видео RAW в этом режиме невозможно; записывается обычное видео
+# 1.5.31: Settings home, Lab Essentials, Looks picker
+Looks, editor & develop	Стили, редактор и проявка
+App	Приложение
+All at zero	Всё на нуле
+Essentials	Основное
+Everything else (tint, print filtration, halation, detail, colour mix, toning) is under Everything, unchanged.	Остальное (оттенок, фильтрация печати, ореолы, детали, цветовой микс, тонирование) находится в разделе «Всё», без изменений.
+Film stock: {0}. Tap to change	Плёнка: {0}. Коснитесь, чтобы сменить
+Pick a film stock	Выберите плёнку
+Using	Используется:
+folders	папки
+looks	стили
+on	вкл
+global adjusted	общие настройки изменены
+global at zero	общие настройки на нуле
+Back to Settings	Назад к настройкам
+Search	Поиск
+Search all looks	Искать во всех стилях
+Looks options	Параметры стилей
+Hide layout…	Скрыть раскладку…
+Layout: {0}…	Раскладка: {0}…
+Open the library in Settings	Открыть библиотеку в настройках
+Look name	Имя стиля
+Type part of a name: finds looks in every folder and subfolder.	Введите часть имени: поиск идёт по всем папкам и подпапкам.
+No look called	Нет стиля с именем
+Recent	Недавние
+Up a level	На уровень выше
+TEST OTHER LENSES (15 S)	ТЕСТ ДРУГИХ ОБЪЕКТИВОВ (15 С)
+The camera sent no RAW frames. Details are in Camera info.	Камера не прислала кадров RAW. Подробности в сведениях о камере.
+HEVC + RAW	HEVC + RAW
+HEVC+RAW	HEVC+RAW
+Two files per clip: the video with the look (1080p, 16:9, in the codec chosen) and a flat RAW negative (SFN_….mp4, 2K, from the sensor's RAW frames, white balance and colour as in RAW photos) that you can develop with any look afterwards. Back camera only; not with high-speed rates or stabilisation.	Два файла на клип: видео со стилем (1080p, 16:9, в выбранном кодеке) и плоский негатив RAW (SFN_….mp4, 2K, из кадров RAW сенсора, баланс белого и цвет как у фото RAW), который потом можно проявить с любым стилем. Только задняя камера; без скоростной съёмки и стабилизации.
++ RAW: the clip with the look and a RAW negative to develop later	+ RAW: клип со стилем и негатив RAW, чтобы проявить позже
+No RAW videos yet. Choose Settings › Capture › Video › Codec › HEVC + RAW or H.264 + RAW, then record.	Видео RAW пока нет. Выберите Настройки › Съёмка › Видео › Кодек › HEVC + RAW или H.264 + RAW и начните запись.
+Only the RAW negative is recording: the encoder refused the film copy	Записывается только негатив RAW: кодировщик отклонил плёночную копию
+2 FINGERS ↑	2 ПАЛЬЦА ↑
+2 FINGERS ↓	2 ПАЛЬЦА ↓
+2 FINGERS ←	2 ПАЛЬЦА ←
+2 FINGERS →	2 ПАЛЬЦА →
+Two fingers up	Два пальца вверх
+Two fingers down	Два пальца вниз
+Two fingers left	Два пальца влево
+Two fingers right	Два пальца вправо
+Two fingers	Два пальца
+Quick menu 1	Быстрое меню 1
+Quick menu 2	Быстрое меню 2
+Video quick menu 2	Быстрое меню видео 2
+Q2	Q2
+H.264 + RAW	H.264 + RAW
+H.264+RAW	H.264+RAW
+Quick menus	Быстрые меню
+As many quick menus as you like (up to {0}), each with its own name and tiles. Open one with a Q box (it shows Q1, Q2…), a swipe, double tap, hold or two-finger swipe set to it (Settings › Gestures and Your screen list them by name). Photo and video each have their own tiles: in video mode the video ones open. Tap a tile, double-tap it to pick what it shows; hold and drag a tile onto another to swap them.	Сколько угодно быстрых меню (до {0}), у каждого своё имя и свои плитки. Открывайте их ячейкой Q (на ней Q1, Q2…), смахиванием, двойным касанием, удержанием или смахиванием двумя пальцами (в Настройки › Жесты и Ваш экран они перечислены по именам). У фото и видео свои плитки: в режиме видео открываются свои. Коснитесь плитки, двойным касанием выберите, что она показывает; удерживайте и перетащите плитку на другую, чтобы поменять местами.
++ Add	+ Добавить
+Delete Q{0} “{1}”?	Удалить Q{0} «{1}»?
+Its tiles go. Gestures and boxes set to it then do nothing until you set them again.	Его плитки исчезнут. Жесты и ячейки с этим меню не будут ничего делать, пока вы не назначите их заново.
+Name of Q{0}	Имя Q{0}
+Quick menu {0}	Быстрое меню {0}
+Creative modes	Творческие режимы
+Creative	Творческие
+Live ND, multiple exposure, HDR bracket, live composite and focus stack, plus filters on one photo: graduated ND, bloom and mist. On the shoot screen they live in the Creative menu: put it in a box (Your screen › Creative modes), on a Q tile (Creative), or on any gesture (Gestures › Creative modes). Each takes several RAW frames from the back camera and saves one photo with the look plus a DNG; RAW must be on.	Live ND, мультиэкспозиция, HDR-брекетинг, Live Composite и фокус-стекинг, а также фильтры на одном фото: градиентный ND, Bloom и туман. На экране съёмки они в меню творческих режимов: поместите его в ячейку (Ваш экран › Творческие режимы), на плитку Q («Творческие») или на любой жест (Жесты › Творческие режимы). Каждый режим снимает несколько кадров RAW задней камерой и сохраняет одно фото со стилем и DNG; RAW должен быть включён.
+Mode	Режим
+Live ND strength	Сила Live ND
+Multiple exposure: frames · blend	Мультиэкспозиция: кадры · смешивание
+Multiple exposure balance (Add): which frames count more	Баланс мультиэкспозиции (сложение): какие кадры важнее
+First ++	Перв. ++
+First +	Перв. +
+Equal	Поровну
+Last +	Посл. +
+Last ++	Посл. ++
+HDR bracket: frames · spread	HDR-брекетинг: кадры · разброс
+Live composite: builds up · each frame	Live Composite: накопление · каждый кадр
+Add (bulb)	Сложение (Bulb)
+Focus stack: steps · step size	Фокус-стекинг: шаги · размер шага
+Normal shooting. A creative mode takes several frames and merges them into one photo, with the look and a DNG.	Обычная съёмка. Творческий режим снимает несколько кадров и объединяет их в одно фото, со стилем и DNG.
+Live ND	Live ND
+Multi exposure	Мультиэкспозиция
+HDR bracket	HDR-брекетинг
+Live composite	Live Composite
+Focus stack	Фокус-стекинг
+Lighten	Осветление
+Darken	Затемнение
+Blend	Смешивание
+Spread	Разброс
+Steps	Шаги
+Step size	Размер шага
+Builds up	Накопление
+Each frame	Каждый кадр
+Narrow	Узкий
+Finish	Завершить
+Finish now	Завершить сейчас
+Start over	Начать заново
+↶ Undo last	↶ Убрать последний
+■ Stop & save	■ Стоп и сохранить
+Ghost	Призрак
+Merging…	Объединение…
+Only new light is added	Добавляется только новый свет
+Tripod or a resting phone: anything that should stay sharp must not move while the frames are taken. Moving water, clouds and people blur.	Штатив или телефон на опоре: всё, что должно быть резким, не должно двигаться во время съёмки. Текущая вода, облака и люди размываются.
+Handheld is fine. Each press adds a frame; the frames so far show as a ghost over the preview to line up the next one.	Можно снимать с рук. Каждое нажатие добавляет кадр; уже снятые видны призраком поверх изображения, чтобы совместить следующий.
+Hold very still, or better use a tripod. The frames are aligned, and anything that moved is taken from one frame only.	Держите очень неподвижно, а лучше возьмите штатив. Кадры выравниваются, а всё, что двигалось, берётся только из одного кадра.
+Tripod needed: the frames are not aligned. The first frame is the base; after it only new light is added (stars, traffic, fireworks). Press the shutter again to stop.	Нужен штатив: кадры не выравниваются. Первый кадр — основа; после него добавляется только новый свет (звёзды, машины, фейерверк). Нажмите затвор ещё раз, чтобы остановить.
+Tripod or a resting phone, and a subject that doesn't move. Tap the nearest point to focus first; the lens then steps towards the background and the sharp parts of every frame are kept.	Штатив или телефон на опоре и неподвижный объект. Сначала коснитесь ближайшей точки, чтобы сфокусироваться; затем объектив шагами идёт к фону, и сохраняются резкие части каждого кадра.
+One photo with the look, plus a DNG when RAW is kept. Drive (burst, night) is paused while a mode is on; the self-timer still works.	Одно фото со стилем и DNG, если RAW сохраняется. Режим съёмки (серия, ночь) приостановлен, пока включён творческий режим; автоспуск работает.
+{0} frames · about {1} s of motion · noise −{2} stops	{0} {0#кадр|кадра|кадров} · около {1} с движения · шум −{2} ст.
+{0} frames · about {1} s of motion · noise −{2} stops · tripod or a steady surface	{0} {0#кадр|кадра|кадров} · около {1} с движения · шум −{2} ст. · штатив или устойчивая опора
+Tripod · press the shutter to start, again to stop	Штатив · нажмите затвор, чтобы начать, и ещё раз, чтобы остановить
+Tap the nearest part first · tripod	Сначала коснитесь ближайшей части · штатив
+{0} EV · hold still or use a tripod	{0} EV · не двигайтесь или возьмите штатив
+Frame {0} / {1} · keep still	Кадр {0} / {1} · не двигайтесь
+Frame {0} of {1}	Кадр {0} из {1}
+Frame {0} of {1} · line up	Кадр {0} из {1} · совместите
+Frame {0} of {1} · line up the next	Кадр {0} из {1} · совместите следующий
+Frame {0} taken back	Кадр {0} убран
+{0} steps from {1}	{0} {0#шаг|шага|шагов} от {1}
+Turn {0} off	Выключить: {0}
+Multiple exposure: no frames left	Мультиэкспозиция: кадров не осталось
+Multiple exposure: started over	Мультиэкспозиция: начато заново
+Multi	Мульти
+Comp.	Комп.
+Graduated ND: strength · softness	Градиентный ND: сила · мягкость
+Graduated ND	Градиентный ND
+Hard	Жёсткий
+Very soft	Очень мягкий
+Handheld is fine: one photo. Drag the line on the preview to move it, the round handle to turn it. The side above the line is darkened, like a graduated ND filter.	Можно снимать с рук: одно фото. Перетащите линию на изображении, чтобы сдвинуть её, а круглую ручку — чтобы повернуть. Сторона над линией затемняется, как градиентным ND-фильтром.
+Drag the line to move it, the round handle to turn it. The side the EV label is on gets darker.	Перетащите линию, чтобы сдвинуть её, а круглую ручку — чтобы повернуть. Темнеет сторона с меткой EV.
+Works like an ND filter: the shutter speed is {0}× longer at the same brightness. Pick a slow speed in Exposure, or leave it on A. Tripod or a steady surface.	Работает как ND-фильтр: выдержка в {0}× длиннее при той же яркости. Выберите длинную выдержку в «Экспозиции» или оставьте A. Штатив или устойчивая опора.
+Soft	Мягкий
+Angle	Угол
+Position	Положение
+Min shutter	Предел выдержки
+Min shutter (auto)	Предел выдержки (авто)
+Min shutter speed (auto exposure)	Предел выдержки (автоэкспозиция)
+Auto: the app's own program keeps 1/60 s while it can, then goes to 1/30 s.	Авто: собственная программа приложения держит 1/60 с, пока может, затем переходит на 1/30 с.
+Auto exposure keeps the shutter at {0} s or faster and raises the ISO instead; only at the top ISO does it go slower. Also in the Exposure menu (under Shutter / ISO) and as a Q tile.	Автоэкспозиция держит выдержку не длиннее {0} с и вместо этого поднимает ISO; длиннее она становится только при максимальном ISO. Есть и в меню экспозиции (под «Выдержка / ISO»), и как плитка Q.
+# 1.5.52
+Search settings	Поиск в настройках
+Nothing called	Ничего с именем
+Min shutter (auto): {0}	Предел выдержки (авто): {0}
+Double-tap a box to choose what it shows. Hold and drag one onto another to swap them.	Дважды коснитесь ячейки, чтобы выбрать, что она показывает. Удерживайте и перетащите одну на другую, чтобы поменять местами.
+Double-tap a key to choose what it does. Hold and drag one onto another to swap them.	Дважды коснитесь кнопки, чтобы выбрать, что она делает. Удерживайте и перетащите одну на другую, чтобы поменять местами.
+Double-tap a tile to choose what it shows. Hold and drag one onto another to swap them.	Дважды коснитесь плитки, чтобы выбрать, что она показывает. Удерживайте и перетащите одну на другую, чтобы поменять местами.
+Dashed = already in another box (letter); picking it swaps the two.	Пунктир = уже в другой ячейке (буква); при выборе они поменяются местами.
+Dashed = a menu already on another swipe (arrow); picking it swaps the two.	Пунктир = меню уже на другом смахивании (стрелка); при выборе они поменяются местами.
+Dashed = already on another tile (number); picking it swaps the two.	Пунктир = уже на другой плитке (номер); при выборе они поменяются местами.
+← blacks	← чёрные
+whites →	белые →
+Exposure, shutter and ISO	Экспозиция, выдержка и ISO
+Sliders in Settings and the Look editor	Ползунки в настройках и редакторе стилей
+Film hues	Оттенки плёнки
+Film's own	Как у плёнки
+Softer	Мягче
+Faithful	Точные
+Film's own: each stock's hue shifts as its data gives them (reds toward orange, greens toward yellow, blues toward cyan). Softer: half of those shifts. Faithful: hues stay where they were in the scene; the film keeps its tones, saturation and grain. RAW files are never affected.	Как у плёнки: сдвиги цветового тона каждой плёнки по её данным (красные к оранжевому, зелёные к жёлтому, синие к голубому). Мягче: половина этих сдвигов. Точные: цветовые тона остаются как в сцене; плёнка сохраняет тональность, насыщенность и зерно. Файлы RAW никогда не затрагиваются.
+DIM · NIGHT?	ТЕМНО · НОЧЬ?
+Night mode on	Ночной режим вкл
+Suggest night mode in dim light	Предлагать ночной режим при слабом свете
+Pick a mode. Its controls are the same here and in the bar over the preview. Drive (burst, night) is paused while a mode is on; the self-timer still works.	Выберите режим. Его настройки здесь те же, что на панели над изображением. Режим съёмки (серия, ночь) приостановлен, пока включён творческий режим; автоспуск работает.
+{0} frames are already taken: finish or undo first	Уже снято кадров: {0}. Сначала завершите или отмените
+{0} frames	{0} {0#кадр|кадра|кадров}
+Equal mix	Поровну
+Ghost {0} %	Призрак {0} %
+Add mixes the frames, each showing through at its share. Lighten keeps the brightest of the frames at each spot (light subjects on dark), Darken the darkest (dark shapes on light).	Сложение смешивает кадры, каждый просвечивает со своей долей. Осветление оставляет в каждой точке самый светлый из кадров (светлые объекты на тёмном), затемнение — самый тёмный (тёмные формы на светлом).
+Which frame comes out stronger in the mix. With 2 frames: First ++ ≈ 95 / 5, First + 75 / 25, Equal 50 / 50, Last + 25 / 75, Last ++ 5 / 95.	Какой кадр сильнее проступает в смеси. При 2 кадрах: Перв. ++ ≈ 95 / 5, Перв. + 75 / 25, Поровну 50 / 50, Посл. + 25 / 75, Посл. ++ 5 / 95.
+How strongly the frames already taken show over the viewfinder, to line up the next one. Only the viewfinder: the photo isn't changed.	Насколько сильно уже снятые кадры видны поверх видоискателя, чтобы совместить следующий. Только видоискатель: фото не меняется.
+{0} steps	{0} {0#шаг|шага|шагов}
+Focus can't be set by hand	Фокус нельзя задать вручную
+Focus stack: widen the range on the ruler first	Фокус-стекинг: сначала расширьте диапазон на линейке
+Drag the ends to the nearest and farthest distances that must be sharp · tripod	Перетащите концы на ближнее и дальнее расстояния, которые должны быть резкими · штатив
+Focus stack: steps (the range is set on the ruler in the shoot screen)	Фокус-стекинг: шаги (диапазон задаётся линейкой на экране съёмки)
+Tripod or a resting phone, and a subject that doesn't move. Drag the two ends of the ruler to the nearest and farthest distances that must be sharp (left end = the closest the lens can focus, right end = infinity); the lens steps through that range and the sharp parts of every frame are kept.	Штатив или телефон на опоре и неподвижный объект. Перетащите два конца линейки на ближнее и дальнее расстояния, которые должны быть резкими (левый конец — минимальная дистанция фокусировки, правый — бесконечность); объектив шагами проходит этот диапазон, и сохраняются резкие части каждого кадра.
+# 1.5.69: first-run intro (IntroActivity).
+Skip	Пропустить
+Back	Назад
+Next	Далее
+Set up	Настроить
+Start shooting	Начать съёмку
+A film camera for your phone. Real film stocks developed from the sensor, a live view that matches the photo you keep, and controls you arrange yourself.	Плёночная камера в вашем телефоне. Настоящие плёнки, проявленные из данных сенсора, живое изображение, которое совпадает с готовым фото, и управление, которое вы настраиваете сами.
+Access	Доступ
+Safelight asks only for what it uses. You can change these later in the phone's settings.	Safelight просит только то, что использует. Это можно изменить позже в настройках телефона.
+Needed for photos and video.	Нужна для фото и видео.
+Microphone	Микрофон
+Sound for your videos. Leave it off if you only take photos.	Звук для ваших видео. Не включайте, если снимаете только фото.
+Where your files go	Где лежат ваши файлы
+Photos: Pictures/Safelight\nRAW (DNG + XMP): Documents/Safelight\nVideos: Movies/Safelight\nNo storage permission is needed for these.	Фото: Pictures/Safelight\nRAW (DNG + XMP): Documents/Safelight\nВидео: Movies/Safelight\nДля них не нужен доступ к памяти.
+Allow	Разрешить
+✓  Allowed	✓  Разрешено
+Open app settings	Открыть настройки приложения
+The shoot screen	Экран съёмки
+Everything you need while shooting. Boxes, keys and tiles are yours to choose in Settings › Controls.	Всё, что нужно при съёмке. Ячейки, кнопки и плитки вы выбираете сами в Настройки › Управление.
+The look in use. Tap it to pick another.	Используемый стиль. Коснитесь, чтобы выбрать другой.
+Exposure boxes. A = automatic; tap one to set it by hand.	Ячейки экспозиции. A = автоматически; коснитесь, чтобы задать вручную.
+Shutter. The volume keys take a photo too.	Затвор. Кнопки громкости тоже делают фото.
+DISP changes what is shown over the view.	DISP меняет, что показано поверх изображения.
+Locks exposure and focus.	Фиксирует экспозицию и фокус.
+Your quick menu of tiles.	Ваше быстрое меню с плитками.
+Photo or video, front or back camera, Settings.	Фото или видео, передняя или задняя камера, настройки.
+Swipe on the live view to open menus. A second swipe or tap on the same button closes them. These are your current settings; change them in Settings › Controls › Gestures.	Проведите по изображению, чтобы открыть меню. Повторное смахивание или касание той же кнопки закрывает их. Это ваши текущие настройки; изменить их можно в Настройки › Управление › Жесты.
+Swipe up: {0}	Смахивание вверх: {0}
+Swipe right: {0}	Смахивание вправо: {0}
+Swipe down: {0}	Смахивание вниз: {0}
+Swipe left: {0}	Смахивание влево: {0}
+Two fingers sideways: {0}	Два пальца вбок: {0}
+Two fingers up or down: {0}	Два пальца вверх или вниз: {0}
+Tap: focus and meter there · double-tap: {0}	Касание: фокус и замер в этой точке · двойное касание: {0}
+A look is one of 12 spektrafilm film stocks plus your own tone, colour and grain. The live view shows the look as it will be saved.	Стиль — это одна из 12 плёнок spektrafilm плюс ваши тон, цвет и зерно. Изображение показывает стиль таким, каким он сохранится.
+Looks tray: your folders and film stocks, one tap to switch.	Лоток стилей: ваши папки и плёнки, переключение одним касанием.
+The Look editor: tune a look on a photo or the live camera, compare A and B.	Редактор стилей: настройте стиль на фото или живой камере, сравните A и B.
+Exposure and creative modes	Экспозиция и творческие режимы
+Automatic when you want it, manual one box at a time.	Автоматически, когда хотите, вручную — по одной ячейке.
+Auto exposure protects bright areas, like film does.	Автоэкспозиция бережёт яркие участки, как это делает плёнка.
+Tap EV, Shutter speed or ISO to set it by hand. Min shutter keeps auto from going too slow.	Коснитесь EV, выдержки или ISO, чтобы задать их вручную. Предел выдержки не даёт автоматике сделать её слишком длинной.
+Creative modes: Live ND, graduated ND, multi exposure, live composite, HDR bracket, focus stack.	Творческие режимы: Live ND, градиентный ND, мультиэкспозиция, Live Composite, HDR-брекетинг, фокус-стекинг.
+A few choices	Несколько решений
+You can change all of these later.	Всё это можно изменить позже.
+Keep RAW files	Сохранять файлы RAW
+A DNG with its XMP next to every photo, to develop again later. Takes about 25 MB a shot.	DNG и его XMP рядом с каждым фото, чтобы проявить заново позже. Около 25 МБ на снимок.
+For Settings and the Look editor. The shoot screen always stays dark.	Для настроек и редактора стилей. Экран съёмки всегда тёмный.
+Everything else is in Settings, the gear at the top right: controls, display, looks and the Look editor, photo, video and the app. Search finds any setting.\n\nThis intro stays in Settings › App.	Всё остальное в настройках, шестерёнка справа вверху: управление, экран, стили и редактор, фото, видео и приложение. Поиск находит любую настройку.\n\nЭто знакомство остаётся в Настройки › Приложение.
+Show the intro again	Показать знакомство снова
+Screenshot of Safelight	Снимок экрана Safelight
+# 1.5.71: other lenses (Lenses, intro "Your cameras", lens button).
+Your cameras	Ваши камеры
+Back cameras	Задние камеры
+Front cameras	Передние камеры
+None found	Не найдено
+Main	Основная
+Front	Передняя
+Ultra-wide	Сверхширокая
+Tele	Теле
+Macro	Макро
+manual exposure	ручная экспозиция
+auto exposure only	только автоэкспозиция
+fixed focus	фиксированный фокус
+lens|flash	вспышка
+Kept for the phone's own camera app	Только для собственной камеры телефона
+This phone doesn't let other apps open these lenses.	Этот телефон не даёт другим приложениям открывать эти объективы.
+Allow the camera on the page before to also look for lenses the phone doesn't list.	Разрешите камеру на предыдущей странице, чтобы искать и объективы, которых нет в списке телефона.
+What this phone lets Safelight use. On the shoot screen, tap the 1× button next to the flip button for the next lens, or hold it to pick one. RAW, manual exposure, focus and flash follow each lens.	Что этот телефон разрешает использовать Safelight. На экране съёмки коснитесь кнопки 1× рядом с кнопкой смены камеры, чтобы перейти к следующему объективу, или удерживайте её, чтобы выбрать. RAW, ручная экспозиция, фокус и вспышка зависят от объектива.
+This phone lets apps use one camera on each side, so there is no lens button. Flip between back and front with the button at the top or a two-finger sideways swipe.	Этот телефон даёт приложениям по одной камере с каждой стороны, поэтому кнопки объектива нет. Переключайте заднюю и переднюю кнопкой вверху или смахиванием двумя пальцами вбок.
+Next lens	Следующий объектив
+Lens	Объектив
+This lens keeps its own auto exposure	У этого объектива своя автоэкспозиция
+This phone gives apps one back camera	Этот телефон даёт приложениям одну заднюю камеру
+This phone gives apps one front camera	Этот телефон даёт приложениям одну переднюю камеру
+Bloom filter	Фильтр Bloom
+Mist filter	Фильтр «Туман»
+Bloom	Bloom
+Mist	Туман
+Small	Малый
+Large	Большой
+Near	Близко
+Bloom filter: size · strength	Фильтр Bloom: размер · сила
+Mist filter: spread · strength	Фильтр «Туман»: разброс · сила
+Handheld is fine: one photo. Like a black diffusion filter on the lens: bright lights and highlights get a soft glow, the rest stays crisp.	Можно снимать с рук: одно фото. Как фильтр Black Diffusion на объективе: яркие огни и света получают мягкое свечение, остальное остаётся чётким.
+Handheld is fine: one photo. Like a fog filter on the lens: light spreads over the whole picture, shadows lift, contrast softens and lights get a wide glow.	Можно снимать с рук: одно фото. Как туманный фильтр на объективе: свет растекается по всему кадру, тени поднимаются, контраст смягчается, а огни получают широкое свечение.
+Size = how far the light spreads: Near keeps a glow round lights, Wide veils the whole picture. Strength = how thick the fog is.	Размер = как далеко растекается свет: «Близко» держит свечение вокруг огней, «Широкий» затягивает дымкой весь кадр. Сила = насколько густ туман.
+Size = how far the glow reaches from lights and bright edges. Strength = how much of the light is spread; the shadows stay dark.	Размер = как далеко уходит свечение от огней и ярких краёв. Сила = сколько света рассеивается; тени остаются тёмными.
+{0} % · {1}	{0} % · {1}
+{0} stays on · tap its badge for the controls	{0}: остаётся вкл · коснитесь значка для настройки
+Filters (any together, with the mode too)	Фильтры (любые вместе, и с режимом тоже)
+Pick a mode (one at a time) and any filters: GND, Bloom and Mist stack with each other and with the mode. Their controls are the same here and in the panel over the preview. Drive (burst, night) is paused while a mode is on; the self-timer still works.	Выберите режим (один за раз) и любые фильтры: GND, Bloom и туман сочетаются друг с другом и с режимом. Их настройки здесь те же, что на панели над изображением. Режим съёмки (серия, ночь) приостановлен, пока включён творческий режим; автоспуск работает.
+Screen light on	Свет экрана вкл
+Screen light off	Свет экрана выкл
+Can't switch cameras	Нельзя сменить камеру
+RAW video records from the back camera only, so the camera can't be switched while it records.	Видео RAW пишется только с задней камеры, поэтому во время записи камеру сменить нельзя.
+To switch between front and back in one clip, set Codec to H.264 or HEVC (without +RAW) before you start recording.	Чтобы переключаться между передней и задней в одном клипе, перед записью выберите кодек H.264 или HEVC (без +RAW).
+Can't switch cameras in a high-speed clip	В скоростном клипе нельзя сменить камеру
+The back camera can't record this clip's format	Задняя камера не поддерживает формат этого клипа
+The front camera can't record this clip's format	Передняя камера не поддерживает формат этого клипа
+Halation layers	Слои ореолов
+Inverted	Обратные
+Fast	Быстрое
+Crystals	Кристаллы
+Crystals: RAW photos are developed through a simulated emulsion. Three layers of silver-halide crystals, blue-sensitive on top and red-sensitive on the base; light spreads a little more in each deeper layer. A crystal that catches 4 photons develops into a dye cloud, and big crystals catch light first, so shadows get coarser grain and highlights finer. The crystals follow the look's film: flat tabular crystals for modern colour stocks, cubic ones for black and white and Kodachrome (tap the microscope to see both). Each RAW photo takes a few seconds longer; you can keep shooting while it works. The amount is the look's Grain, as on screen; the live picture shows grain with the same strength across tones (coarser shadows, finer highlights), drawn by the GPU.	Кристаллы: фото RAW проявляются через моделируемую эмульсию. Три слоя кристаллов галогенида серебра: синечувствительный сверху и красночувствительный на подложке; в каждом более глубоком слое свет рассеивается чуть сильнее. Кристалл, поймавший 4 фотона, проявляется в облачко красителя, а крупные кристаллы ловят свет первыми, поэтому зерно в тенях крупнее, а в светах мельче. Кристаллы соответствуют плёнке стиля: плоские табулярные у современных цветных плёнок, кубические у чёрно-белых и Kodachrome (коснитесь микроскопа, чтобы увидеть оба вида). Каждое фото RAW обрабатывается на несколько секунд дольше; тем временем можно снимать дальше. Количество задаёт «Зерно» стиля, как на экране; живое изображение показывает зерно с той же силой по тонам (крупнее в тенях, мельче в светах), его рисует GPU.
+Blue-sensitive layer (top) → yellow dye	Синечувствительный слой (верх) → жёлтый краситель
+Green-sensitive layer → magenta dye	Зелёночувствительный слой → пурпурный краситель
+Red-sensitive layer (on the base) → cyan dye	Красночувствительный слой (на подложке) → голубой краситель
+The negative: all three dyes (tap: before development)	Негатив: все три красителя (касание: до проявки)
+Before development: white = crystals that caught 4 photons (tap)	До проявки: белые = кристаллы, поймавшие 4 фотона (касание)
+Tabular crystals (modern colour film)	Табулярные кристаллы (современная цветная плёнка)
+Cubic crystals (Kodachrome)	Кубические кристаллы (Kodachrome)
+Cubic crystals, silver image (black and white)	Кубические кристаллы, серебряное изображение (чёрно-белое)
+top of the emulsion	верх эмульсии
+Middle	Середина
+Bottom (on the base) → developed silver	Низ (на подложке) → проявленное серебро
+blue-sensitive layer (top) → yellow dye	синечувствительный слой (верх) → жёлтый краситель
+The negative: all the silver (tap: before development)	Негатив: всё серебро (касание: до проявки)
+Bleach bypass	Без отбеливания
+Bleach bypass: {0}	Без отбеливания: {0}
+the look's own	как в стиле
+Skips the bleach: the silver stays in the film with the dyes. Less colour, harder contrast, deeper blacks.	Пропускает отбеливание: серебро остаётся в плёнке вместе с красителями. Меньше цвета, жёстче контраст, глубже чёрные.
+Bleach bypass needs a colour film stock: a black-and-white image is silver already.	Нужна цветная плёнка: чёрно-белое изображение и так из серебра.
+Filters & process	Фильтры и процесс
+Not saved	Не сохранено
+Grain type	Тип зерна
+Saved with this look: picking the look turns these on (or off). A tap on their Q menu tile changes them until you pick another look; • on the tile marks the look's own value. Crystals grain is for RAW photos. White balance Daylight or Tungsten keeps the film's own balance: a daylight film goes warm under lamps, a tungsten film blue in daylight.	Сохраняется с этим стилем: при выборе стиля они включаются (или выключаются). Касание их плитки в меню Q меняет их, пока вы не выберете другой стиль; • на плитке отмечает значение самого стиля. Кристаллическое зерно — для фото RAW. Баланс белого «Дневной свет» или «Лампы» сохраняет баланс самой плёнки: дневная плёнка теплеет при лампах, плёнка для ламп синеет при дневном свете.
+Custom	Свой
+Kelvin	Кельвины
+WB tint	Оттенок ББ
+Filter warmth	Теплота фильтра
+Filter tint	Оттенок фильтра
+No looks.	Нет стилей.
+Search looks or film stocks	Поиск стилей или плёнок
+All looks in one list	Все стили одним списком
+Tap to choose another	Коснитесь, чтобы выбрать другой
+Subfolders in the shoot screen's Looks menu	Подпапки в меню стилей на экране съёмки
+Off: the Looks menu shows your top-level folders only; each one holds all the looks of its subfolders in one set. Folders hidden from the Looks menu stay out either way.	Выкл: меню стилей показывает только папки верхнего уровня; каждая содержит все стили своих подпапок одним набором. Папки, скрытые из меню стилей, в любом случае не показываются.
+With subfolders	С подпапками
+Set by the look: picking it again brings this back.	Задано стилем: выберите его снова, и это вернётся.
+The look sets	Стиль задаёт
+: changed until you pick a look again.	: изменено, пока вы снова не выберете стиль.
+No app can open this file	Нет приложения, чтобы открыть этот файл
+Videos	Видео
+As shot	Как снято
+Search looks	Поиск стилей
+Select all	Выбрать все
+Clear	Снять выбор
+Show more	Показать ещё
+new	новое
+Tick	Отметить
+Untick	Снять отметку
+shot with	стиль при съёмке:
+Pick a RAW photo below	Выберите фото RAW ниже
+No RAW photos yet	Фото RAW пока нет
+Reading the RAW…	Чтение RAW…
+Can't develop this DNG	Не удаётся проявить этот DNG
+Tick a photo first	Сначала отметьте фото
+Develop RAW photos	Проявить фото RAW
+RAW photos · tick to develop several	Фото RAW · отметьте несколько для проявки
+RAW photos and videos with any look	Фото и видео RAW с любым стилем
+Develop 1 photo	Проявить 1 фото
+Develop {0} photos	Проявить {0} фото
+Developing {0} of {1}	Проявка {0} из {1}
+1 photo saved to Pictures/Safelight	1 фото сохранено в Pictures/Safelight
+{0} photos saved to Pictures/Safelight	{0} фото сохранено в Pictures/Safelight
+{0} failed	не удалось: {0}
+Turn on Settings › Photo › Files › DNG + XMP; photos taken with it can be developed again here.	Включите Настройки › Фото › Файлы › DNG + XMP; снятые так фото можно будет проявить здесь заново.
+Look tiles	Плитки стилей
+Photo preview	Предпросмотр на фото
+Film canister	Кассета плёнки
+What the tiles in the shoot screen's Looks menu show. Film canister: a canister in the film's colours with its speed, easy to tell apart at a glance. Either way the coloured edge is the film type (colour, cine, slide, B&W, styled) and a moon marks looks balanced for tungsten light.	Что показывают плитки в меню стилей на экране съёмки. Кассета плёнки: кассета в цветах плёнки с её чувствительностью, легко различить с первого взгляда. В обоих случаях цветной край — это тип плёнки (цвет, кино, слайд, ЧБ, стилизация), а луна отмечает стили, сбалансированные под лампы накаливания.
+Swipe ↔ next look · ↕ next type	Листайте ↔ стиль · ↕ тип
+Daylight looks only	Только стили для дневного света
+Tungsten looks only	Только стили для ламп накаливания
+No looks for that light	Нет стилей для этого света
+No looks here.	Здесь нет стилей.
+Next film type	Следующий тип плёнки
+Previous film type	Предыдущий тип плёнки
+Cine	Кино
+Slide	Слайд
+Styled	Стилизация
+Colour negative	Цветной негатив
+Cinema film	Киноплёнка
+Slide film	Слайдовая плёнка
+Styled looks	Стилизованные
+Spektrafilm stocks	Плёнки spektrafilm
+tungsten	лампы
+base stock	базовая плёнка
+Black & white	Чёрно-белое
+Strip	Полоса
+Tap a look	Коснитесь стиля
+Swipe ↔ looks · ↕ type	Листайте ↔ стили · ↕ тип
+Show the looks as a strip	Показать стили полосой
+Show the looks as a grid	Показать стили сеткой
+Film types	Типы плёнки
+Base stocks	Базовые плёнки
+Favourites	Избранное
+hold a look to add it	удерживайте стиль, чтобы добавить
+empty	пусто
+removed from favourites	убран из избранного
+added to favourites	добавлен в избранное
+tap for the next view	коснитесь для следующего вида
+Tap a look · hold for favourites	Коснитесь стиля · удерж. — в избранное
+Swipe ↔ looks · ↕ views · hold ♥	Листайте ↔ стили · ↕ виды · удерж. ♥
+No favourites yet. Hold a look in the strip to add it here.	В избранном пока пусто. Удерживайте стиль на полосе, чтобы добавить его сюда.
+Col+BW	Цв+ЧБ
+Colour looks only	Только цветные стили
+Black-and-white looks only	Только чёрно-белые стили
+Colour and B&W	Цвет и ЧБ
+Any light	Любой свет
+tap to change	коснитесь, чтобы изменить
+No looks for that filter	Нет стилей для этого фильтра
+Any	Любой
+Day	День
+Swipe views	Виды для листания
+Swiping up or down on the film strip in the shoot screen's Looks menu goes through these views in this order and wraps round. Switch a view off to skip it; drag ≡ to move it. Your folders that show in the Looks menu are views too, and so are smart views: saved filters of where the looks come from, film type, light and colour. Photo and video keep their own list. On the shoot screen, hold the view's name under the strip to do the same there.	Смахивание вверх или вниз по полосе плёнки в меню стилей на экране съёмки листает эти виды в этом порядке по кругу. Выключите вид, чтобы пропускать его; перетащите ≡, чтобы переместить. Ваши папки из меню стилей — тоже виды, как и умные виды: сохранённые фильтры по источнику стилей, типу плёнки, свету и цвету. У фото и видео свои списки. На экране съёмки удерживайте имя вида под полосой, чтобы сделать то же самое.
+Smart view	Умный вид
+Smart view…	Умный вид…
+Smart view · tap to edit	Умный вид · коснитесь, чтобы изменить
+Your folder	Ваша папка
+Hold a look in the strip to add it	Удерживайте стиль на полосе, чтобы добавить его
+The last ones you used	Последние использованные
+The bare spektrafilm stocks	Чистые плёнки
+Colour · Cine · Slide · B&W · Styled	Цвет · Кино · Слайд · ЧБ · Стилизация
+One view has to stay on	Хотя бы один вид должен быть включён
+New smart view	Новый умный вид
+Name (optional)	Имя (необязательно)
+Looks from	Стили из
+Film type	Тип плёнки
+5 types	5 типов
+look	стиль
+Views	Виды
+Edit views	Изменить виды
+Back to the strip	Назад к полосе
+Hide	Скрыть
+Drag to move	Перетащите, чтобы переместить
+Hidden · tap to add back	Скрыто · коснитесь, чтобы вернуть
+Tap for the next view, hold for all views	Коснитесь для следующего вида, удерживайте для всех видов
+Daylight only	Только дневной свет
+Tungsten only	Только лампы накаливания
+Colour only	Только цвет
+B&W only	Только ЧБ
+Colour + B&W	Цвет + ЧБ
+Colour mark	Цветная метка
+The film strip	Полоса плёнки
+Views and the Look editor	Виды и редактор стилей
+Swipe sideways through your looks. The one that stops in the middle is on.	Листайте стили вбок. Включён тот, что остановился в середине.
+Hold a look to add it to Favourites, or to take it out.	Удерживайте стиль, чтобы добавить его в избранное или убрать оттуда.
+Sun: daylight looks only. Moon: tungsten looks only. Tap to change.	Солнце: только стили для дневного света. Луна: только для ламп накаливания. Коснитесь, чтобы изменить.
+Colour looks, black-and-white looks, or both.	Цветные стили, чёрно-белые или и те и другие.
+A grid shows more looks at once.	Сетка показывает больше стилей сразу.
+Tap the look's name to open your looks, sorted by film. Each one is a drawn canister or the look on a photo: choose in Settings › Looks, editor & develop › Library.	Коснитесь имени стиля, чтобы открыть свои стили по типам плёнки. Каждый — нарисованная кассета или стиль на фото: выберите в Настройки › Стили, редактор и проявка › Библиотека.
+A look is one of 22 spektrafilm film stocks plus your own tone, colour and grain. Your folders show up as views too.	Стиль — это одна из 22 плёнок spektrafilm плюс ваши тон, цвет и зерно. Ваши папки тоже показываются как виды.
+The view: swipe up or down on the strip, or tap here, for the next. Hold for all views.	Вид: проведите по полосе вверх или вниз или коснитесь здесь, чтобы перейти к следующему. Удерживайте, чтобы увидеть все виды.
+In Settings › Swipe views, turn views on or off and drag ≡ to reorder them.	В Настройки › Виды для листания включайте и выключайте виды и перетаскивайте ≡, чтобы менять порядок.
++ Smart view: a saved filter (source, film type, light, colour) with its own colour.	+ Умный вид: сохранённый фильтр (источник, тип плёнки, свет, цвет) со своим цветом.
+The Look editor: tune a look on a photo or live. Photos kept with RAW can take another look.	Редактор стилей: настройте стиль на фото или вживую. Фото, сохранённые с RAW, могут получить другой стиль.
+Both	Оба
+Day/Night	День/Ночь
+C/B&W	Ц/ЧБ
+Viewfinder	Видоискатель
+RAW sensor	Сенсор RAW
+Phone stream	Поток телефона
+RAW sensor: the live picture is developed from the same sensor data as your RAW photos, so it matches them. Phone stream: the phone's processed preview, lighter on the battery. The front camera always uses the phone stream.	Сенсор RAW: живое изображение проявляется из тех же данных сенсора, что и ваши фото RAW, поэтому совпадает с ними. Поток телефона: обработанный телефоном предпросмотр, меньше расходует батарею. Передняя камера всегда использует поток телефона.
+Look from a photo…	Стиль из фото…
+That photo has no Safelight look in it	В этом фото нет стиля Safelight
+Paper preflash	Предзасветка бумаги
+Flashes the paper with a little even light before printing: highlights print a touch greyer and keep their detail, shadows stay. A softer print.	Слегка и равномерно засвечивает бумагу перед печатью: света становятся чуть серее и сохраняют детали, тени не меняются. Отпечаток мягче.
+Edge effects	Краевые эффекты
+As the film develops, dense areas hold back development next to them: edges come out crisper, with a fine light and dark rim. Colour film stocks.	При проявке плотные участки сдерживают проявку рядом с собой: края становятся чётче, с тонкой светлой и тёмной каймой. Цветные плёнки.
+Scanner glare	Засветка сканера
+Stray light in the scanner or enlarger: a faint even veil that lifts the blacks and softens the deepest shadows.	Рассеянный свет в сканере или увеличителе: слабая равномерная вуаль, которая поднимает чёрные и смягчает самые глубокие тени.
+Printed on	Напечатано на
+the film's own	как у плёнки
+Portra Endura	Portra Endura
+Supra Endura	Supra Endura
+Ultra Endura	Ultra Endura
+Endura Premier	Endura Premier
+Ektacolor Edge	Ektacolor Edge
+Crystal Archive II	Crystal Archive II
+2383 cinema print	Кинокопия 2383
+2393 cinema print	Кинокопия 2393
+Kodak's portrait paper: soft contrast, gentle colour, kind to skin.	Портретная бумага Kodak: мягкий контраст, деликатный цвет, бережна к коже.
+Kodak's punchier portrait paper: more contrast and colour than Portra Endura.	Более яркая портретная бумага Kodak: больше контраста и цвета, чем у Portra Endura.
+Kodak's most saturated colour paper: vivid, contrasty prints.	Самая насыщенная цветная бумага Kodak: яркие, контрастные отпечатки.
+Kodak's newer all-round paper: rich colour, deep blacks.	Более новая универсальная бумага Kodak: богатый цвет, глубокие чёрные.
+Kodak's everyday lab paper: bright, a little warm.	Обычная лабораторная бумага Kodak: светлая, чуть тёплая.
+Fujifilm's paper: cooler greens and blues, crisp whites.	Бумага Fujifilm: более холодные зелёные и синие, чистые белые.
+Kodak's cinema release print: deep blacks, warm highlights, the film-theatre look.	Прокатная кинокопия Kodak: глубокие чёрные, тёплые света, вид как в кинотеатре.
+Kodak's premier cinema print: richer blacks and more saturation than 2383.	Премиальная кинокопия Kodak: чёрные глубже и насыщенность выше, чем у 2383.
+Auto WB	Авто ББ
+Looks come in this order	Стили идут в таком порядке
+Within each group a view keeps its own order: slow to fast film, Recent by use.	Внутри каждой группы вид сохраняет свой порядок: от низкой чувствительности к высокой, «Недавние» — по использованию.
+Standard order	Стандартный порядок
+Your order	Ваш порядок
+Order of the looks in	Порядок стилей в виде
+No looks in this view yet.	В этом виде пока нет стилей.
+Start again from the standard order	Начать снова со стандартного порядка
+Order	Порядок
+Standard order of looks	Стандартный порядок стилей
+The order set in Settings › Looks, editor & develop › Swipe views, the same in every view:	Порядок из Настройки › Стили, редактор и проявка › Виды для листания, одинаковый во всех видах:
+Drag ≡ to move a look. Looks added to this view later go after yours, in the standard order.	Перетащите ≡, чтобы переместить стиль. Стили, добавленные в этот вид позже, встают после ваших в стандартном порядке.
+Every view lists its looks in this order unless you give it your own (⇅ beside the view). Drag ≡ to choose which link sorts first; hold a tile and drag it sideways to move it.	Каждый вид показывает стили в этом порядке, если вы не зададите ему свой (⇅ рядом с видом). Перетащите ≡, чтобы выбрать, что сортируется первым; удерживайте плитку и тяните вбок, чтобы переместить её.
+Picture from	Изображение с
+RAW sensor: every frame is developed from the sensor's own data through the film, like your RAW photos, with no noise reduction, sharpening or stabilisation from the phone. Up to 30 fps and the size of the binned sensor (about 2K); faster or bigger formats, the front camera and HEVC + RAW use the phone stream. Phone stream: the phone's processed video, lighter on battery and heat.	Сенсор RAW: каждый кадр проявляется через плёнку из собственных данных сенсора, как ваши фото RAW, без шумоподавления, резкости и стабилизации телефона. До 30 к/с и размер сенсора с биннингом (около 2K); более быстрые или крупные форматы, передняя камера и HEVC + RAW используют поток телефона. Поток телефона: обработанное телефоном видео, меньше расход батареи и нагрев.
+Film video from RAW isn't possible in this mode; using the phone's video stream	Плёночное видео из RAW в этом режиме невозможно; используется видеопоток телефона
+Unprocessed	Без обработки
+Camcorder	Видеокамера
+Live music	Живая музыка
+Unprocessed: the microphones as they are, no noise reduction or automatic level (quieter, natural). Camcorder: the phone's video tuning. Standard: the phone's usual processing. Live music: tuned for loud music and singing. If the phone refuses one, Camcorder is used.	Без обработки: микрофоны как есть, без шумоподавления и автоматического уровня (тише, естественнее). Видеокамера: настройка телефона для видео. Стандарт: обычная обработка телефона. Живая музыка: настроено на громкую музыку и пение. Если телефон отклонит вариант, используется «Видеокамера».
+Recording · exposure and colour locked	Запись · экспозиция и цвет зафиксированы
+Blend into {0} fps	Смешивать в {0} к/с
+Records at {0} fps and blends each two frames into one: a {1} fps clip with natural motion blur, as from a film camera's open shutter, and less noise. Uses the phone stream (film video from RAW runs at up to 30 fps).	Записывает при {0} к/с и смешивает каждые два кадра в один: клип {1} к/с с естественным размытием движения, как от открытого затвора кинокамеры, и меньшим шумом. Использует поток телефона (плёночное видео из RAW идёт до 30 к/с).
+Uncompressed sound (WAV)	Звук без сжатия (WAV)
+Also saves the sound as it was recorded, 48 kHz 16-bit, as a WAV named like the clip in Documents/Safelight, starting with the clip's first frame, for editing. The clip keeps its own compressed sound.	Дополнительно сохраняет звук как записан, 48 кГц 16 бит, в WAV с именем клипа в Documents/Safelight, начиная с первого кадра, для монтажа. В клипе остаётся свой сжатый звук.
+Safelight (gyro)	Safelight (гироскоп)
+Phone's	Телефона
+Safelight (gyro): the clip follows a smoothed copy of how the phone moved, from the gyroscope, zoomed in about 12 % to hide the edges; works with film video from RAW. While recording the screen shows it stabilised too, and the sensor's row-by-row readout (rolling shutter) is corrected. Phone's: the camera's own stabilisation (phone stream only). Not in slow motion or on the front camera.	Safelight (гироскоп): клип следует сглаженной копии движения телефона по гироскопу, с увеличением около 12 %, чтобы скрыть края; работает с плёночным видео из RAW. При записи экран тоже показывает его стабилизированным, и исправляется построчное считывание сенсора (rolling shutter). Телефона: собственная стабилизация камеры (только поток телефона). Не работает в замедленной съёмке и с передней камерой.
+Gyroflow motion log	Журнал движения Gyroflow
+Saves the gyroscope and accelerometer readings of each clip as a .gcsv file named like it in Documents/Safelight, so Gyroflow on a computer can stabilise it again (with lens profile and rolling shutter).	Сохраняет показания гироскопа и акселерометра каждого клипа в одноимённый файл .gcsv в Documents/Safelight, чтобы Gyroflow на компьютере мог стабилизировать его заново (с профилем объектива и rolling shutter).
+# 1.5.127: camera-body themes, Look editor, Develop with the looks
+Theme's own	Как в теме
+Editor	Редактор
+Develop photos and videos kept with RAW again, with any look. The originals stay as they are.	Проявите заново с любым стилем фото и видео, сохранённые с RAW. Оригиналы остаются как есть.
+Leica M6	Leica M6
+Nikon FM2	Nikon FM2
+Zorki 4	Zorki 4
+Yashica FX-3	Yashica FX-3
+Contax T2	Contax T2
+Olympus Pen F	Olympus Pen F
+Olympus OM-1	Olympus OM-1
+Hasselblad 500C/M	Hasselblad 500C/M
+Canon AE-1 Program	Canon AE-1 Program
+Nikon F3	Nikon F3
+Polaroid SX-70	Polaroid SX-70
+Olympus Trip 35	Olympus Trip 35
+Pentax 67	Pentax 67
+Rolleiflex 2.8F	Rolleiflex 2.8F
+Holga 120N	Holga 120N
+Silver chrome over vulcanite; the Summicron's mustard-yellow feet scale.	Серебристый хром на вулканите; горчично-жёлтая шкала в футах у Summicron.
+Chrome and black; the orange smallest aperture of AI-S Nikkors.	Хром и чёрный; оранжевая минимальная диафрагма объективов Nikkor AI-S.
+Soviet chrome and black engraving; Jupiter-8. The red is a choice: the camera has no colour.	Советский хром и чёрная гравировка; Юпитер-8. Красный выбран нами: у камеры нет цвета.
+Plain black; the green middle LED of its meter.	Просто чёрный; зелёный средний светодиод экспонометра.
+Champagne titanium; the sapphire release and Zeiss T* red.	Титан цвета шампанского; сапфировый спуск и красный Zeiss T*.
+Flat chrome top over black, half frame. The warm tone is a choice: the body has no colour.	Плоский хромированный верх на чёрном, полукадр. Тёплый тон выбран нами: у корпуса нет цвета.
+Chrome and black; Zuiko green (focal length) and orange (feet scale).	Хром и чёрный; зелёный (фокусное расстояние) и оранжевый (шкала в футах) Zuiko.
+Satin chrome and black, all square; the Zeiss T* red.	Сатиновый хром и чёрный, всё квадратное; красный Zeiss T*.
+Black body; the red LED digits in its finder.	Чёрный корпус; красные светодиодные цифры в видоискателе.
+Matte black; Giugiaro's thin red stripe.	Матовый чёрный; тонкая красная полоска Джуджаро.
+Brushed chrome and tan leather; the red shutter button.	Шлифованный хром и коричневая кожа; красная кнопка спуска.
+Silver top over black; the red flag in its finder.	Серебристый верх на чёрном; красный флажок в видоискателе.
+Big black body; the walnut grip.	Большой чёрный корпус; ореховая рукоятка.
+Chrome and black leatherette; the violet glint of the coated Planar.	Хром и чёрная кожа; фиолетовый отблеск просветлённого Planar.
+Black plastic; the yellow of the sunny symbol.	Чёрный пластик; жёлтый значок солнца.
+RAW photos	Фото RAW
+RAW videos	Видео RAW
+Silver chrome over vulcanite; the red dot.	Серебристый хром на вулканите; красная точка.
+Body texture	Фактура корпуса
+Brushed	Шлифованный
+Leather	Кожа
+Plain	Гладкий
+Silver chrome over vulcanite; the red dot.	Серебристый хром на вулканите; красная точка.
+Flat chrome top over black, half frame; the gothic F. The camera has no colour: the accent is its chrome.	Плоский хромированный верх на чёрном, полукадр; готическая F. У камеры нет цвета: акцент — её хром.
+Chrome prism over pebbled black; the orange smallest aperture of AI-S Nikkors.	Хромированная призма на зернистом чёрном; оранжевая минимальная диафрагма объективов Nikkor AI-S.
+Chrome and black; the green A of FD lenses.	Хром и чёрный; зелёная A объективов FD.
+Champagne titanium; the sapphire shutter release.	Титан цвета шампанского; сапфировая кнопка спуска.
+Soviet chrome and coarse black leatherette; the red П of a coated lens.	Советский хром и грубая чёрная кожа; красная П просветлённого объектива.
+Satin chrome and black leatherette, all square; the red T* of its Zeiss lenses.	Сатиновый хром и чёрная кожа, всё квадратное; красный T* объективов Zeiss.
+Small chrome prism over black; Zuiko green (focal length).	Маленькая хромированная призма на чёрном; зелёный Zuiko (фокусное расстояние).
+All black, no chrome; Giugiaro's thin red stripe.	Полностью чёрный, без хрома; тонкая красная полоска Джуджаро.
+Brushed chrome on tan leather; the red shutter button.	Шлифованный хром на коричневой коже; красная кнопка спуска.
+Black chrome	Чёрный хром
+Black paint, worn	Потёртая краска
+Silver chrome	Серебристый хром
+Chrome	Хром
+Black paint	Чёрная краска
+Black	Чёрный
+Titanium	Титан
+Black titanium	Чёрный титан
+Titanium (F3/T)	Титан (F3/T)
+Chrome and tan	Хром и коричневый
+Chrome and black	Хром и чёрный
+Leica M6: silver chrome over vulcanite; the red dot.	Leica M6: серебристый хром на вулканите; красная точка.
+Leica M6: black chrome over vulcanite, white engraving; the red dot.	Leica M6: чёрный хром на вулканите, белая гравировка; красная точка.
+Leica M6 in black paint, worn through to the brass at the edges; the red dot.	Leica M6 в чёрной краске, протёртой по краям до латуни; красная точка.
+Olympus Pen F: flat chrome top over black, half frame; the gothic F. The camera has no colour: the accent is its chrome.	Olympus Pen F: плоский хромированный верх на чёрном, полукадр; готическая F. У камеры нет цвета: акцент — её хром.
+Olympus Pen F in black: black top over black, half frame; the gothic F.	Olympus Pen F в чёрном: чёрный верх на чёрном, полукадр; готическая F.
+Nikon FM2: chrome prism over pebbled black; the orange smallest aperture of AI-S Nikkors.	Nikon FM2: хромированная призма на зернистом чёрном; оранжевая минимальная диафрагма объективов Nikkor AI-S.
+Nikon FM2 in black; the orange smallest aperture of AI-S Nikkors.	Nikon FM2 в чёрном; оранжевая минимальная диафрагма объективов Nikkor AI-S.
+Canon AE-1 Program: chrome and black; the green A of FD lenses.	Canon AE-1 Program: хром и чёрный; зелёная A объективов FD.
+Canon AE-1 Program in black; the green A of FD lenses.	Canon AE-1 Program в чёрном; зелёная A объективов FD.
+Contax T2: champagne titanium; the sapphire shutter release.	Contax T2: титан цвета шампанского; сапфировая кнопка спуска.
+Contax T2 in black titanium; the sapphire shutter release.	Contax T2 в чёрном титане; сапфировая кнопка спуска.
+Zorki 4: Soviet chrome and coarse black leatherette; the red П of a coated lens.	Зоркий 4: советский хром и грубая чёрная кожа; красная П просветлённого объектива.
+Hasselblad 500C/M: satin chrome and black leatherette, all square; the red T* of its Zeiss lenses.	Hasselblad 500C/M: сатиновый хром и чёрная кожа, всё квадратное; красный T* объективов Zeiss.
+Hasselblad 500C/M in black, all square; the red T* of its Zeiss lenses.	Hasselblad 500C/M в чёрном, всё квадратное; красный T* объективов Zeiss.
+Olympus OM-1: small chrome prism over black; Zuiko green (focal length).	Olympus OM-1: маленькая хромированная призма на чёрном; зелёный Zuiko (фокусное расстояние).
+Olympus OM-1 in black; Zuiko green (focal length).	Olympus OM-1 в чёрном; зелёный Zuiko (фокусное расстояние).
+Nikon F3: all black, no chrome; Giugiaro's thin red stripe.	Nikon F3: полностью чёрный, без хрома; тонкая красная полоска Джуджаро.
+Nikon F3/T: champagne titanium over black; Giugiaro's thin red stripe.	Nikon F3/T: титан цвета шампанского на чёрном; тонкая красная полоска Джуджаро.
+Polaroid SX-70: brushed chrome on tan leather; the red shutter button.	Polaroid SX-70: шлифованный хром на коричневой коже; красная кнопка спуска.
+Polaroid SX-70 Alpha 1: brushed chrome on black leather; the red shutter button.	Polaroid SX-70 Alpha 1: шлифованный хром на чёрной коже; красная кнопка спуска.
+Negative	Негатив
+All film types	Все типы плёнки
+Negative film	Негативная плёнка
+Pick as many as you like in each row.	Выбирайте сколько угодно в каждой строке.
+Film types: all, negative, cine, slide or styled, in colour and B&W alike.	Типы плёнки: все, негатив, кино, слайд или стилизация, в цвете и в ЧБ.
+Updates	Обновления
+Updates · {0}	Обновления · {0}
+Safelight looks for new builds in the releases of a GitHub repository, downloads the newest and asks Android to install it over this one. Looks and settings stay.	Safelight ищет новые версии в релизах репозитория GitHub, скачивает последнюю и просит Android установить её поверх этой. Стили и настройки остаются.
+Downloading {0} %	Скачивание {0} %
+Checking GitHub…	Проверка GitHub…
+Version {0} is ready to install.	Версия {0} готова к установке.
+Up to date ({0})	Последняя версия ({0})
+Installed: {0}	Установлено: {0}
+Install {0}	Установить {0}
+Check now	Проверить сейчас
+Check when Settings opens	Проверять при открытии настроек
+Repository	Репозиторий
+Access token	Токен доступа
+owner/name	владелец/имя
+Only for a private repository	Только для закрытого репозитория
+For a private repository: on github.com, Settings › Developer settings › Fine-grained tokens, give it this repository only, with Contents: Read-only, and paste it here. It stays on this phone.	Для закрытого репозитория: на github.com в Settings › Developer settings › Fine-grained tokens дайте токену доступ только к этому репозиторию, с Contents: Read-only, и вставьте его сюда. Он остаётся на этом телефоне.
+Allow Safelight to install apps, then come back and tap Install again	Разрешите Safelight устанавливать приложения, затем вернитесь и снова нажмите «Установить»
+Installing… Android may ask you to confirm.	Установка… Android может попросить подтверждение.
+Updated.	Обновлено.
+Update cancelled.	Обновление отменено.
+Android didn't install the update: {0}	Android не установил обновление: {0}
+Android didn't install the update.	Android не установил обновление.
+GitHub refused the access token. Check it in Updates.	GitHub отклонил токен доступа. Проверьте его в «Обновлениях».
+GitHub refused the request (rate limit or token without access).	GitHub отклонил запрос (лимит запросов или токен без доступа).
+Repository not found. A private repository needs an access token.	Репозиторий не найден. Для закрытого репозитория нужен токен доступа.
+Repository not found, or the token can't read it.	Репозиторий не найден, или токен не может его читать.
+GitHub answered {0}.	GitHub ответил: {0}.
+No connection to GitHub ({0}).	Нет связи с GitHub ({0}).
+The download was cut short. Try again.	Скачивание прервалось. Попробуйте снова.
+The download isn't a readable app package.	Скачанный файл не является пакетом приложения.
+The download is a different app ({0}).	Скачано другое приложение ({0}).
+The download isn't newer than the installed version.	Скачанная версия не новее установленной.
+The download is signed with a different key; Android would refuse it.	Скачанный файл подписан другим ключом; Android его отклонит.
+# 1.5.134: setup with the phone check (PhoneCheck) and the walk over the shoot screen (ShootTour).
+Your phone	Ваш телефон
+What this phone lets Safelight use, read from each camera. Where something is missing, Safelight uses the next best way.	Что этот телефон разрешает использовать Safelight, прочитано у каждой камеры. Если чего-то нет, Safelight берёт следующий лучший вариант.
+Set up for this phone	Настроено для этого телефона
+How Safelight works on this phone	Как Safelight работает на этом телефоне
+Looking for lenses the phone doesn't list…	Поиск объективов, которых нет в списке телефона…
+Allow the camera on the page before for the full check: colour data and lenses the phone doesn't list need it.	Разрешите камеру на предыдущей странице для полной проверки: она нужна для данных о цвете и объективов, которых нет в списке телефона.
+Full camera info	Полные сведения о камере
+Main camera	Основная камера
+Ultra-wide camera	Сверхширокоугольная камера
+Tele camera	Телекамера
+Macro camera	Макрокамера
+Sensor data (RAW)	Данные сенсора (RAW)
+No: reached by zooming the main camera, so photos are JPEG	Нет: доступна через зум основной камеры, поэтому фото в JPEG
+Manual, as the main camera	Ручная, как у основной камеры
+Automatic only	Только автоматически
+Not offered: looks develop from the phone's image	Нет: стили проявляются из изображения телефона
+RAW viewfinder and film video	Видоискатель RAW и плёночное видео
+Smooth, {0} fps	Плавно, {0} к/с
+Slow, {0} fps: the phone stream is smoother	Медленно, {0} к/с: поток телефона плавнее
+Too slow: the phone stream is used	Слишком медленно: используется поток телефона
+Manual exposure	Ручная экспозиция
+Not offered: automatic only	Нет: только автоматически
+Autofocus, down to {0} cm	Автофокус, от {0} см
+Fixed focus	Фиксированный фокус
+Colour data	Данные о цвете
+From the maker, used for RAW colour	От производителя, для цвета RAW
+Missing: Safelight uses standard colour	Нет: Safelight использует стандартный цвет
+Yes	Да
+No	Нет
+No (screen flash on the front camera)	Нет (на передней камере — вспышка экраном)
+Optical stabilisation	Оптическая стабилизация
+Chip	Чип
+Memory	Память
+Graphics	Графика
+Free space	Свободное место
+{0} GB, about {1} photos with RAW	{0} ГБ, около {1} фото с RAW
+Best format	Лучший формат
+Yes, also 10-bit	Да, и 10-битный
+No: H.264 is used	Нет: используется H.264
+Photos develop from the phone's image: this camera gives apps no sensor data.	Фото проявляются из изображения телефона: эта камера не даёт приложениям данных сенсора.
+Viewfinder and video use the phone stream.	Видоискатель и видео используют поток телефона.
+Photos develop from the sensor's RAW data, with a DNG kept beside each one.	Фото проявляются из данных RAW сенсора, рядом с каждым сохраняется DNG.
+Viewfinder and video use the phone stream: the RAW stream is too slow to watch.	Видоискатель и видео используют поток телефона: поток RAW слишком медленный для просмотра.
+The viewfinder and film video are developed live from the RAW stream, with none of the phone's own processing.	Видоискатель и плёночное видео проявляются вживую из потока RAW, без какой-либо обработки телефоном.
+A lens button (1×) next to the flip button switches between this phone's lenses.	Кнопка объектива (1×) рядом с кнопкой смены камеры переключает объективы этого телефона.
+Exposure stays automatic: the camera has no manual controls for apps.	Экспозиция остаётся автоматической: у камеры нет ручного управления для приложений.
+This phone gives apps no sensor data, so photos are JPEG, developed from the phone's image.	Этот телефон не даёт приложениям данных сенсора, поэтому фото в JPEG, проявленные из изображения телефона.
+Next: a walk around the camera	Далее: прогулка по камере
+Show me around opens the camera and points at its controls one by one, with your own boxes, gestures and lenses. About a minute; leave it at any step. Setup and the walk are both in Settings › App.	«Показать всё» открывает камеру и по очереди показывает элементы управления, с вашими ячейками, жестами и объективами. Около минуты; можно выйти на любом шаге. Настройка и экскурсия находятся в Настройки › Приложение.
+Skip the tour and start shooting	Пропустить экскурсию и начать съёмку
+Show me around	Показать всё
+Set up again	Настроить заново
+SHOW ME AROUND	ЭКСКУРСИЯ
+Skip tour	Пропустить экскурсию
+Your camera	Ваша камера
+A short walk around the shoot screen, with your own controls. Tap Next, or leave at any step.	Короткая экскурсия по экрану съёмки с вашим собственным управлением. Нажмите «Далее» или выйдите на любом шаге.
+The look in use	Используемый стиль
+The film look on the picture now. Tap its name to open your looks.	Стиль плёнки, который сейчас на изображении. Коснитесь его имени, чтобы открыть свои стили.
+Open the looks	Открыть стили
+Swipe sideways through your looks: the one in the middle is on. Hold a look to add it to Favourites. Swipe up or down on the strip for the next view. Above it: daylight or tungsten looks, colour or B&W, and a grid.	Листайте стили вбок: включён тот, что в середине. Удерживайте стиль, чтобы добавить его в избранное. Проведите по полосе вверх или вниз для следующего вида. Над ней: стили для дневного света или ламп накаливания, цвет или ЧБ и сетка.
+Your looks	Ваши стили
+Tap a look to use it. Settings › Looks chooses film strip, grid, row or list.	Коснитесь стиля, чтобы использовать его. В Настройки › Стили можно выбрать полосу плёнки, сетку, ряд или список.
+Exposure and boxes	Экспозиция и ячейки
+EV: brighter or darker. Tap to set it; tap twice for 0.	EV: светлее или темнее. Коснитесь, чтобы задать; дважды — для 0.
+S: shutter speed. A is automatic; tap to set it by hand, tap twice for automatic.	S: выдержка. A — автоматически; коснитесь, чтобы задать вручную, дважды — для автоматической.
+ISO: A is automatic; tap to set it by hand, tap twice for automatic.	ISO: A — автоматически; коснитесь, чтобы задать вручную, дважды — для автоматического.
+WB: white balance, automatic or set by hand.	ББ: баланс белого, автоматически или вручную.
+LOOK: the look in use; tap for your looks.	СТИЛЬ: используемый стиль; коснитесь, чтобы открыть свои стили.
+STR: the look's base and strength.	СИЛА: основа и сила стиля.
+DISP: changes what is shown over the view.	DISP: меняет, что показано поверх изображения.
+VIDEO: size, frame rate and codec.	ВИДЕО: размер, частота кадров и кодек.
+LIGHT: the video light.	СВЕТ: свет для видео.
+FLASH: off, automatic or on.	ВСП.: выкл, авто или вкл.
+Photo or video.	Фото или видео.
+CREATIVE: Live ND, multi exposure, composite, HDR, focus stack.	ТВОРЧЕСКИЕ: Live ND, мультиэкспозиция, Composite, HDR, фокус-стекинг.
+AE/AF-L: locks exposure and focus.	AE/AF-L: фиксирует экспозицию и фокус.
+AE-L: locks exposure.	AE-L: фиксирует экспозицию.
+AF-L: locks focus.	AF-L: фиксирует фокус.
+Lock: each tap locks exposure, focus or both.	Фиксация: каждое касание фиксирует экспозицию, фокус или оба.
+The keys: your four swipe menus as buttons.	Кнопки: ваши четыре меню смахиваний в виде кнопок.
+Q{0}: your quick menu of tiles ({1}).	Q{0}: ваше быстрое меню с плитками ({1}).
+Open them: {0}.	Открыть: {0}.
+Open them with the CREATIVE box.	Открываются ячейкой ТВОРЧЕСКИЕ.
+Put them on a box or a swipe in Settings › Controls.	Поместите их в ячейку или на смахивание в Настройки › Управление.
+Record	Запись
+The shutter	Кнопка затвора
+Tap to start and stop. Hold it to record with exposure and colour locked.	Коснитесь, чтобы начать и остановить. Удерживайте, чтобы записывать с фиксированными экспозицией и цветом.
+Takes the photo. The volume keys take one too.	Делает фото. Кнопки громкости тоже.
+Left: your last photo; tap to open it.	Слева: ваше последнее фото; коснитесь, чтобы открыть.
+Left of the shutter: {0}	Слева от затвора: {0}
+Right of the shutter: {0}	Справа от затвора: {0}
+Far right: {0}	Крайняя справа: {0}
+Choose every box in Settings › Controls.	Каждую ячейку можно выбрать в Настройки › Управление.
+Beside the shutter	Рядом с затвором
+{0}: tap for the next lens, hold to pick one.	{0}: коснитесь для следующего объектива, удерживайте, чтобы выбрать.
+Flip: front or back camera.	Смена камеры: передняя или задняя.
+The gear: Settings.	Шестерёнка: настройки.
+At the top	Вверху
+Swipes on the view	Смахивания по изображению
+Swipe on the picture to open a menu; swipe or tap again to close it. Change them in Settings › Controls › Gestures.	Проведите по изображению, чтобы открыть меню; проведите или коснитесь ещё раз, чтобы закрыть. Изменить их можно в Настройки › Управление › Жесты.
+Taps and two fingers	Касания и два пальца
+Tap: focus and meter there	Касание: фокус и замер в этой точке
+Double-tap: {0}	Двойное касание: {0}
+Auto exposure protects bright areas, like film. Min shutter, in the exposure menu, keeps it from going too slow.	Автоэкспозиция бережёт яркие участки, как плёнка. «Предел выдержки» в меню экспозиции не даёт ей стать слишком длинной.
+Settings and the Look editor	Настройки и редактор стилей
+Controls, gestures and boxes, swipe views, your looks and the Look editor (tune a look on a photo or live, or develop a RAW photo again with another look), photo, video and the app. Search finds any setting.	Управление, жесты и ячейки, виды для листания, ваши стили и редактор (настройте стиль на фото или вживую или проявите фото RAW заново с другим стилем), фото, видео и приложение. Поиск находит любую настройку.
+That's it	Вот и всё
+Setup and this walk are in Settings › App whenever you want them again.	Настройка и эта экскурсия всегда есть в Настройки › Приложение.
+# 1.5.135: the walk in parts, every control on its own, and the part in Settings.
+End tour	Закончить экскурсию
+Skip this part	Пропустить раздел
+A walk around Safelight in parts: the look, the controls, gestures, exposure, and how to make it all yours. Skip a part you know, or end the tour at any step.	Экскурсия по Safelight по частям: стиль, управление, жесты, экспозиция и как сделать всё по-своему. Пропустите знакомую часть или закончите на любом шаге.
+The look	Стиль
+The controls	Управление
+Make it yours	Сделайте по-своему
+Change it: Settings › Controls › Your screen.	Изменить: Настройки › Управление › Ваш экран.
+First box	Первая ячейка
+Second box	Вторая ячейка
+Third box	Третья ячейка
+above the shutter	над затвором
+Its look and sound: Settings › Controls › Feel.	Её вид и звук: Настройки › Управление › Отклик.
+Your last photo	Ваше последнее фото
+Tap it to open the photo. Photos are in Pictures/Safelight, RAW files in Documents/Safelight.	Коснитесь, чтобы открыть фото. Фото лежат в Pictures/Safelight, файлы RAW — в Documents/Safelight.
+Left of the shutter	Слева от затвора
+Right of the shutter	Справа от затвора
+Far right	Крайняя справа
+Photo or video	Фото или видео
+Switches between photo and video; each keeps its own boxes and quick menus.\nShown or hidden in Settings › Controls › Your screen.	Переключает фото и видео; у каждого свои ячейки и быстрые меню.\nПоказывается или скрывается в Настройки › Управление › Ваш экран.
+Flip	Смена камеры
+Front or back camera. A two-finger sideways swipe does the same.	Передняя или задняя камера. Смахивание двумя пальцами вбок делает то же самое.
+Everything else, including how to change all of the above. The last part of this tour goes there.	Всё остальное, в том числе как изменить всё перечисленное. Последняя часть экскурсии проходит там.
+Change them in Settings › Controls › Gestures.	Изменить их можно в Настройки › Управление › Жесты.
+Boxes, gestures and quick menus, the look of the app, your looks and the Look editor, and developing photos and videos again: the tour goes on in Settings, pointing at each.	Ячейки, жесты и быстрые меню, вид приложения, ваши стили и редактор, повторная проявка фото и видео: экскурсия продолжится в настройках и покажет каждое.
+Open Settings	Открыть настройки
+Every page of settings, and Search at the top finds any setting by name. Here is where each part of the camera is made yours.	Все страницы настроек; «Поиск» вверху находит любую по названию. Здесь каждая часть камеры настраивается под вас.
+Your controls	Ваше управление
+Every box of the shoot screen: tap a box, double-tap it to pick what it shows. Hold one and drag it onto another to swap them. Photo and video each have their own boxes; the Photo/Video switch and lens button are here too.	Все ячейки экрана съёмки: коснитесь ячейки, двойным касанием выберите, что она показывает. Удерживайте и перетащите одну на другую, чтобы поменять местами. У фото и видео свои ячейки; переключатель Фото/Видео и кнопка объектива тоже здесь.
+What each swipe, two-finger swipe, double tap and hold on the picture does. Tap a key, double-tap it to change it.	Что делает каждое смахивание, смахивание двумя пальцами, двойное касание и удержание на изображении. Коснитесь кнопки, двойным касанием измените её.
+As many quick menus as you like, each with its own name and tiles. Open one with a Q box or a gesture.	Сколько угодно быстрых меню, у каждого своё имя и свои плитки. Открывайте их ячейкой Q или жестом.
+How exposure, shutter and ISO are set: dials or sliders, clicks, haptics, the volume keys.	Как задаются экспозиция, выдержка и ISO: диски или ползунки, щелчки, вибрация, кнопки громкости.
+Screen and app	Экран и приложение
+What DISP shows over the picture, view by view: grid, levels, histogram, focus peaking and more.	Что DISP показывает поверх изображения, вид за видом: сетка, уровень, гистограмма, фокус-пикинг и другое.
+Themes from camera bodies, accent colour, typeface, dark or light. The shoot screen always stays dark.	Темы по корпусам камер, акцентный цвет, шрифт, тёмное или светлое оформление. Экран съёмки всегда тёмный.
+The Look editor	Редактор стилей
+Tune a look on your photos or live, side by side with another. Save it to the look or as a new one; a film stock keeps your settings until you restore it.	Настройте стиль на своих фото или вживую, рядом с другим. Сохраните в этот стиль или как новый; плёнка хранит ваши настройки, пока вы не вернёте исходные.
+Every look in folders. Hold to drag, ⋯ for folder options, + Add looks to make, paste or import one. Search finds a look by name or film stock.	Все стили по папкам. Удерживайте, чтобы перетащить, ⋯ — параметры папки, + Добавить стили — создать, вставить или импортировать. Поиск находит стиль по имени или плёнке.
+The views you swipe through on the film strip, in this order. Switch views off, drag ≡ to move them, or add a smart view.	Виды, которые вы листаете на полосе плёнки, в этом порядке. Выключайте виды, перетаскивайте ≡, чтобы переместить, или добавьте умный вид.
+Sliders on top of every film look: saturation, contrast, warmth, brightness, grain, halation and more.	Ползунки поверх каждого стиля плёнки: насыщенность, контраст, теплота, яркость, зерно, ореолы и другое.
+Develop again	Проявить заново
+Photos and videos kept with RAW can be developed again with any look. The originals stay as they are.	Фото и видео, сохранённые с RAW, можно проявить заново с любым стилем. Оригиналы остаются как есть.
+Develop from RAW, the RAW viewfinder, and how the preview matches your photos.	Проявка из RAW, видоискатель RAW и то, как предпросмотр совпадает с вашими фото.
+What is saved with each photo: the film JPEG always, RAW (DNG + XMP) if you want it.	Что сохраняется с каждым фото: плёночный JPEG всегда, RAW (DNG + XMP) — если хотите.
+Live ND, multi exposure, HDR bracket, live composite, focus stack, and filters: graduated ND, bloom, mist.	Live ND, мультиэкспозиция, HDR-брекетинг, Live Composite, фокус-стекинг и фильтры: градиентный ND, Bloom, туман.
+Format, frame rate, codec, film video from RAW, sound, stabilisation.	Формат, частота кадров, кодек, плёночное видео из RAW, звук, стабилизация.
+The app	Приложение
+Safelight updates itself from GitHub: check here, or it checks when Settings opens.	Safelight обновляется сам через GitHub: проверьте здесь, или он проверит при открытии настроек.
+Set up again (with the phone check), Show me around for this tour, and Camera info.	«Настроить заново» (с проверкой телефона), «Показать всё» для этой экскурсии и «Сведения о камере».
+Setup and this tour are in Settings › App whenever you want them again.	Настройка и эта экскурсия всегда есть в Настройки › Приложение.
+Back to the camera	Назад к камере
+Developing photos and videos	Проявка фото и видео
+Prompt and reopen by themselves	Запрос и перезапуск без касаний
+Android lets Safelight bring up the install prompt while you're in another app, and reopen the camera after an update, only with "Display over other apps". Without it, a notification does both: tap it.	Android позволяет Safelight показать запрос на установку, когда вы в другом приложении, и снова открыть камеру после обновления только с разрешением «Поверх других приложений». Без него всё это делает уведомление: коснитесь его.
+Safelight update downloaded	Обновление Safelight скачано
+Tap to install	Коснитесь, чтобы установить
+Safelight updated to {0}	Safelight обновлён до {0}
+Tap to open the camera	Коснитесь, чтобы открыть камеру
+Update {0} ready to install	Обновление {0} готово к установке
+At most once an hour; Check now looks straight away.	Не чаще раза в час; «Проверить сейчас» проверяет сразу.
+Last checked at {0}	Последняя проверка в {0}
+When the shutter takes a photo	Когда затвор делает фото
+Shutter sound	Звук затвора
+Shutter vibration	Вибрация затвора
+What's new	Что нового
+Check by itself	Проверять автоматически
+At most once an hour, when the camera or Settings opens; Check now looks straight away.	Не чаще раза в час, при открытии камеры или настроек; «Проверить сейчас» проверяет сразу.
+Notify me about new versions	Сообщать о новых версиях
+Safelight {0} is available	Доступен Safelight {0}
+Tap to update	Коснитесь, чтобы обновить
+Flash white balance	Баланс белого со вспышкой
+On: photos with the flash use the flash's own white balance, even when the look or the WB menu says Daylight, Tungsten or a Kelvin. Off: only with WB on Auto.	Вкл: фото со вспышкой используют баланс белого самой вспышки, даже если стиль или меню ББ задаёт дневной свет, лампы накаливания или кельвины. Выкл: только при ББ «Авто».
+Saving the last photos…	Сохраняются последние фото…
+The phone's storage is almost full	Память телефона почти заполнена
+Development failed. The photo is kept and tried again later.	Не удалось проявить. Фото сохранено, попытка повторится позже.
+A photo couldn't be developed. Its RAW and the phone's JPEG are saved.	Не удалось проявить фото. Его RAW и JPEG телефона сохранены.
+Standard camera	Стандартная камера
+This look is the phone's own picture, so there is nothing to adjust.	Этот стиль — собственная картинка телефона, поэтому настраивать нечего.
+This look is the phone's own picture, so there is nothing to adjust. Pick a film stock to start from that instead.	Этот стиль — собственная картинка телефона, поэтому настраивать нечего. Выберите плёнку, чтобы начать с неё.
+Web link	Веб-ссылка
+Wi-Fi network	Сеть Wi-Fi
+Phone number	Номер телефона
+Email	Эл. почта
+Text message	Сообщение SMS
+Place	Место
+QR code	QR-код
+{0} links	{0} {0#ссылка|ссылки|ссылок}
+Open link	Открыть ссылку
+Copy link	Копировать ссылку
+Copy all	Копировать всё
+Call	Позвонить
+Write	Написать
+Open map	Открыть карту
+Show all	Показать всё
+Show less	Показать меньше
+Password	Пароль
+Copy password	Копировать пароль
+Connect	Подключиться
+No app can open this	Нет приложения, чтобы это открыть
+Phone	Телефон
+The phone's own processing	Обработка телефона
+Tap to pick looks	Коснитесь для выбора
+All · Negative · Cine · Slide · Styled	Все, негатив, кино, слайд
+Tap or swipe up or down for the next view, hold for all views	Коснитесь или проведите вверх или вниз для следующего вида, удерживайте для всех видов
+in Favourites	в избранном
+not in Favourites	не в избранном
+look shown	стиль показан
+looks shown	стилей показано
+Type	Тип
+Speed	Чувствительность
+Favourites first	Сначала избранное
+added to Favourites	добавлен в избранное
+removed from Favourites	убран из избранного
+Remove from Favourites?	Убрать из избранного?
+# 1.5.157: Standard camera in the walk; notifications on the Access page.
+Tells you when a new version is ready, with what's new. Optional.	Сообщает, когда готова новая версия и что в ней нового. Необязательно.
+EV: brighter or darker. Tap to set it; tap twice for 0. Red while it isn't 0.	EV: светлее или темнее. Коснитесь, чтобы задать; дважды — для 0. Красный, пока не 0.
+S: shutter speed. A is automatic; tap to set it by hand, tap twice for automatic. Red while set by hand.	S: выдержка. A — автоматически; коснитесь, чтобы задать вручную, дважды — для автоматической. Красная, пока задана вручную.
+ISO: A is automatic; tap to set it by hand, tap twice for automatic. Red while set by hand.	ISO: A — автоматически; коснитесь, чтобы задать вручную, дважды — для автоматического. Красное, пока задано вручную.
+Swipe sideways through your looks: the one in the middle is on. Hold a look to add it to Favourites (or, asking first, take it out). Swipe up or down on the strip or on the view's name for the next view. Above it: daylight or tungsten looks, colour or B&W, and a grid.	Листайте стили вбок: включён тот, что в середине. Удерживайте стиль, чтобы добавить его в избранное (или, после вопроса, убрать). Проведите вверх или вниз по полосе или по имени вида для следующего вида. Над ней: стили для дневного света или ламп накаливания, цвет или ЧБ и сетка.
+Its sound and vibration, each on its own: Settings › Controls › Feel.	Звук и вибрация, каждый отдельно: Настройки › Управление › Отклик.
+How exposure, shutter and ISO are set: dials or sliders, clicks, the volume keys. The shutter's sound and vibration each have their own switch.	Как задаются экспозиция, выдержка и ISO: диски или ползунки, щелчки, кнопки громкости. У звука и вибрации затвора свои переключатели.
+One look isn't film: Standard camera, in the Phone view, is the phone's own picture, with none of Safelight's film. The RAW is still kept, so you can develop that photo later with any film look (Settings › Looks › Develop).	Один стиль — не плёнка: «Стандартная камера» в виде «Телефон» — это собственная картинка телефона, без плёнки Safelight. RAW всё равно сохраняется, поэтому фото можно потом проявить с любым стилем плёнки (Настройки › Стили › Проявить).
+In photo mode it reads QR codes: a card at the bottom of the view lets you open or copy the link. EV sets the phone's own exposure. In video it records the phone's standard video.	В режиме фото она читает QR-коды: карточка внизу изображения позволяет открыть или скопировать ссылку. EV задаёт экспозицию самого телефона. В режиме видео записывается стандартное видео телефона.
+Notifications	Уведомления
+Favourites is the first view on the film strip: the looks you reach for. Hold any look to add it; hold a favourite to take it out (it asks first). Settings › Looks › Swipe views › Favourites picks them from a grid.	Избранное — первый вид на полосе плёнки: стили, к которым вы обращаетесь чаще всего. Удерживайте любой стиль, чтобы добавить его; удерживайте избранный, чтобы убрать (сначала будет вопрос). В Настройки › Стили › Виды для листания › Избранное их можно выбрать из сетки.
+A new install starts with one of each kind:	Новая установка начинается с одного стиля каждого вида:
+Portra 400: soft, warm colour negative; kind to skin, for people and everyday light.	Portra 400: мягкий тёплый цветной негатив; бережен к коже, для людей и повседневного света.
+CineStill 800T: tungsten cinema film; night streets and lamps, with red glow round lights.	CineStill 800T: киноплёнка для ламп накаливания; ночные улицы и фонари, с красным свечением вокруг огней.
+Kodak Tri-X 400: classic grainy black and white; street and strong light.	Kodak Tri-X 400: классическая зернистая чёрно-белая; улица и сильный свет.
+Kodachrome 64: slide film, deep and saturated; bright sun and blue skies.	Kodachrome 64: слайдовая плёнка, глубокая и насыщенная; яркое солнце и синее небо.
+Golden Haze: a styled look, warm and softly faded; golden hour and backlight.	Golden Haze: стилизация, тёплая и мягко выцветшая; золотой час и контровой свет.
+Version {0} is downloaded and ready to install.	Версия {0} скачана и готова к установке.
+Version {0} is available.	Доступна версия {0}.
+Downloading version {0}	Скачивается версия {0}
+Download {0}	Скачать {0}
+Tap to download	Коснитесь, чтобы скачать
+# 1.5.160: texts that were still English.
+Theme	Тема
+Sort	Сортировка
+captured	снимается
+No RAW videos yet. Choose Settings › Video › Codec › HEVC + RAW or H.264 + RAW, then record.	Видео RAW пока нет. Выберите Настройки › Видео › Кодек › HEVC + RAW или H.264 + RAW и начните запись.
+Can't read this DNG	Не удаётся прочитать этот DNG
+{0} needs RAW: switch it on in Format	{0}: нужен RAW, включите его в «Формате»
+Hide the panel ({0} stays on)	Скрыть панель ({0} остаётся вкл)
+Live composite failed: {0}	Сбой Live Composite: {0}
+Multiple exposure failed: {0}	Сбой мультиэкспозиции: {0}
+Live ND: {0} of {1} frames merged (the phone was busy)	Live ND: объединено кадров: {0} из {1} (телефон был занят)
+White balance: {0}, {1}. Tap to close the list	Баланс белого: {0}, {1}. Коснитесь, чтобы закрыть список
+White balance: {0}, {1}. Tap to choose another	Баланс белого: {0}, {1}. Коснитесь, чтобы выбрать другой
+Point the camera at the scene: the capture is saved in 2 seconds	Наведите камеру на сцену: снимок сохранится через 2 секунды
+Report failed: {0}	Не удалось создать отчёт: {0}

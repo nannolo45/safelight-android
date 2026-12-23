@@ -1,5 +1,4 @@
-Safelight 1.5.159
+Safelight 1.5.160
 
-- Updates: the button now reads Download, then Downloading with the percentage, and Install only once the new version is downloaded and checked.
-- A finished download stays ready: leave Settings and come back, and Install is still there.
-- The new-version notification says "Tap to download" and starts the download.
+- Safelight now speaks German and Russian too, next to English and Italian.
+- Pick the language in Settings › App › Appearance, or on the first page of setup. Automatic follows the phone.

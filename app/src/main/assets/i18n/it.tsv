@@ -1807,3 +1807,18 @@ Version {0} is available.	La versione {0} è disponibile.
 Downloading version {0}	Download della versione {0}
 Download {0}	Scarica {0}
 Tap to download	Tocca per scaricare
+# 1.5.160: texts that were still English.
+Theme	Tema
+Sort	Ordina
+captured	acquisito
+No RAW videos yet. Choose Settings › Video › Codec › HEVC + RAW or H.264 + RAW, then record.	Ancora nessun video RAW. Scegli Impostazioni › Video › Codec › HEVC + RAW o H.264 + RAW, poi registra.
+Can't read this DNG	Impossibile leggere questo DNG
+{0} needs RAW: switch it on in Format	{0} richiede il RAW: attivalo in Formato
+Hide the panel ({0} stays on)	Nascondi il pannello ({0} resta attivo)
+Live composite failed: {0}	Composito live non riuscito: {0}
+Multiple exposure failed: {0}	Esposizione multipla non riuscita: {0}
+Live ND: {0} of {1} frames merged (the phone was busy)	Live ND: uniti {0} fotogrammi su {1} (il telefono era occupato)
+White balance: {0}, {1}. Tap to close the list	Bilanciamento del bianco: {0}, {1}. Tocca per chiudere l'elenco
+White balance: {0}, {1}. Tap to choose another	Bilanciamento del bianco: {0}, {1}. Tocca per sceglierne un altro
+Point the camera at the scene: the capture is saved in 2 seconds	Inquadra la scena: lo scatto viene salvato tra 2 secondi
+Report failed: {0}	Report non riuscito: {0}

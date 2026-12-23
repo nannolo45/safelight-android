@@ -449,11 +449,13 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
+    private fun folderCount() = lib.visibleFolders().size.let { Tr.t(if (it == 1) "1 folder" else "$it folders") }
+
     /** What a page holds, in a line: the first value of its first groups, read from the page built off screen. */
     private fun hubSummary(id: String): String {
         // 1.5.140: a found update leads the App row, so it shows on the Settings home.
         if (id == "more") Updater.pending(this)?.let { return Tr.t("Update ${it.version} ready to install") }
-        if (id == "looks") return Tr.t("Using") + " ${lib.active?.name ?: Tr.t("No look")} · ${"${lib.visibleFolders().size} " + Tr.t("folders")} · " +
+        if (id == "looks") return Tr.t("Using") + " ${lib.active?.name ?: Tr.t("No look")} · ${folderCount()} · " +
             Tr.t(if (GlobalLook.SLIDERS.any { GlobalLook.value(it) != it.default }) "global adjusted" else "global at zero")
         val keepContent = content
         val keepGroups = LinkedHashMap(groups)
@@ -472,16 +474,16 @@ class SettingsActivity : ComponentActivity() {
     private fun summaryOf(key: String, c: LinearLayout): String? {
         when (key) {
             "swipeviews" -> return store.viewItems(lib, swipeViewsVideo).filter { it.on }.joinToString(" → ") { StripViews.name(it.id, lib, store.smartViews) }
-            "library" -> return "${lib.visibleFolders().size} " + Tr.t("folders") + " · " + "${lib.looks.size} " + Tr.t("looks")
+            "library" -> return folderCount() + " · " + Tr.t(if (lib.looks.size == 1) "1 look" else "${lib.looks.size} looks")
             "global" -> return GlobalLook.SLIDERS.filter { GlobalLook.value(it) != it.default }.joinToString(" · ") { Tr.t(it.name) + " " + (if (it.key == "gGrainPct") "${GlobalLook.value(it)}%" else Ui.signed(GlobalLook.value(it))) }.ifEmpty { Tr.t("All at zero") }
         }
         val out = ArrayList<String>()
         fun walk(v: View) {
             if (out.size >= 3) return
             when {
-                v is android.widget.CompoundButton -> if (v.isChecked) out += v.text.toString() + " " + Tr.t("on")
-                v is TextView && v.isSelected && v.text.isNotBlank() -> out += v.text.toString()
-                v is TextView && v.contentDescription?.startsWith("Reset ") == true -> out += v.contentDescription.toString().removePrefix("Reset ") + " " + v.text
+                v is android.widget.CompoundButton -> if (v.isChecked) out += Tr.t(v.text.toString()) + " " + Tr.t("on")
+                v is TextView && v.isSelected && v.text.isNotBlank() -> out += Tr.t(v.text.toString())
+                v is TextView && v.contentDescription?.startsWith("Reset ") == true -> out += Tr.t(v.contentDescription.toString().removePrefix("Reset ")) + " " + v.text
                 v is ViewGroup -> for (i in 0 until v.childCount) walk(v.getChildAt(i))
             }
         }
@@ -818,7 +820,8 @@ class SettingsActivity : ComponentActivity() {
         val boxes = store.boxesFor(editVideo)
         fun box(i: Int): View {
             val id = boxes[i]
-            val v = boxTile(Boxes.NAMES[i], Boxes.label(id), selBox == i, openBox == i, id == "none")
+            val v = boxTile(Boxes.NAMES[i], if (i == Boxes.SMALL) ActionIcons.short(id) else Boxes.label(id), selBox == i, openBox == i, id == "none")
+            v.contentDescription = "Box ${Boxes.NAMES[i]}: ${Boxes.label(id)}"
             boxGestures(v, "box:$i", onTap = { selBox = i; if (openBox >= 0) openBox = i; build() }, onDouble = { selBox = i; openBox = if (openBox == i) -1 else i; build() })
             dropTarget(v, { it.startsWith("box:") && it != "box:$i" }) { p -> store.setBoxes(editVideo, Boxes.swap(store.boxesFor(editVideo), p.removePrefix("box:").toInt(), i)); selBox = i; build() }
             return v
@@ -1193,7 +1196,7 @@ class SettingsActivity : ComponentActivity() {
     private fun renderGlobalPreview(into: ImageView, caption: TextView, target: LookEntry?) {
         // 1.5.52 (Tom): a drawn scene, never a real photo.
         val recipe = target?.recipe ?: Recipe.NONE
-        caption.text = Tr.t("Preview: {0}", target?.name ?: Tr.t("No look"))
+        caption.text = Tr.t("Preview: ${target?.name ?: "No look"}")
         globalJob?.cancel()
         globalJob = lifecycleScope.launch {
             kotlinx.coroutines.delay(60)
@@ -2907,12 +2910,10 @@ class SettingsActivity : ComponentActivity() {
             }
         }, contentW - dp(24f)))
         c.addView(note("Numbers on the shoot screen (EV, shutter, ISO) stay in Plex Mono so they line up."))
-        // 1.2.9: English or Italian; Automatic follows the phone.
+        // 1.2.9: Automatic follows the phone.
         c.addView(sub("Language"))
         val lang = prefs.getString(Tr.PREF, "auto") ?: "auto"
-        c.addView(Ui.segmented(this, Tr.CHOICES.map { it.second }, Tr.CHOICES.indexOfFirst { it.first == lang }.coerceAtLeast(0)) { i ->
-            prefs.edit().putString(Tr.PREF, Tr.CHOICES[i].first).apply(); recreateKeep()
-        })
+        c.addView(Ui.languages(this, lang) { prefs.edit().putString(Tr.PREF, it).apply(); recreateKeep() })
         c.addView(note("Automatic follows the phone's language. Film stock, look and folder names you chose stay as they are."))
     }
 
