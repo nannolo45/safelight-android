@@ -348,7 +348,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         // Leftovers of an app that was closed: photos whose saving was cut off, and RAW frames parked by builds before
         // 1.5.146. Listed here, before this process saves anything; whole saved photos are developed ([resumeShots]).
         if (DevelopJobs.firstStart()) {
-            val old = ShotStore.unfinished(ShotStore.root(this)) + (cacheDir.listFiles { f -> f.name.startsWith("queued_") || f.name.startsWith("multi_") } ?: emptyArray())
+            val old = ShotStore.unfinished(ShotStore.root(this)) + (cacheDir.listFiles { f -> f.name.startsWith("queued_") || f.name.startsWith("multi_") || f.name.startsWith("merge_") } ?: emptyArray())
             if (old.isNotEmpty()) Thread { old.forEach { it.deleteRecursively() } }.start()
         }
         Themes.apply(this, shoot = true)
@@ -611,6 +611,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             Tr.t("One look isn't film: Standard camera, in the Phone view, is the phone's own picture, with none of Safelight's film. The RAW is still kept, so you can develop that photo later with any film look (Settings › Looks › Develop).") + "\n" +
                 Tr.t("In photo mode it reads QR codes: a card at the bottom of the view lets you open or copy the link. EV sets the phone's own exposure. In video it records the phone's standard video."),
             target = { findViewById(R.id.lookBox) }, part = pLook, key = "standard")
+        steps += ShootTour.Step("Night and creative modes, natural look",
+            "Night, HDR, Live ND, multi exposure, live composite and focus stack work with Standard camera too: they merge the phone's own pictures, so the photo keeps its natural look. The front camera and other lenses can use them as well.",
+            target = { findViewById(R.id.lookBox) }, part = pLook, key = "phoneModes")
 
         // Part 2: every control, one at a time (Tom: "each element of the lower controls should be addressed individually").
         val pCtl = "The controls"
@@ -3017,17 +3020,40 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     /** The night-style burst a creative mode takes on one press (nd · hdr), else null. */
     private fun creativeBurst(): String? = if (store.videoOn) null else when (store.creative) { "nd" -> "nd"; "hdr" -> "hdr"; "fs" -> "fs"; else -> null }
 
-    /** Creative modes merge RAW frames of the back camera: say so instead of firing when that isn't possible. */
+    /**
+     * Whether this lens can take the mode that is on; says why not instead of firing. 1.5.164 (Tom: other cameras should
+     * work as well): front cameras and lenses without RAW merge the phone's JPEGs ([RgbMerge]), so only two limits are left.
+     */
     private fun creativeReady(): Boolean {
+        val m = multi
         val why = when {
-            front -> "${Creative.label(store.creative)} works with the back camera"
-            camInfo?.rawAvailable != true -> "${Creative.label(store.creative)} needs RAW, which this camera doesn't give"
-            !useRaw -> "${Creative.label(store.creative)} needs RAW: switch it on in Format"
             store.creative == "fs" && camera.closestFocus <= 0f -> "This camera can't set its focus by hand"
+            store.creative == "lc" && camInfo?.manualSensor == false -> "This camera can't set its shutter speed by hand"
+            m != null && m.count > 0 && m.lens != lensNow() -> "Finish the multiple exposure with the camera it was started with"
             else -> null
         } ?: return true
         flash(why)
         return false
+    }
+
+    private fun lensNow() = "$front ${camInfo?.lensKey}"
+    /** 1.5.164: photos of several frames are merged from the phone's own pictures: for its look, and where a lens has no RAW. */
+    private fun mergesPictures() = camera.phoneSession || !(useRaw && camInfo?.rawAvailable == true)
+    /** …and from RAW too, for the DNG (always with a film look; next to the pictures only where the memory allows both). */
+    private fun mergesRaw() = useRaw && camInfo?.rawAvailable == true && (!camera.phoneSession || Runtime.getRuntime().maxMemory() >= 400L shl 20)
+
+    /** One JPEG as pixels for a merge, sRGB, sensor orientation; shrunk only if a merge of its size wouldn't fit the memory. */
+    private fun mergePixels(jpeg: ByteArray): Triple<IntArray, Int, Int>? {
+        val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, it) }
+        if (b.outWidth <= 0) return null
+        val bmp = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, BitmapFactory.Options().apply {
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+            inPreferredColorSpace = SRGB
+            inSampleSize = RgbMerge.sampleFor(b.outWidth.toLong() * b.outHeight, Runtime.getRuntime().maxMemory())
+        }) ?: return null
+        val px = IntArray(bmp.width * bmp.height)
+        bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+        return Triple(px, bmp.width, bmp.height).also { bmp.recycle() }
     }
 
     private fun creativeMenu(): View {
@@ -3403,6 +3429,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         var inFlight = false
         var finished = false
         var stack: MultiStack? = null
+        /** 1.5.164: the same from the phone's pictures ([pictures]). */
+        var rgb: RgbLightStack? = null
+        val pictures = mergesPictures()
+        val raws = mergesRaw()
         var first: CameraController.NightFrame? = null
         val lock = kotlinx.coroutines.sync.Mutex()
         val plan = CameraController.FramePlan { _, _, isoMin, isoMax, _, _ -> listOf(shutterNs to iso.coerceIn(isoMin, isoMax)) }
@@ -3428,16 +3458,16 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         if (!c.running || composite !== c) return
         if (System.currentTimeMillis() - c.startedAt > Creative.LC_MAX_MS) { flash("Live composite: 30 minutes reached, saving"); stopComposite(c); return }
         c.inFlight = true
-        camera.captureNight(1, c.orient, true, c.plan, jpegFirst = first)
+        camera.captureNight(1, c.orient, c.raws, c.plan, jpegFirst = first, jpegAll = c.pictures)
         // A frame that never arrives (camera gone) must not hold the series forever.
-        val waitMs = c.shutterNs / 1_000_000L + 6000L
+        val waitMs = c.shutterNs / 1_000_000L + 6000L + if (c.pictures) camera.jpegStallMs else 0L
         glView.postDelayed({ if (composite === c && c.inFlight && !c.finished) { Log.w(TAG, "composite: frame timed out"); c.inFlight = false; if (c.running) compositeNext(c) else finishComposite(c) } }, waitMs)
     }
 
     private fun onCompositeFrame(c: CompositeSession, f: CameraController.NightFrame) {
         c.inFlight = false
         val raw = f.raw
-        if (raw != null) {
+        if (if (c.pictures) f.jpeg != null else raw != null) {
             if (c.first == null) c.first = f
             c.frames++
             val k = c.frames
@@ -3445,11 +3475,12 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 val bmp = try {
                     c.lock.withLock {
                         withContext(Dispatchers.Default) {
-                            val st = c.stack
-                            if (st == null) c.stack = MultiStack(raw, if (c.blend == "add") "add" else "lighten") else st.add(raw, 0.0)
-                            val (px, pw, ph) = c.stack!!.preview(8, if (c.blend == "add") k.toFloat() else 1f)
+                            val how = if (c.blend == "add") "add" else "lighten"
+                            if (raw != null) { val st = c.stack; if (st == null) c.stack = MultiStack(raw, how) else st.add(raw, 0.0) }
+                            if (c.pictures) mergePixels(f.jpeg!!)?.let { (p, w, h) -> val st = c.rgb; if (st == null) c.rgb = RgbLightStack(p, w, h, how) else st.add(p, w, h, 0.0) }
+                            val (px, pw, ph) = c.rgb?.preview(8) ?: c.stack!!.preview(8, if (c.blend == "add") k.toFloat() else 1f)
                             val b = Bitmap.createBitmap(px, pw, ph, Bitmap.Config.ARGB_8888)
-                            uprightBitmap(b, if (front) 0 else (camInfo?.sensorOrientation ?: 90), false)
+                            uprightBitmap(b, camInfo?.sensorOrientation ?: 90, front)
                         }
                     }
                 } catch (t: Throwable) { Log.e(TAG, "composite add", t); null }
@@ -3492,13 +3523,16 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             try {
                 val (uri, thumbBmp) = developQueue.withLock {
                     withContext(Dispatchers.Default) {
-                        val st = c.lock.withLock { c.stack } ?: error("no frames")
-                        val merged = st.merged()
-                        Log.i(TAG, "composite: ${st.frames} frames, ${c.blend}")
-                        val out = NightOut(stamp, "film", "$NIGHT_DIR/SPK_$stamp", st.frames, st.effectiveFrames(), if (keepDng) st.dngSamples() else null, null, suffix = "composite")
+                        val (st, rgb) = c.lock.withLock { c.stack to c.rgb }
+                        c.stack = null; c.rgb = null
+                        val px = rgb?.merged()
+                        val merged = st?.merged()
+                        if (px == null && merged == null) error("no frames")
+                        val got = rgb?.frames ?: st!!.frames
+                        Log.i(TAG, "composite: $got frames, ${c.blend}" + if (px != null) ", pictures" else "")
+                        val out = NightOut(stamp, "film", "$NIGHT_DIR/SPK_$stamp", got, rgb?.effectiveFrames() ?: st!!.effectiveFrames(), if (keepDng) st?.dngSamples() else null, px, rgb?.w ?: 0, rgb?.h ?: 0, suffix = "composite")
                         val shot = CameraController.Shot(jpeg, merged, first.dng?.invoke(), first.rotation, first.mirror, first.exposureNs, first.iso, first.exposureRatio, decode = first.decode)
                         shot.warm = c.warm; shot.meterBias = c.bias
-                        c.stack = null
                         developAndSave(shot, recipe, name, lk, saveOrig, keepDng, opts, saveSample = false, night = out)
                     }
                 }
@@ -3524,12 +3558,16 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val count get() = shots.size
         val lock = kotlinx.coroutines.sync.Mutex()
         var closed = false
+        /** 1.5.164: the camera of the series, and whether it is merged from the phone's pictures. */
+        val lens = lensNow()
+        val pictures = mergesPictures()
     }
     private var multi: MultiSession? = null
 
-    /** One frame of a multiple exposure (main thread). False: not taken over (no RAW), develop it as a normal photo. */
+    /** One frame of a multiple exposure (main thread). False: not taken over (it can't be merged), develop it as a normal photo. */
     private fun multiAdd(shot: CameraController.Shot): Boolean {
-        val raw = shot.raw ?: return false
+        val raw = shot.raw
+        if (if (multi?.pictures ?: mergesPictures()) shot.jpeg.isEmpty() else raw == null) return false
         val m = multi ?: MultiSession(store.multiFrames, store.multiBlend, store.multiBalance).also { multi = it }
         if (shot.stamp == null) shot.stamp = uniqueStamp(shot.takenAt)
         m.shots += shot
@@ -3538,12 +3576,12 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         updateBusy()
         // The frame waits on disk until the series is merged (a few frames × 24 MB).
         val f = java.io.File(cacheDir, "multi_${shot.stamp}.raw")
-        lifecycleScope.launch(Dispatchers.IO) { raw.spill(f) }
+        if (raw != null) lifecycleScope.launch(Dispatchers.IO) { raw.spill(f) }
         val jpeg = shot.jpeg
-        val turn = if (front) 0 else (camInfo?.sensorOrientation ?: 90)
+        val turn = camInfo?.sensorOrientation ?: 90; val flip = front
         lifecycleScope.launch {
             val small = withContext(Dispatchers.Default) {
-                try { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, BitmapFactory.Options().apply { inSampleSize = 8 })?.let { uprightBitmap(it, turn, false) } }
+                try { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, BitmapFactory.Options().apply { inSampleSize = 8 })?.let { uprightBitmap(it, turn, flip) } }
                 catch (e: Exception) { Log.w(TAG, "ghost", e); null }
             }
             if (small != null && multi === m && !m.closed && m.shots.contains(shot)) { m.smalls += small; redrawGhost(m) } else small?.recycle()
@@ -3640,10 +3678,21 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                             if (cur == null) st = MultiStack(r, m.blend) { m.weight(it) } else if (!cur.add(r, 0.0)) Log.w(TAG, "multi: frame ${i + 1} doesn't fit")
                             if (i > 0) sh.dng?.close()
                         }
-                        val stack = st ?: error("no frames")
-                        val merged = stack.merged()
-                        Log.i(TAG, "multi: ${stack.frames} frames, ${m.blend}, balance ${m.balance}")
-                        val out = NightOut(stamp, "film", "$NIGHT_DIR/SPK_$stamp", stack.frames, stack.effectiveFrames(), if (keepDng) stack.dngSamples() else null, null, suffix = "multi")
+                        val merged = st?.merged()
+                        val dng = if (keepDng) st?.dngSamples() else null
+                        var got = st?.frames ?: 0; var eff = st?.effectiveFrames() ?: 1f
+                        st = null
+                        var rgb: RgbLightStack? = null
+                        if (m.pictures) for ((i, sh) in shots.withIndex()) {
+                            val (p, w, h) = mergePixels(sh.jpeg) ?: continue
+                            val cur = rgb
+                            if (cur == null) rgb = RgbLightStack(p, w, h, m.blend) { m.weight(it) } else if (!cur.add(p, w, h, 0.0)) Log.w(TAG, "multi: picture ${i + 1} doesn't fit")
+                        }
+                        rgb?.let { got = it.frames; eff = it.effectiveFrames() }
+                        val px = rgb?.merged()
+                        if (px == null && merged == null) error("no frames")
+                        Log.i(TAG, "multi: $got frames, ${m.blend}, balance ${m.balance}" + if (px != null) ", pictures" else "")
+                        val out = NightOut(stamp, "film", "$NIGHT_DIR/SPK_$stamp", got, eff, dng, px, rgb?.w ?: 0, rgb?.h ?: 0, suffix = "multi")
                         val shot = CameraController.Shot(first.jpeg, merged, first.dng, first.rotation, first.mirror, first.exposureNs, first.iso, first.exposureRatio, first.compEv, first.decode)
                         shot.warm = first.warm; shot.meterBias = first.meterBias
                         developAndSave(shot, recipe, name, lk, saveOrig, keepDng, opts, saveSample = false, night = out)
@@ -5618,12 +5667,17 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val focus = if (kind == "fs") fsPlan() else null
         if (focus != null && focus.size < 2) { capturing = false; updateBusy(); flash("Focus stack: widen the range on the ruler first"); return }
         val n = when (kind) { "nd" -> 1 shl store.ndStops; "hdr" -> store.hdrFrames; "fs" -> focus!!.size; else -> store.nightFrames }
+        // 1.5.164: the Standard camera look, and lenses without RAW: merged from the phone's own pictures.
+        val phoneLook = camera.phoneSession && lib.working.phone
+        val pictures = phoneLook || (kind != "night" && mergesPictures())
+        val evs = if (kind == "hdr") Creative.hdrEvs(store.hdrFrames, store.hdrSpread) else null
         val s = NightSession(
             kind = kind,
             total = n,
             stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()),
             keepFrames = kind == "night" && store.nightKeepFrames,
-            gallery = if (kind == "night") store.nightGallery else "film",
+            // The Standard camera look has no film JPEG to choose against: the merged photo is the one for the gallery.
+            gallery = if (kind == "night" && !phoneLook) store.nightGallery else "film",
             recipe = lib.working,
             name = (lib.active?.name ?: "No look") + if (lib.modified) " (edited)" else "",
             lk = look(),
@@ -5635,14 +5689,16 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 calKey = calKey,
                 frameRatio = Frames.ratioOf(store.frame),
             ),
+            pictures = pictures, evs = evs,
         )
         night = s
         pending++
         flash(when (kind) { "nd" -> "Live ND · keep the phone still"; "hdr" -> "HDR · hold still"; "fs" -> "Focus stack · $n steps · keep still"; else -> "Night · hold still" })
-        camera.captureNight(n, deviceOrientation, if (kind == "night") useRaw else true, plan, focus)
+        camera.captureNight(n, deviceOrientation, if (phoneLook) mergesRaw() else useRaw, plan, focus, jpegAll = pictures, evs = evs)
         // If the camera goes away mid-burst (app paused), merge what arrived instead of waiting forever.
-        val frameMs = ((resolvedOrMetered()?.first ?: 100_000_000L).coerceAtLeast(if (kind == "fs") 66_666_666L else 33_333_333L) / 1_000_000L)
-        glView.postDelayed({ if (night === s && s.arrived < s.total) { Log.w(TAG, "night: timed out with ${s.arrived}/${s.total}"); s.abort() } }, n * frameMs + 8000L)
+        val frameMs = ((resolvedOrMetered()?.first ?: 100_000_000L).coerceAtLeast(if (kind == "fs") 66_666_666L else 33_333_333L) / 1_000_000L) +
+            (if (pictures) camera.jpegStallMs else 0L) + (if (evs != null && camInfo?.manualSensor == false) 300L else 0L)
+        glView.postDelayed({ if (night === s && !s.complete) { Log.w(TAG, "night: timed out with ${s.arrived}/${s.total}"); s.abort() } }, n * frameMs + 8000L)
         // 1.5.131: the shutter shows how long to hold still: the frames' time plus a little per frame for readout.
         shutterRing?.startHold(n * (frameMs + 12L) + 250L)
         lifecycleScope.launch {
@@ -5666,13 +5722,24 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         }
     }
 
+    override fun onNightJpeg(index: Int, jpeg: ByteArray?) {
+        val s = night ?: return
+        s.offerJpeg(index, jpeg)
+        nightProgress(s)
+    }
+
     override fun onNightFrame(frame: CameraController.NightFrame) {
         composite?.let { onCompositeFrame(it, frame); return }
         val s = night ?: return
         s.offer(frame)
+        nightProgress(s)
+    }
+
+    private fun nightProgress(s: NightSession) {
         updateCreativeStatus()
         shutterRing?.holdProgress(s.arrived / s.total.toFloat())
-        if (s.arrived >= s.total) {
+        if (s.complete && !s.told) {
+            s.told = true
             shutterRing?.endHold()
             // All frames are in: the phone can move; merging and development go on in the background.
             capturing = false
@@ -5702,7 +5769,60 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val kind: String,
         val total: Int, val stamp: String, val keepFrames: Boolean, val gallery: String,
         val recipe: Recipe, val name: String, val lk: Look, val saveOrig: Boolean, val keepDng: Boolean, val opts: SaveOptions,
+        /** 1.5.164: the photo is merged from the phone's own pictures ([RgbMerge]); RAW frames, if any, only make the DNG. */
+        val pictures: Boolean = false, val evs: FloatArray? = null,
     ) {
+        // The pictures wait on disk until all frames are in: next to the RAW merge there is no room for them.
+        private val pics = HashMap<Int, kotlinx.coroutines.Deferred<java.io.File?>>()
+        private val products = HashMap<Int, Double>()
+        /** JPEGs still to come by themselves ([onNightJpeg]); known once the first frame shows whether there is RAW. */
+        private var due = -1
+        private val allPics = kotlinx.coroutines.CompletableDeferred<Unit>()
+        private var lateJpegs = 0
+        var told = false
+        /** Everything the camera sends has arrived. */
+        val complete get() = arrived >= total && (!pictures || due <= 0)
+
+        fun offerJpeg(index: Int, jpeg: ByteArray?) {
+            lateJpegs++
+            if (jpeg != null) keepPicture(index, jpeg)
+            checkPics()
+        }
+        private fun keepPicture(index: Int, jpeg: ByteArray) {
+            pics[index] = lifecycleScope.async(Dispatchers.IO) {
+                try { java.io.File(cacheDir, "merge_${stamp}_$index.jpg").also { it.writeBytes(jpeg) } } catch (e: Exception) { Log.w(TAG, "picture ${index + 1} not kept", e); null }
+            }
+        }
+        private fun checkPics() {
+            due = if (split) total - 1 - lateJpegs else 0
+            if (complete) allPics.complete(Unit)
+        }
+        /** RAW and JPEG come apart ([CameraController.captureNight]). */
+        private var split = false
+
+        /** The photo from the kept pictures, first frame first. Null: the first one is missing. */
+        private suspend fun mergePictures(pics: Map<Int, kotlinx.coroutines.Deferred<java.io.File?>>): RgbMerge? {
+            var m: RgbMerge? = null
+            try {
+                for (i in 0 until total) {
+                    val f = pics[i]?.await()
+                    val px = f?.let { mergePixels(it.readBytes()) }
+                    f?.delete()
+                    if (px == null) { if (i == 0) return null else continue }
+                    val (p, w, h) = px
+                    val product = products[i] ?: evs?.getOrNull(i)?.let { Math.pow(2.0, it.toDouble()) } ?: 0.0
+                    val cur = m
+                    if (cur == null) m = when (kind) {
+                        "nd" -> RgbLightStack(p, w, h, align = true)
+                        "hdr" -> RgbHdr(p, w, h, product)
+                        "fs" -> RgbFocusStack(p, w, h)
+                        else -> RgbNight(p, w, h, lift = recipe.phone)
+                    } else if (!cur.add(p, w, h, product)) Log.w(TAG, "$kind: picture ${i + 1} doesn't fit, skipped")
+                }
+            } finally { for (d in pics.values) try { d.await()?.delete() } catch (_: Exception) {} }
+            return m
+        }
+
         private val queue = kotlinx.coroutines.channels.Channel<CameraController.NightFrame>(kotlinx.coroutines.channels.Channel.UNLIMITED)
         var arrived = 0; private set
         val folder = "$NIGHT_DIR/SPK_$stamp"
@@ -5713,12 +5833,21 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
         fun offer(f: CameraController.NightFrame) {
             arrived++
+            if (pictures && !f.failed) {
+                if (f.index == 0) split = f.raw != null && total > 1
+                val e = f.exposureNs; val i = f.iso
+                // A lens that only takes brightness steps: the phone may make up a step in ways it doesn't report.
+                if (e != null && i != null && camInfo?.manualSensor != false) products[f.index] = e.toDouble() * i
+                f.jpeg?.let { keepPicture(f.index, it) }
+                if (f.raw != null) split = total > 1
+            }
+            checkPics()
             if (kind == "nd" && f.index > 0 && arrived - 1 - merged > MAX_BACKLOG) { dropped++; Log.w(TAG, "nd: frame ${f.index + 1} dropped (merge behind)") }
             else queue.trySend(f)
             if (arrived >= total) queue.close()
         }
 
-        fun abort() { queue.close() }
+        fun abort() { queue.close(); allPics.complete(Unit) }
 
         suspend fun run(): Pair<Uri, Bitmap> {
             var ref: CameraController.NightFrame? = null
@@ -5732,7 +5861,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 if (r != null) {
                     val st = bayer ?: return
                     if (!st.add(r, (f.exposureNs ?: 0L).toDouble() * (f.iso ?: 0))) Log.w(TAG, "$kind: frame ${f.index + 1} doesn't fit, skipped")
-                } else {
+                } else if (!pictures) {
                     val st = rgb ?: return
                     val px = decodeFrame(f.jpeg ?: return) ?: return
                     st.add(px.first, px.second, px.third)
@@ -5752,8 +5881,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                         "fs" -> FocusStack(r)
                         else -> NightRawStack(r)
                     }
-                    else if (kind != "night") error("${Creative.label(kind)} needs RAW frames")
-                    else {
+                    else if (!pictures) {
                         val px = decodeFrame(f.jpeg ?: continue) ?: continue
                         rgb = RgbStack(px.first, px.second, px.third)
                     }
@@ -5763,10 +5891,22 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             }
             val rf = ref ?: error("the first frame didn't arrive")
             val jpeg = rf.jpeg ?: error("no JPEG from the first frame")
-            val bs = bayer; val rs = rgb
+            val rs = rgb
             val out: NightOut
             val shot: CameraController.Shot
-            if (bs != null) {
+            if (pictures) {
+                // The DNG's data first, then the RAW merge is let go: the pictures need the room.
+                val merged = bayer?.merged()
+                val dng = if (keepDng) bayer?.dngSamples() else null
+                val white = bayer?.dngWhite
+                bayer = null
+                allPics.await()
+                val m = mergePictures(withContext(Dispatchers.Main) { HashMap(pics) }) ?: error("the first picture didn't arrive")
+                Log.i(TAG, "$kind: ${m.frames} pictures ${m.w}×${m.h}, effective ×${m.effectiveFrames()}, DNG ${dng != null}" + if (m is RgbHdr) ", steps ${m.gains.joinToString { "×%.2f".format(Locale.US, it) }}" else "")
+                out = NightOut(stamp, gallery, folder, m.frames, m.effectiveFrames(), dng, m.merged(), m.w, m.h, suffix = kind, dngWhite = white)
+                shot = CameraController.Shot(jpeg, merged, if (merged != null) rf.dng?.invoke() else null, rf.rotation, rf.mirror, rf.exposureNs, rf.iso, rf.exposureRatio, decode = rf.decode)
+            } else if (bayer != null) {
+                val bs = bayer!!
                 val merged = bs.merged()
                 Log.i(TAG, "$kind: ${bs.frames} RAW frames, effective ×${bs.effectiveFrames()}, dropped $dropped")
                 if (dropped > 0) withContext(Dispatchers.Main) { flash("Live ND: ${bs.frames} of $total frames merged (the phone was busy)") }
@@ -5943,6 +6083,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         // 1.5.149: the Standard camera look: the phone's JPEG is the photo. Without one (merges, a JPEG that never came) it
         // is developed plainly, as No look.
         val phone = if (recipe.phone && night == null && shot.jpeg.isNotEmpty()) phoneFile(shot, opts) else null
+        // 1.5.164: a merge made from the phone's own pictures is the photo as it is.
+        val merge = if (recipe.phone) night?.pixels else null
         val lk = if (recipe.phone) recipe.simLook(look.ev) else look
         // 1.5.74: merges (night, Live ND, HDR, multi, composite, focus stack) get the filters that are on, as single photos do.
         if (night != null && shot.gnd == null && shot.diffuse.isEmpty()) applyFilters(shot)
@@ -5992,7 +6134,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         var developed: Bitmap = if (phone != null) {
             source = "the phone's JPEG"
             phoneBitmap(shot, opts.frameRatio, 4)  // for the thumbnail only
-        } else if (raw != null) {
+        } else if (merge != null) {
+            source = "the phone's JPEGs$nightTag"
+            cropToFrame(uprightBitmap(outBitmap(merge, night!!.pw, night.ph, false), shot.rotation, shot.mirror), opts.frameRatio)
+        } else if (raw != null && night?.pixels == null) {
             source = "RAW$nightTag"
             // 1.5.47: a multiple exposure, composite or HDR merge doesn't look like its first frame's JPEG (Tom: the first
             // frame came out faint): no flare / exposure matching against it.
@@ -6065,7 +6210,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             if (phone != null) out.write(phone.first) else check(developed.compress(Bitmap.CompressFormat.JPEG, opts.quality, out)) { "JPEG not written" }
         }
         val turned = phone?.second ?: ExifInterface.ORIENTATION_NORMAL
-        val desc = source + if (phone != null) "" else if (opts.p3) " · Display P3" else " · sRGB"
+        val desc = source + if (phone != null || merge != null) "" else if (opts.p3) " · Display P3" else " · sRGB"
         val filmUri = if (night != null && phoneInGallery) {
             // The film JPEG stays with the frames; the phone's JPEG is the gallery photo.
             val u = insertDocument(filmName, HIDDEN_MIME, 0, night.folder)
@@ -6338,7 +6483,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.163"
+        const val VERSION = "1.5.164"
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"

@@ -1011,7 +1011,7 @@ Name of Q{0}	Name von Q{0}
 Quick menu {0}	Schnellmenü {0}
 Creative modes	Kreativmodi
 Creative	Kreativ
-Live ND, multiple exposure, HDR bracket, live composite and focus stack, plus filters on one photo: graduated ND, bloom and mist. On the shoot screen they live in the Creative menu: put it in a box (Your screen › Creative modes), on a Q tile (Creative), or on any gesture (Gestures › Creative modes). Each takes several RAW frames from the back camera and saves one photo with the look plus a DNG; RAW must be on.	Live ND, Mehrfachbelichtung, HDR-Reihe, Live Composite und Fokus-Stacking, dazu Filter auf einem Foto: Grauverlauf, Bloom und Nebel. Auf dem Aufnahmebildschirm sind sie im Kreativmenü: Lege es auf ein Feld (Dein Bildschirm › Kreativmodi), eine Q-Kachel (Kreativ) oder eine beliebige Geste (Gesten › Kreativmodi). Jeder nimmt mehrere RAW-Bilder mit der Rückkamera auf und speichert ein Foto mit dem Look plus ein DNG; RAW muss ein sein.
+Live ND, multiple exposure, HDR bracket, live composite and focus stack, plus filters on one photo: graduated ND, bloom and mist. On the shoot screen they live in the Creative menu: put it in a box (Your screen › Creative modes), on a Q tile (Creative), or on any gesture (Gestures › Creative modes). Each takes several frames and saves one photo with the look, plus a DNG where the lens gives RAW. They work with the front camera and other lenses too: focus stack needs a lens that can focus, live composite one with manual exposure.	Live ND, Mehrfachbelichtung, HDR-Reihe, Live Composite und Fokus-Stacking, dazu Filter auf einem Foto: Grauverlauf, Bloom und Nebel. Auf dem Aufnahmebildschirm sind sie im Kreativmenü: Lege es auf ein Feld (Dein Bildschirm › Kreativmodi), eine Q-Kachel (Kreativ) oder eine beliebige Geste (Gesten › Kreativmodi). Jeder nimmt mehrere Bilder auf und speichert ein Foto mit dem Look, dazu ein DNG, wo das Objektiv RAW liefert. Sie gehen auch mit der Frontkamera und anderen Objektiven: Fokus-Stacking braucht ein Objektiv, das fokussieren kann, Live Composite eines mit manueller Belichtung.
 Mode	Modus
 Live ND strength	Stärke Live ND
 Multiple exposure: frames · blend	Mehrfachbelichtung: Bilder · Mischung
@@ -1836,3 +1836,8 @@ Dark finish	Dunkle Ausführung
 Light finish	Helle Ausführung
 {0} came in one finish only: Dark shows it on its black covering.	{0} gab es nur in einer Ausführung: Dunkel zeigt sie auf ihrer schwarzen Belederung.
 Dark: {0}. Light: {1}.	Dunkel: {0}. Hell: {1}.
+Night and creative modes, natural look	Nacht und Kreativmodi, natürlicher Look
+Night, HDR, Live ND, multi exposure, live composite and focus stack work with Standard camera too: they merge the phone's own pictures, so the photo keeps its natural look. The front camera and other lenses can use them as well.	Nacht, HDR, Live ND, Mehrfachbelichtung, Live Composite und Fokus-Stacking gehen auch mit der Standardkamera: Sie fügen die eigenen Bilder des Telefons zusammen, das Foto behält also seinen natürlichen Look. Auch die Frontkamera und andere Objektive können sie nutzen.
+This camera can't set its focus by hand	Bei dieser Kamera lässt sich der Fokus nicht von Hand einstellen
+This camera can't set its shutter speed by hand	Bei dieser Kamera lässt sich die Belichtungszeit nicht von Hand einstellen
+Finish the multiple exposure with the camera it was started with	Beende die Mehrfachbelichtung mit der Kamera, mit der du sie begonnen hast

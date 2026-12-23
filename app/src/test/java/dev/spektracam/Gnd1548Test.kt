@@ -31,6 +31,6 @@ class Gnd1548Test {
     @Test fun ndGoesToNd64AndGndHasATile() {
         assertEquals(6, Creative.ND_STOPS.last())
         assertEquals("gnd", Creative.tileMode("c_gnd"))
-        assertTrue(!Creative.needsRaw("gnd"))
+        assertTrue(Creative.isFilter("gnd"))
     }
 }

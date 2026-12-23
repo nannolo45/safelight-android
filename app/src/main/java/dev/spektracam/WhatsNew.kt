@@ -33,6 +33,8 @@ object WhatsNew {
         "favourites" to 244, "standard" to 244,
         // 1.5.162: one camera picker plus Dark / Light / Auto; every camera in both.
         "settings:appearance" to 249,   // 1.5.163: Dark = the black body, Light = the chrome / titanium one
+        // 1.5.164: night and the creative modes with Standard camera, and on every lens.
+        "phoneModes" to 250,
     )
 
     fun since(key: String) = STEPS[key] ?: 0

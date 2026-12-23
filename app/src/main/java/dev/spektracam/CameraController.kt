@@ -61,6 +61,8 @@ class CameraController(private val context: Context, private val listener: Liste
         fun onFaces(faces: List<FloatArray>) {}
         /** One frame of a night burst (main thread), in capture order. A frame that failed arrives with neither raw nor jpeg. */
         fun onNightFrame(frame: NightFrame) {}
+        /** 1.5.164: the phone's JPEG of frame [index] (1…) of a burst that also takes RAW; null: it was lost. */
+        fun onNightJpeg(index: Int, jpeg: ByteArray?) {}
     }
 
     /**
@@ -696,6 +698,7 @@ class CameraController(private val context: Context, private val listener: Liste
             negReader = negSize?.let { ImageReader.newInstance(it.width, it.height, ImageFormat.RAW_SENSOR, 5) }
             negativeRawSize = negSize
             val jpegSize = pick43(map.getOutputSizes(ImageFormat.JPEG), Int.MAX_VALUE)
+            jpegStallMs = try { map.getOutputStallDuration(ImageFormat.JPEG, jpegSize) / 1_000_000L } catch (e: Exception) { 0L }
             // The RAW stream is only configured when it will be used: on some phones its presence
             // changes how the ISP renders the JPEG.
             val rawSize = if (rawWanted && rawOk)
@@ -2277,8 +2280,13 @@ class CameraController(private val context: Context, private val listener: Liste
     /**
      * 1.5.46: [focus] = lens position per frame (dioptres, AF off) for a focus stack; [jpegFirst] false = no JPEG at all
      * with RAW (the later rounds of a live composite).
+     * 1.5.164: [jpegAll] = every frame also as the phone's JPEG (merges of the phone's own pictures). [evs] = the brightness
+     * step of each frame, for a lens that takes no exposure times ([manualSensor] false): the phone's exposure compensation
+     * is used instead, with a few settling frames before each step. There, and for unplanned frames of the Standard camera
+     * look, the phone's exposure is locked for the burst rather than replaced.
      */
-    fun captureNight(n0: Int, deviceOrientation: Int, wantRaw: Boolean, plan: FramePlan? = null, focus: FloatArray? = null, jpegFirst: Boolean = true) {
+    fun captureNight(n0: Int, deviceOrientation: Int, wantRaw: Boolean, plan: FramePlan? = null, focus: FloatArray? = null, jpegFirst: Boolean = true,
+        jpegAll: Boolean = false, evs: FloatArray? = null) {
         val h = handler ?: return
         if (n0 < 1 && plan == null) return
         h.post {
@@ -2301,6 +2309,7 @@ class CameraController(private val context: Context, private val listener: Liste
                 ?: List(n0) { exp to iso }
             val n = perFrame.size
             if (n < 1) return@post
+            val phoneAe = !manualSensor || (phoneSession && plan == null && !isManual)
 
             // Everything is matched by sensor timestamp: results, RAW images and JPEGs can arrive in any interleaving.
             val results = HashMap<Long, TotalCaptureResult>()
@@ -2308,18 +2317,29 @@ class CameraController(private val context: Context, private val listener: Liste
             val jpegs = HashMap<Long, ByteArray>()
             val order = ArrayList<Long>()          // timestamps in capture order (onCaptureStarted)
             val sent = HashSet<Long>()
+            val byFrame = HashMap<Long, Long>()    // frame number → timestamp
             var failed = 0
             var finished = 0
+            // With RAW, the later frames' JPEGs go out by themselves: a RAW copy held until its JPEG is ready (the phone takes
+            // several frames for one) would fill the memory.
+            val split = jpegAll && useRaw
+            var jpegsDue = if (split) n - 1 else 0
             fun done() {
-                if (finished + failed < n) return
+                if (finished + failed < n || jpegsDue > 0) return
                 jr.setOnImageAvailableListener(null, null)
                 setRawStill(rr, null, null)
                 raws.clear()
             }
+            fun jpegOut(idx: Int, bytes: ByteArray?) {
+                jpegsDue--
+                main.post { listener.onNightJpeg(idx, bytes) }
+                done()
+            }
             fun tryDeliver(ts: Long) {
-                if (ts in sent) return
                 val idx = order.indexOf(ts)
                 if (idx < 0) return
+                if (split && idx > 0) jpegs.remove(ts)?.let { jpegOut(idx, it) }
+                if (ts in sent) return
                 val res = results[ts] ?: return
                 val wantJpeg = !useRaw || (idx == 0 && jpegFirst)
                 if (wantJpeg && jpegs[ts] == null) return
@@ -2357,7 +2377,24 @@ class CameraController(private val context: Context, private val listener: Liste
             }, h)
 
             try {
-                fun request(withJpeg: Boolean, exp: Long, iso: Int, dioptres: Float? = null): CaptureRequest {
+                val aeStep = compStepEv(); val aeRange = c.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE)
+                fun lockPhone(b: CaptureRequest.Builder, ev: Float) {
+                    b.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON)
+                    if (c.get(CameraCharacteristics.CONTROL_AE_LOCK_AVAILABLE) == true) b.set(CaptureRequest.CONTROL_AE_LOCK, true)
+                    val base = if (phoneSession) phoneSteps() else hlSteps
+                    b.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, if (aeStep == null || aeRange == null) base
+                        else (base + Math.round(ev / aeStep)).coerceIn(aeRange.lower, aeRange.upper))
+                }
+                /** The phone's exposure moves to [ev] over a few frames nobody keeps. */
+                fun settle(ev: Float): CaptureRequest {
+                    val b = cd.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW)
+                    b.addTarget(previewSurface!!)
+                    applyCommon(b, preview = true)
+                    lockPhone(b, ev)
+                    b.setTag(SETTLE)
+                    return b.build()
+                }
+                fun request(withJpeg: Boolean, exp: Long, iso: Int, dioptres: Float? = null, ev: Float = 0f): CaptureRequest {
                     val b = cd.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE)
                     if (withJpeg) b.addTarget(jr.surface)
                     if (rr != null) {
@@ -2365,40 +2402,66 @@ class CameraController(private val context: Context, private val listener: Liste
                         b.set(CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE, CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE_ON)
                     }
                     applyCommon(b)
-                    b.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
-                    b.set(CaptureRequest.SENSOR_EXPOSURE_TIME, exp)
-                    b.set(CaptureRequest.SENSOR_SENSITIVITY, iso)
-                    b.set(CaptureRequest.SENSOR_FRAME_DURATION, max(exp, 33_333_333L))
+                    if (phoneAe) lockPhone(b, ev) else {
+                        b.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
+                        b.set(CaptureRequest.SENSOR_EXPOSURE_TIME, exp)
+                        b.set(CaptureRequest.SENSOR_SENSITIVITY, iso)
+                        b.set(CaptureRequest.SENSOR_FRAME_DURATION, max(exp, 33_333_333L))
+                    }
+                    // Pictures that are merged must not change colour between two frames.
+                    if ((jpegAll || rr == null) && c.get(CameraCharacteristics.CONTROL_AWB_LOCK_AVAILABLE) == true) b.set(CaptureRequest.CONTROL_AWB_LOCK, true)
                     b.set(CaptureRequest.JPEG_ORIENTATION, 0)
-                    b.set(CaptureRequest.JPEG_QUALITY, (if (rr != null) 100 else 95).toByte())
+                    b.set(CaptureRequest.JPEG_QUALITY, (if (rr != null && !jpegAll) 100 else 95).toByte())
                     // Our own merge does the noise work; ask the ISP for its best single frame regardless.
                     b.set(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY)
                     if (dioptres != null) {
                         b.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
                         b.set(CaptureRequest.LENS_FOCUS_DISTANCE, dioptres.coerceIn(0f, max(0f, minFocusDiopters)))
                         // Give the lens a moment between steps (a frame of at least 1/15 s).
-                        b.set(CaptureRequest.SENSOR_FRAME_DURATION, max(exp, 66_666_666L))
+                        if (!phoneAe) b.set(CaptureRequest.SENSOR_FRAME_DURATION, max(exp, 66_666_666L))
                     }
                     return b.build()
                 }
-                val reqs = perFrame.mapIndexed { i, (e, so) -> request((i == 0 && jpegFirst) || rr == null, e, so, focus?.getOrNull(i)) }
-                if (rr != null) stillSubmitted(reqs.size)
+                val reqs = ArrayList<CaptureRequest>()
+                perFrame.forEachIndexed { i, (e, so) ->
+                    val ev = evs?.getOrNull(i) ?: 0f
+                    if (phoneAe && evs != null && i > 0 && ev != evs.getOrNull(i - 1)) repeat(SETTLE_FRAMES) { reqs += settle(ev) }
+                    reqs += request((i == 0 && jpegFirst) || jpegAll || rr == null, e, so, focus?.getOrNull(i), ev)
+                }
+                if (rr != null) stillSubmitted(n)
                 s.captureBurst(reqs, object : CameraCaptureSession.CaptureCallback() {
                     override fun onCaptureStarted(ss: CameraCaptureSession, rq: CaptureRequest, timestamp: Long, frameNumber: Long) {
+                        if (rq.tag === SETTLE) return
                         order += timestamp
+                        byFrame[frameNumber] = timestamp
                         if (rr != null) stillStarted(timestamp)
                     }
                     override fun onCaptureCompleted(ss: CameraCaptureSession, rq: CaptureRequest, res: TotalCaptureResult) {
+                        if (rq.tag === SETTLE) return
                         val ts = res.get(CaptureResult.SENSOR_TIMESTAMP) ?: return
                         if (ts !in order) order += ts
                         results[ts] = res
                         tryDeliver(ts)
                     }
                     override fun onCaptureFailed(ss: CameraCaptureSession, rq: CaptureRequest, failure: android.hardware.camera2.CaptureFailure) {
+                        if (rq.tag === SETTLE) return
                         if (rr != null && !failure.wasImageCaptured()) stillLost()
                         failed++
                         val nf = NightFrame(-1, n, null, null, null, rotation, front, null, null, ratio)
                         main.post { listener.onNightFrame(nf) }
+                        if (split && jpegsDue > 0) jpegOut(-1, null)
+                        done()
+                    }
+                    // 1.5.164: the camera dropped one picture of a frame: go on without that frame instead of waiting for it.
+                    override fun onCaptureBufferLost(ss: CameraCaptureSession, rq: CaptureRequest, target: Surface, frameNumber: Long) {
+                        if (rq.tag === SETTLE) return
+                        val ts = byFrame[frameNumber] ?: return
+                        if (split && target == jr.surface && order.indexOf(ts) > 0) { jpegOut(order.indexOf(ts), null); return }
+                        if (!sent.add(ts)) return
+                        Log.w(TAG, "night: a picture of frame ${order.indexOf(ts) + 1} was lost")
+                        raws.remove(ts); jpegs.remove(ts)
+                        failed++
+                        main.post { listener.onNightFrame(NightFrame(-1, n, null, null, null, rotation, front, null, null, ratio)) }
                         done()
                     }
                 }, h)
@@ -2410,6 +2473,13 @@ class CameraController(private val context: Context, private val listener: Liste
             }
         }
     }
+
+    /** Extra time the camera needs per full-size JPEG in a burst, ms (its own figure). */
+    @Volatile var jpegStallMs = 0L
+        private set
+    /** Marks the frames that only let the phone's exposure settle between two steps of a bracket. */
+    private val SETTLE = Any()
+    private val SETTLE_FRAMES = 8
 
     /** The samples of a RAW_SENSOR Image, copied out so the Image can be closed at once. */
     private class RawCopy(val w: Int, val h: Int, val rowStride: Int, val data: ShortArray)
