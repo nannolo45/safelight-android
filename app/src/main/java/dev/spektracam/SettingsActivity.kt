@@ -308,26 +308,26 @@ class SettingsActivity : ComponentActivity() {
         fun at(title: String, body: String, page: String, key: String, part: String) =
             ShootTour.Step(title, body, target = { groups[key] }, onEnter = { tourShow(page, key) }, part = part, key = WhatsNew.SETTINGS + key)
         val steps = ArrayList<ShootTour.Step>()
-        steps += ShootTour.Step("Settings", "Every page of settings, and Search at the top finds any setting by name. Here is where each part of the camera is made yours.",
+        steps += ShootTour.Step("Settings", "Every page of settings. Search at the top finds any setting.",
             target = { content }, onEnter = { if (section != "home") { section = "home"; build() }; scroll.scrollTo(0, 0) }, part = "Settings")
         val pC = "Your controls"
-        steps += at("Your screen", "Every box of the shoot screen: tap a box, double-tap it to pick what it shows. Hold one and drag it onto another to swap them. Photo and video each have their own boxes; the Photo/Video switch and lens button are here too.", "controls", "screen", pC)
-        steps += at("Gestures", "What each swipe, two-finger swipe, double tap and hold on the picture does. Tap a key, double-tap it to change it.", "controls", "gestures", pC)
-        steps += at("Quick menus", "As many quick menus as you like, each with its own name and tiles. Open one with a Q box or a gesture.", "controls", "quick", pC)
-        steps += at("Feel", "How exposure, shutter and ISO are set: dials or sliders, clicks, the volume keys. The shutter's sound and vibration each have their own switch.", "controls", "feel", pC)
+        steps += at("Your screen", "Every box on the shoot screen. Double-tap one to change it; hold and drag to swap two.", "controls", "screen", pC)
+        steps += at("Gestures", "What each swipe, tap and hold on the picture does.", "controls", "gestures", pC)
+        steps += at("Quick menus", "Your own menus of tiles. Open one with a Q box or a gesture.", "controls", "quick", pC)
+        steps += at("Feel", "Dials or sliders, clicks, volume keys, shutter sound and vibration.", "controls", "feel", pC)
         val pI = "Screen and app"
         steps += at("DISP views", "What DISP shows over the picture, view by view: grid, levels, histogram, focus peaking and more.", "display", "disp", pI)
-        steps += at("Appearance", "Pick a camera, then Dark, Light or Auto (Auto follows the phone): every camera has both. Accent colour and typeface are here too. The shoot screen always stays dark.", "more", "appearance", pI)
+        steps += at("Appearance", "Pick a camera, then Dark, Light or Auto. Accent colour and typeface are here too.", "more", "appearance", pI)
         val pL = "Looks"
-        steps += at("The Look editor", "Tune a look on your photos or live, side by side with another. Save it to the look or as a new one; a film stock keeps your settings until you restore it.", "looks", "lab", pL)
-        steps += at("Library", "Every look in folders. Hold to drag, ⋯ for folder options, + Add looks to make, paste or import one. Search finds a look by name or film stock.", "looks", "library", pL)
-        steps += at("Swipe views", "The views you swipe through on the film strip, in this order. Switch views off, drag ≡ to move them, or add a smart view.", "looks", "swipeviews", pL)
+        steps += at("The Look editor", "Tune a look on your photos or live, next to another, and save it.", "looks", "lab", pL)
+        steps += at("Library", "Every look in folders. Hold to drag; + Add looks makes or imports one.", "looks", "library", pL)
+        steps += at("Swipe views", "The views on the film strip, in order. Switch them off or drag ≡ to move them.", "looks", "swipeviews", pL)
         steps += at("Global adjustments", "Sliders on top of every film look: saturation, contrast, warmth, brightness, grain, halation and more.", "looks", "global", pL)
         val pD = "Developing photos and videos"
         steps += at("Develop again", "Photos and videos kept with RAW can be developed again with any look. The originals stay as they are.", "looks", "develop", pD)
         steps += at("Development", "Develop from RAW, the RAW viewfinder, and how the preview matches your photos.", "capture", "processing", pD)
         steps += at("Files", "What is saved with each photo: the film JPEG always, RAW (DNG + XMP) if you want it.", "capture", "files", pD)
-        steps += at("Creative modes", "Live ND, multi exposure, HDR bracket, live composite, focus stack, and filters: graduated ND, bloom, mist.", "capture", "creative", pD)
+        steps += at("Creative modes", "Live ND, multi exposure, HDR and more, plus graduated ND, bloom and mist.", "capture", "creative", pD)
         steps += at("Video", "Format, frame rate, codec, film video from RAW, sound, stabilisation.", "video", "video", pD)
         val pA = "The app"
         steps += at("Updates", "Safelight updates itself from GitHub: check here, or it checks when Settings opens.", "more", "updates", pA)

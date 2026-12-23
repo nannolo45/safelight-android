@@ -107,6 +107,25 @@ class ShootTour15134Test {
         assertFalse(all(root).any { it is ShootTour })
     }
 
+    /** 1.5.168 (Tom: "a bit too wall of text", "more visual clues"): a short list with pictures under the body. */
+    @Test fun listStepShowsPicturesAndNames() {
+        val a = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val screen = FrameLayout(a).apply { setBackgroundColor(0xFF111111.toInt()) }
+        a.setContentView(screen); idle()
+        val store = Store(a); store.seedBundledPacks(); val lib = store.loadLibrary()
+        val looks = listOf("film:portra400", "film:kodachrome64").map { lib.byId(it)!! }
+        val rows = looks.map { ShootTour.Row(Canister.drawable(it), it.name, "A few words.") } +
+            ShootTour.Row(androidx.core.content.ContextCompat.getDrawable(a, R.drawable.ic_cr_nd), "Live ND", "Long exposures in daylight.", iconPad = 5f)
+        android.animation.ValueAnimator::class.java.getMethod("setDurationScale", Float::class.javaPrimitiveType).invoke(null, 0f)
+        ShootTour(a, listOf(ShootTour.Step("Starting favourites", "One of each kind:", rows = rows), ShootTour.Step("Plain", "No list."))) {}.start(screen)
+        val root = a.window.decorView
+        draw(root, "5-list.png")
+        assertTrue(shown(root).toString(), shown(root).containsAll(looks.map { it.name } + listOf("A few words.", "Live ND")))
+        assertEquals(3, all(root).filterIsInstance<android.widget.ImageView>().count { it.isShown && it.drawable != null })
+        click(root, "Next")
+        assertFalse("the list goes with its step", shown(root).contains("Live ND"))
+    }
+
     @Test fun skipEndsAtOnce() {
         val a = Robolectric.buildActivity(Activity::class.java).setup().get()
         val screen = FrameLayout(a); a.setContentView(screen); idle()

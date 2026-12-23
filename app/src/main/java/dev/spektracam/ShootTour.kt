@@ -53,7 +53,11 @@ class ShootTour(private val activity: Activity, private val steps: List<Step>, p
         val onEnter: (() -> Unit)? = null,
         /** 1.5.161: remembered once shown, so a later update's walk of new steps ([WhatsNew]) leaves it out. */
         val key: String = "",
+        /** 1.5.168 (Tom: "a bit too wall of text"): a short list under the body, each with a picture, name and a few words. */
+        val rows: List<Row> = emptyList(),
     )
+
+    class Row(val icon: android.graphics.drawable.Drawable?, val name: String, val line: String, val iconPad: Float = 0f)
 
     private fun dp(v: Float) = Ui.dp(activity, v)
     private var index = -1
@@ -67,6 +71,7 @@ class ShootTour(private val activity: Activity, private val steps: List<Step>, p
     private val eyebrow: TextView
     private val title: TextView
     private val body: TextView
+    private val rowsBox: LinearLayout
     private val now: TextView
     private val backBtn: TextView
     private val nextBtn: TextView
@@ -102,6 +107,8 @@ class ShootTour(private val activity: Activity, private val steps: List<Step>, p
         card.addView(topRow)
         card.addView(title, Ui.matchWrap().apply { topMargin = dp(4f) })
         card.addView(body, Ui.matchWrap().apply { topMargin = dp(6f) })
+        rowsBox = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        card.addView(rowsBox, Ui.matchWrap().apply { topMargin = dp(4f) })
         card.addView(now, Ui.matchWrap().apply { topMargin = dp(10f) })
         val buttons = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
         skipPart = TextView(activity).apply {
@@ -200,6 +207,19 @@ class ShootTour(private val activity: Activity, private val steps: List<Step>, p
         title.text = s.title
         body.text = s.body
         body.visibility = if (s.body.isEmpty()) View.GONE else View.VISIBLE
+        rowsBox.removeAllViews()
+        for (r in s.rows) rowsBox.addView(LinearLayout(activity).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(5f), 0, dp(5f))
+            addView(android.widget.ImageView(activity).apply { setImageDrawable(r.icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER; dp(r.iconPad).let { setPadding(it, it, it, it) } },
+                LinearLayout.LayoutParams(dp(30f), dp(38f)).apply { rightMargin = dp(12f) })
+            addView(LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(TextView(activity).apply { text = r.name; textSize = 14f; setTextColor(Ui.PAPER); typeface = Fonts.sansSemi; Tr.skip(this) })
+                addView(TextView(activity).apply { text = r.line; textSize = 13f; setTextColor(Ui.SOFT) })
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }, Ui.matchWrap())
+        rowsBox.visibility = if (s.rows.isEmpty()) View.GONE else View.VISIBLE
         nextBtn.text = if (i == steps.lastIndex && s.next == "Next") "Done" else s.next
         backBtn.visibility = if (i == 0) View.INVISIBLE else View.VISIBLE
         gestureAt = -1

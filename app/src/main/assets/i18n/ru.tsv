@@ -1003,7 +1003,6 @@ Q2	Q2
 H.264 + RAW	H.264 + RAW
 H.264+RAW	H.264+RAW
 Quick menus	Быстрые меню
-As many quick menus as you like (up to {0}), each with its own name and tiles. Open one with a Q box (it shows Q1, Q2…), a swipe, double tap, hold or two-finger swipe set to it (Settings › Gestures and Your screen list them by name). Photo and video each have their own tiles: in video mode the video ones open. Tap a tile, double-tap it to pick what it shows; hold and drag a tile onto another to swap them.	Сколько угодно быстрых меню (до {0}), у каждого своё имя и свои плитки. Открывайте их ячейкой Q (на ней Q1, Q2…), смахиванием, двойным касанием, удержанием или смахиванием двумя пальцами (в Настройки › Жесты и Ваш экран они перечислены по именам). У фото и видео свои плитки: в режиме видео открываются свои. Коснитесь плитки, двойным касанием выберите, что она показывает; удерживайте и перетащите плитку на другую, чтобы поменять местами.
 + Add	+ Добавить
 Delete Q{0} “{1}”?	Удалить Q{0} «{1}»?
 Its tiles go. Gestures and boxes set to it then do nothing until you set them again.	Его плитки исчезнут. Жесты и ячейки с этим меню не будут ничего делать, пока вы не назначите их заново.
@@ -1160,9 +1159,7 @@ Looks tray: your folders and film stocks, one tap to switch.	Лоток стил
 The Look editor: tune a look on a photo or the live camera, compare A and B.	Редактор стилей: настройте стиль на фото или живой камере, сравните A и B.
 Exposure and creative modes	Экспозиция и творческие режимы
 Automatic when you want it, manual one box at a time.	Автоматически, когда хотите, вручную — по одной ячейке.
-Auto exposure protects bright areas, like film does.	Автоэкспозиция бережёт яркие участки, как это делает плёнка.
 Tap EV, Shutter speed or ISO to set it by hand. Min shutter keeps auto from going too slow.	Коснитесь EV, выдержки или ISO, чтобы задать их вручную. Предел выдержки не даёт автоматике сделать её слишком длинной.
-Creative modes: Live ND, graduated ND, multi exposure, live composite, HDR bracket, focus stack.	Творческие режимы: Live ND, градиентный ND, мультиэкспозиция, Live Composite, HDR-брекетинг, фокус-стекинг.
 A few choices	Несколько решений
 You can change all of these later.	Всё это можно изменить позже.
 Keep RAW files	Сохранять файлы RAW
@@ -1621,7 +1618,6 @@ A short walk around the shoot screen, with your own controls. Tap Next, or leave
 The look in use	Используемый стиль
 The film look on the picture now. Tap its name to open your looks.	Стиль плёнки, который сейчас на изображении. Коснитесь его имени, чтобы открыть свои стили.
 Open the looks	Открыть стили
-Swipe sideways through your looks: the one in the middle is on. Hold a look to add it to Favourites. Swipe up or down on the strip for the next view. Above it: daylight or tungsten looks, colour or B&W, and a grid.	Листайте стили вбок: включён тот, что в середине. Удерживайте стиль, чтобы добавить его в избранное. Проведите по полосе вверх или вниз для следующего вида. Над ней: стили для дневного света или ламп накаливания, цвет или ЧБ и сетка.
 Your looks	Ваши стили
 Tap a look to use it. Settings › Looks chooses film strip, grid, row or list.	Коснитесь стиля, чтобы использовать его. В Настройки › Стили можно выбрать полосу плёнки, сетку, ряд или список.
 Exposure and boxes	Экспозиция и ячейки
@@ -1661,11 +1657,9 @@ Flip: front or back camera.	Смена камеры: передняя или з�
 The gear: Settings.	Шестерёнка: настройки.
 At the top	Вверху
 Swipes on the view	Смахивания по изображению
-Swipe on the picture to open a menu; swipe or tap again to close it. Change them in Settings › Controls › Gestures.	Проведите по изображению, чтобы открыть меню; проведите или коснитесь ещё раз, чтобы закрыть. Изменить их можно в Настройки › Управление › Жесты.
 Taps and two fingers	Касания и два пальца
 Tap: focus and meter there	Касание: фокус и замер в этой точке
 Double-tap: {0}	Двойное касание: {0}
-Auto exposure protects bright areas, like film. Min shutter, in the exposure menu, keeps it from going too slow.	Автоэкспозиция бережёт яркие участки, как плёнка. «Предел выдержки» в меню экспозиции не даёт ей стать слишком длинной.
 Settings and the Look editor	Настройки и редактор стилей
 Controls, gestures and boxes, swipe views, your looks and the Look editor (tune a look on a photo or live, or develop a RAW photo again with another look), photo, video and the app. Search finds any setting.	Управление, жесты и ячейки, виды для листания, ваши стили и редактор (настройте стиль на фото или вживую или проявите фото RAW заново с другим стилем), фото, видео и приложение. Поиск находит любую настройку.
 That's it	Вот и всё
@@ -1673,7 +1667,6 @@ Setup and this walk are in Settings › App whenever you want them again.	Нас
 # 1.5.135: the walk in parts, every control on its own, and the part in Settings.
 End tour	Закончить экскурсию
 Skip this part	Пропустить раздел
-A walk around Safelight in parts: the look, the controls, gestures, exposure, and how to make it all yours. Skip a part you know, or end the tour at any step.	Экскурсия по Safelight по частям: стиль, управление, жесты, экспозиция и как сделать всё по-своему. Пропустите знакомую часть или закончите на любом шаге.
 The look	Стиль
 The controls	Управление
 Make it yours	Сделайте по-своему
@@ -1689,32 +1682,20 @@ Left of the shutter	Слева от затвора
 Right of the shutter	Справа от затвора
 Far right	Крайняя справа
 Photo or video	Фото или видео
-Switches between photo and video; each keeps its own boxes and quick menus.\nShown or hidden in Settings › Controls › Your screen.	Переключает фото и видео; у каждого свои ячейки и быстрые меню.\nПоказывается или скрывается в Настройки › Управление › Ваш экран.
 Flip	Смена камеры
 Front or back camera. A two-finger sideways swipe does the same.	Передняя или задняя камера. Смахивание двумя пальцами вбок делает то же самое.
 Everything else, including how to change all of the above. The last part of this tour goes there.	Всё остальное, в том числе как изменить всё перечисленное. Последняя часть экскурсии проходит там.
 Change them in Settings › Controls › Gestures.	Изменить их можно в Настройки › Управление › Жесты.
-Boxes, gestures and quick menus, the look of the app, your looks and the Look editor, and developing photos and videos again: the tour goes on in Settings, pointing at each.	Ячейки, жесты и быстрые меню, вид приложения, ваши стили и редактор, повторная проявка фото и видео: экскурсия продолжится в настройках и покажет каждое.
 Open Settings	Открыть настройки
-Every page of settings, and Search at the top finds any setting by name. Here is where each part of the camera is made yours.	Все страницы настроек; «Поиск» вверху находит любую по названию. Здесь каждая часть камеры настраивается под вас.
 Your controls	Ваше управление
-Every box of the shoot screen: tap a box, double-tap it to pick what it shows. Hold one and drag it onto another to swap them. Photo and video each have their own boxes; the Photo/Video switch and lens button are here too.	Все ячейки экрана съёмки: коснитесь ячейки, двойным касанием выберите, что она показывает. Удерживайте и перетащите одну на другую, чтобы поменять местами. У фото и видео свои ячейки; переключатель Фото/Видео и кнопка объектива тоже здесь.
-What each swipe, two-finger swipe, double tap and hold on the picture does. Tap a key, double-tap it to change it.	Что делает каждое смахивание, смахивание двумя пальцами, двойное касание и удержание на изображении. Коснитесь кнопки, двойным касанием измените её.
-As many quick menus as you like, each with its own name and tiles. Open one with a Q box or a gesture.	Сколько угодно быстрых меню, у каждого своё имя и свои плитки. Открывайте их ячейкой Q или жестом.
-How exposure, shutter and ISO are set: dials or sliders, clicks, haptics, the volume keys.	Как задаются экспозиция, выдержка и ISO: диски или ползунки, щелчки, вибрация, кнопки громкости.
 Screen and app	Экран и приложение
 What DISP shows over the picture, view by view: grid, levels, histogram, focus peaking and more.	Что DISP показывает поверх изображения, вид за видом: сетка, уровень, гистограмма, фокус-пикинг и другое.
-Pick a camera, then Dark, Light or Auto (Auto follows the phone): every camera has both. Accent colour and typeface are here too. The shoot screen always stays dark.	Выберите камеру, затем «Тёмная», «Светлая» или «Авто» («Авто» следует телефону): у каждой камеры есть оба варианта. Здесь же акцентный цвет и шрифт. Экран съёмки всегда остаётся тёмным.
 The Look editor	Редактор стилей
-Tune a look on your photos or live, side by side with another. Save it to the look or as a new one; a film stock keeps your settings until you restore it.	Настройте стиль на своих фото или вживую, рядом с другим. Сохраните в этот стиль или как новый; плёнка хранит ваши настройки, пока вы не вернёте исходные.
-Every look in folders. Hold to drag, ⋯ for folder options, + Add looks to make, paste or import one. Search finds a look by name or film stock.	Все стили по папкам. Удерживайте, чтобы перетащить, ⋯ — параметры папки, + Добавить стили — создать, вставить или импортировать. Поиск находит стиль по имени или плёнке.
-The views you swipe through on the film strip, in this order. Switch views off, drag ≡ to move them, or add a smart view.	Виды, которые вы листаете на полосе плёнки, в этом порядке. Выключайте виды, перетаскивайте ≡, чтобы переместить, или добавьте умный вид.
 Sliders on top of every film look: saturation, contrast, warmth, brightness, grain, halation and more.	Ползунки поверх каждого стиля плёнки: насыщенность, контраст, теплота, яркость, зерно, ореолы и другое.
 Develop again	Проявить заново
 Photos and videos kept with RAW can be developed again with any look. The originals stay as they are.	Фото и видео, сохранённые с RAW, можно проявить заново с любым стилем. Оригиналы остаются как есть.
 Develop from RAW, the RAW viewfinder, and how the preview matches your photos.	Проявка из RAW, видоискатель RAW и то, как предпросмотр совпадает с вашими фото.
 What is saved with each photo: the film JPEG always, RAW (DNG + XMP) if you want it.	Что сохраняется с каждым фото: плёночный JPEG всегда, RAW (DNG + XMP) — если хотите.
-Live ND, multi exposure, HDR bracket, live composite, focus stack, and filters: graduated ND, bloom, mist.	Live ND, мультиэкспозиция, HDR-брекетинг, Live Composite, фокус-стекинг и фильтры: градиентный ND, Bloom, туман.
 Format, frame rate, codec, film video from RAW, sound, stabilisation.	Формат, частота кадров, кодек, плёночное видео из RAW, звук, стабилизация.
 The app	Приложение
 Safelight updates itself from GitHub: check here, or it checks when Settings opens.	Safelight обновляется сам через GitHub: проверьте здесь, или он проверит при открытии настроек.
@@ -1789,19 +1770,9 @@ Tells you when a new version is ready, with what's new. Optional.	Сообщае
 EV: brighter or darker. Tap to set it; tap twice for 0. Red while it isn't 0.	EV: светлее или темнее. Коснитесь, чтобы задать; дважды — для 0. Красный, пока не 0.
 S: shutter speed. A is automatic; tap to set it by hand, tap twice for automatic. Red while set by hand.	S: выдержка. A — автоматически; коснитесь, чтобы задать вручную, дважды — для автоматической. Красная, пока задана вручную.
 ISO: A is automatic; tap to set it by hand, tap twice for automatic. Red while set by hand.	ISO: A — автоматически; коснитесь, чтобы задать вручную, дважды — для автоматического. Красное, пока задано вручную.
-Swipe sideways through your looks: the one in the middle is on. Hold a look to add it to Favourites (or, asking first, take it out). Swipe up or down on the strip or on the view's name for the next view. Above it: daylight or tungsten looks, colour or B&W, and a grid.	Листайте стили вбок: включён тот, что в середине. Удерживайте стиль, чтобы добавить его в избранное (или, после вопроса, убрать). Проведите вверх или вниз по полосе или по имени вида для следующего вида. Над ней: стили для дневного света или ламп накаливания, цвет или ЧБ и сетка.
 Its sound and vibration, each on its own: Settings › Controls › Feel.	Звук и вибрация, каждый отдельно: Настройки › Управление › Отклик.
-How exposure, shutter and ISO are set: dials or sliders, clicks, the volume keys. The shutter's sound and vibration each have their own switch.	Как задаются экспозиция, выдержка и ISO: диски или ползунки, щелчки, кнопки громкости. У звука и вибрации затвора свои переключатели.
-One look isn't film: Standard camera, in the Phone view, is the phone's own picture, with none of Safelight's film. The RAW is still kept, so you can develop that photo later with any film look (Settings › Looks › Develop).	Один стиль — не плёнка: «Стандартная камера» в виде «Телефон» — это собственная картинка телефона, без плёнки Safelight. RAW всё равно сохраняется, поэтому фото можно потом проявить с любым стилем плёнки (Настройки › Стили › Проявить).
-In photo mode it reads QR codes: a card at the bottom of the view lets you open or copy the link. EV sets the phone's own exposure. In video it records the phone's standard video.	В режиме фото она читает QR-коды: карточка внизу изображения позволяет открыть или скопировать ссылку. EV задаёт экспозицию самого телефона. В режиме видео записывается стандартное видео телефона.
 Notifications	Уведомления
-Favourites is the first view on the film strip: the looks you reach for. Hold any look to add it; hold a favourite to take it out (it asks first). Settings › Looks › Swipe views › Favourites picks them from a grid.	Избранное — первый вид на полосе плёнки: стили, к которым вы обращаетесь чаще всего. Удерживайте любой стиль, чтобы добавить его; удерживайте избранный, чтобы убрать (сначала будет вопрос). В Настройки › Стили › Виды для листания › Избранное их можно выбрать из сетки.
 A new install starts with one of each kind:	Новая установка начинается с одного стиля каждого вида:
-Portra 400: soft, warm colour negative; kind to skin, for people and everyday light.	Portra 400: мягкий тёплый цветной негатив; бережен к коже, для людей и повседневного света.
-CineStill 800T: tungsten cinema film; night streets and lamps, with red glow round lights.	CineStill 800T: киноплёнка для ламп накаливания; ночные улицы и фонари, с красным свечением вокруг огней.
-Kodak Tri-X 400: classic grainy black and white; street and strong light.	Kodak Tri-X 400: классическая зернистая чёрно-белая; улица и сильный свет.
-Kodachrome 64: slide film, deep and saturated; bright sun and blue skies.	Kodachrome 64: слайдовая плёнка, глубокая и насыщенная; яркое солнце и синее небо.
-Golden Haze: a styled look, warm and softly faded; golden hour and backlight.	Golden Haze: стилизация, тёплая и мягко выцветшая; золотой час и контровой свет.
 Version {0} is downloaded and ready to install.	Версия {0} скачана и готова к установке.
 Version {0} is available.	Доступна версия {0}.
 Downloading version {0}	Скачивается версия {0}
@@ -1822,7 +1793,6 @@ White balance: {0}, {1}. Tap to close the list	Баланс белого: {0}, {
 White balance: {0}, {1}. Tap to choose another	Баланс белого: {0}, {1}. Коснитесь, чтобы выбрать другой
 Point the camera at the scene: the capture is saved in 2 seconds	Наведите камеру на сцену: снимок сохранится через 2 секунды
 Report failed: {0}	Не удалось создать отчёт: {0}
-A short tour of what the latest updates added. Skip it at any step; Settings › App › What's new shows it again until you've seen it.	Короткий тур по тому, что добавили последние обновления. Его можно пропустить на любом шаге; Настройки › Приложение › Что нового покажет его снова, пока вы его не посмотрите.
 In Settings	В настройках
 There is more new in Settings: the tour goes on there.	В настройках есть ещё новое: тур продолжится там.
 Nothing new to show	Нечего нового показать
@@ -1837,9 +1807,42 @@ Light finish	Светлая отделка
 {0} came in one finish only: Dark shows it on its black covering.	{0} выпускалась только в одной отделке: тёмная тема показывает её на чёрной обтяжке.
 Dark: {0}. Light: {1}.	Тёмная: {0}. Светлая: {1}.
 Night and creative modes, natural look	Ночь и творческие режимы, естественный вид
-Night, HDR, Live ND, multi exposure, live composite and focus stack work with Standard camera too: they merge the phone's own pictures, so the photo keeps its natural look. The front camera and other lenses can use them as well.	Ночь, HDR, Live ND, мультиэкспозиция, Live Composite и фокус-стекинг работают и со стандартной камерой: они объединяют снимки самого телефона, поэтому фото сохраняет естественный вид. Их можно использовать и с передней камерой, и с другими объективами.
 This camera can't set its focus by hand	Эта камера не позволяет настроить фокус вручную
 This camera can't set its shutter speed by hand	Эта камера не позволяет настроить выдержку вручную
 Finish the multiple exposure with the camera it was started with	Завершите мультиэкспозицию той камерой, которой начали
 {0}: only with film looks. Standard camera is the phone's own picture.	{0}: только для плёночных стилей. Стандартная камера показывает снимок самого телефона.
 {0}: not available	{0}: недоступно
+Starting favourites	Стартовое избранное
+The looks you reach for, first on the film strip. Hold any look to add it; hold a favourite to take it out.	Ваши любимые образы, первые на плёночной ленте. Удерживайте образ, чтобы добавить его; удерживайте избранный, чтобы убрать.
+The phone's own picture, no film. The RAW is still kept, so you can develop it later with any look. In photo mode it reads QR codes.	Собственное изображение телефона, без плёнки. RAW всё равно сохраняется, и его можно проявить позже с любым образом. В режиме фото читает QR-коды.
+Warm, soft colour. People, everyday light.	Тёплый, мягкий цвет. Люди, обычный свет.
+Tungsten cinema film. Night, lamps, red glow.	Киноплёнка под лампы накаливания. Ночь, фонари, красное свечение.
+Grainy black and white. Street, strong light.	Зернистая чёрно-белая. Улица, яркий свет.
+Rich slide film. Sun and blue skies.	Насыщенная слайдовая плёнка. Солнце и синее небо.
+Warm and faded. Golden hour.	Тёплый и выцветший. Золотой час.
+A walk around Safelight in five short parts. Skip any part, or end the tour at any step.	Прогулка по Safelight в пяти коротких частях. Пропустите любую часть или завершите тур на любом шаге.
+Swipe sideways through your looks; the one in the middle is on. Swipe up or down for the next view.	Листайте образы в сторону; средний включён. Листайте вверх или вниз для следующего вида.
+Night, HDR, Live ND and the other creative modes work with Standard camera too, and the photo keeps its natural look. On every lens.	Ночь, HDR, Live ND и другие творческие режимы работают и со Стандартной камерой, а фото сохраняет естественный вид. На любом объективе.
+Auto exposure protects highlights, like film. Min shutter stops it going too slow.	Автоэкспозиция бережёт света, как плёнка. Мин. выдержка не даёт ей стать слишком длинной.
+Creative modes: Live ND, multi exposure, HDR and more.	Творческие режимы: Live ND, мультиэкспозиция, HDR и другие.
+Controls, the app's look, your looks and developing again: the tour goes on in Settings.	Управление, вид приложения, ваши образы и повторная проявка: тур продолжится в настройках.
+Photo and video each keep their own boxes and quick menus.	У фото и видео свои поля и быстрые меню.
+Swipe on the picture to open a menu. Change them in Settings › Controls › Gestures.	Проведите по изображению, чтобы открыть меню. Изменить: Настройки › Управление › Жесты.
+A short tour of what's new. Settings › App › What's new shows it again.	Короткий тур по новинкам. Настройки › Приложение › Что нового покажет его снова.
+Every page of settings. Search at the top finds any setting.	Все страницы настроек. Поиск вверху найдёт любую настройку.
+Every box on the shoot screen. Double-tap one to change it; hold and drag to swap two.	Каждое поле экрана съёмки. Дважды нажмите, чтобы изменить; удерживайте и перетащите, чтобы поменять два местами.
+What each swipe, tap and hold on the picture does.	Что делает каждое смахивание, касание и удержание на изображении.
+Your own menus of tiles. Open one with a Q box or a gesture.	Ваши меню плиток. Откройте полем Q или жестом.
+Dials or sliders, clicks, volume keys, shutter sound and vibration.	Колёса или ползунки, щелчки, кнопки громкости, звук и вибрация затвора.
+Pick a camera, then Dark, Light or Auto. Accent colour and typeface are here too.	Выберите камеру, затем Тёмная, Светлая или Авто. Здесь же цвет акцента и шрифт.
+Tune a look on your photos or live, next to another, and save it.	Настройте образ на своих фото или вживую, рядом с другим, и сохраните.
+Every look in folders. Hold to drag; + Add looks makes or imports one.	Все образы в папках. Удерживайте, чтобы перетащить; + Добавить образы создаёт или импортирует.
+The views on the film strip, in order. Switch them off or drag ≡ to move them.	Виды на плёночной ленте, по порядку. Отключайте их или перетаскивайте ≡.
+Live ND, multi exposure, HDR and more, plus graduated ND, bloom and mist.	Live ND, мультиэкспозиция, HDR и другие, а также градиентный ND, свечение и дымка.
+The creative modes:	Творческие режимы:
+In the Phone view of the film strip.	В виде «Телефон» на плёночной ленте.
+Long exposures in daylight.	Длинная выдержка при дневном свете.
+Several frames in one.	Несколько кадров в одном.
+Bright and dark both kept.	Сохраняются и света, и тени.
+Light trails and stars.	Световые следы и звёзды.
+Near and far both sharp.	Резко и вблизи, и вдали.

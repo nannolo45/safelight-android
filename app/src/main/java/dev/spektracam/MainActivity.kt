@@ -576,6 +576,16 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         else -> Boxes.qBoxNum(id)?.let { k -> Tr.t("Q{0}: your quick menu of tiles ({1}).").replace("{0}", "$k").replace("{1}", store.quickName(k)) }
     }
 
+    /** 1.5.168: the starting favourites (Store.START_FAVOURITES) as the walk's list: canister, name, a few words. */
+    private fun startingLooks(): List<ShootTour.Row> {
+        val words = listOf("Warm, soft colour. People, everyday light.", "Tungsten cinema film. Night, lamps, red glow.",
+            "Grainy black and white. Street, strong light.", "Rich slide film. Sun and blue skies.", "Warm and faded. Golden hour.")
+        return Store.START_FAVOURITES.mapIndexedNotNull { k, n ->
+            val e = (if (n.startsWith(LookLibrary.FILM_PREFIX)) lib.byId(n) else lib.looks.firstOrNull { it.name == n }) ?: return@mapIndexedNotNull null
+            ShootTour.Row(runCatching { Canister.drawable(e) }.getOrNull(), e.name, Tr.t(words[k]))
+        }
+    }
+
     /** Where the creative modes are on this person's screen, for the walk. */
     private fun creativeWhere(): String {
         val dirs = mapOf('u' to "Swipe up", 'r' to "Swipe right", 'd' to "Swipe down", 'l' to "Swipe left")
@@ -599,33 +609,32 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             ShootTour.Step(title, Tr.t(line) + "\n" + change, target = view, part = part)
         }
         val steps = ArrayList<ShootTour.Step>()
-        steps += ShootTour.Step("Your camera", "A walk around Safelight in parts: the look, the controls, gestures, exposure, and how to make it all yours. Skip a part you know, or end the tour at any step.")
+        steps += ShootTour.Step("Your camera", "A walk around Safelight in five short parts. Skip any part, or end the tour at any step.")
 
         // Part 1: the look.
         val pLook = "The look"
         steps += ShootTour.Step("The look in use", "The film look on the picture now. Tap its name to open your looks.",
             target = { findViewById(R.id.lookBox) }, next = "Open the looks", onNext = { toggleMenu("looks", 'u') }, part = pLook)
         steps += if (store.looksLayout == "strip") ShootTour.Step("The film strip",
-            "Swipe sideways through your looks: the one in the middle is on. Hold a look to add it to Favourites (or, asking first, take it out). Swipe up or down on the strip or on the view's name for the next view. Above it: daylight or tungsten looks, colour or B&W, and a grid.",
-            target = { tray }, onLeave = { closeMenu() }, part = pLook)
+            "Swipe sideways through your looks; the one in the middle is on. Swipe up or down for the next view.",
+            target = { tray }, onEnter = { if (openMenu != "looks") openMenu("looks", 'u') }, part = pLook)
             else ShootTour.Step("Your looks", "Tap a look to use it. Settings › Looks chooses film strip, grid, row or list.", target = { tray }, onLeave = { closeMenu() }, part = pLook)
         // 1.5.157 (Tom: "a little explainer about each [starting favourite] in the tutorial (also regarding favorites in general)").
+        // 1.5.168 (Tom: "a bit too wall of text"): two sentences, then the starting looks as a list on their own step.
         steps += ShootTour.Step("Favourites",
-            Tr.t("Favourites is the first view on the film strip: the looks you reach for. Hold any look to add it; hold a favourite to take it out (it asks first). Settings › Looks › Swipe views › Favourites picks them from a grid.") + "\n\n" +
-                Tr.t("A new install starts with one of each kind:") + "\n" +
-                Tr.t("Portra 400: soft, warm colour negative; kind to skin, for people and everyday light.") + "\n" +
-                Tr.t("CineStill 800T: tungsten cinema film; night streets and lamps, with red glow round lights.") + "\n" +
-                Tr.t("Kodak Tri-X 400: classic grainy black and white; street and strong light.") + "\n" +
-                Tr.t("Kodachrome 64: slide film, deep and saturated; bright sun and blue skies.") + "\n" +
-                Tr.t("Golden Haze: a styled look, warm and softly faded; golden hour and backlight."),
-            part = pLook, key = "favourites")
+            "The looks you reach for, first on the film strip. Hold any look to add it; hold a favourite to take it out.",
+            target = { tray }, onEnter = { if (openMenu != "looks") openMenu("looks", 'u') }, part = pLook, key = "favourites")
+        // Not in the walk of new steps (no key): the starting looks only matter on a new install.
+        val starters = startingLooks()
+        if (starters.isNotEmpty()) steps += ShootTour.Step("Starting favourites", "A new install starts with one of each kind:", part = pLook, rows = starters,
+            onEnter = { closeMenu() })
         // 1.5.157 (Tom: "add the stock camera explainer in the tutorial"): the Standard camera look of 1.5.149–1.5.155.
         steps += ShootTour.Step("Standard camera",
-            Tr.t("One look isn't film: Standard camera, in the Phone view, is the phone's own picture, with none of Safelight's film. The RAW is still kept, so you can develop that photo later with any film look (Settings › Looks › Develop).") + "\n" +
-                Tr.t("In photo mode it reads QR codes: a card at the bottom of the view lets you open or copy the link. EV sets the phone's own exposure. In video it records the phone's standard video."),
-            target = { findViewById(R.id.lookBox) }, part = pLook, key = "standard")
+            "The phone's own picture, no film. The RAW is still kept, so you can develop it later with any look. In photo mode it reads QR codes.",
+            target = { findViewById(R.id.lookBox) }, onEnter = { closeMenu() }, part = pLook, key = "standard",
+            rows = listOfNotNull(lib.byId("film:camera")?.let { e -> ShootTour.Row(runCatching { Canister.drawable(e) }.getOrNull(), e.name, Tr.t("In the Phone view of the film strip.")) }))
         steps += ShootTour.Step("Night and creative modes, natural look",
-            "Night, HDR, Live ND, multi exposure, live composite and focus stack work with Standard camera too: they merge the phone's own pictures, so the photo keeps its natural look. The front camera and other lenses can use them as well.",
+            "Night, HDR, Live ND and the other creative modes work with Standard camera too, and the photo keeps its natural look. On every lens.",
             target = { findViewById(R.id.lookBox) }, part = pLook, key = "phoneModes")
 
         // Part 2: every control, one at a time (Tom: "each element of the lower controls should be addressed individually").
@@ -644,7 +653,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         boxStep("Far right", boxes.getOrElse(Boxes.SMALL) { "none" }, { boxE }, pCtl)?.let { steps += it }
         steps += ShootTour.Step("Lens", Tr.t("{0}: tap for the next lens, hold to pick one.").replace("{0}", lensBtn?.text?.toString() ?: "1×"),
             target = { lensBtn?.takeIf { it.visibility == View.VISIBLE } }, part = pCtl)
-        steps += ShootTour.Step("Photo or video", "Switches between photo and video; each keeps its own boxes and quick menus.\nShown or hidden in Settings › Controls › Your screen.",
+        steps += ShootTour.Step("Photo or video", "Photo and video each keep their own boxes and quick menus.",
             target = { modeSwitchTop }, part = pCtl)
         steps += ShootTour.Step("Flip", "Front or back camera. A two-finger sideways swipe does the same.", target = { findViewById(R.id.flip) }, part = pCtl)
         steps += ShootTour.Step("Settings", "Everything else, including how to change all of the above. The last part of this tour goes there.", target = { findViewById(R.id.info) }, part = pCtl)
@@ -652,7 +661,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         // Part 3: gestures.
         val pGest = "Gestures"
         val dirName = mapOf('u' to "up", 'r' to "right", 'd' to "down", 'l' to "left")
-        steps += ShootTour.Step("Swipes on the view", "Swipe on the picture to open a menu; swipe or tap again to close it. Change them in Settings › Controls › Gestures.",
+        steps += ShootTour.Step("Swipes on the view", "Swipe on the picture to open a menu. Change them in Settings › Controls › Gestures.",
             target = { findViewById(R.id.previewFrame) }, part = pGest,
             gestures = listOf('u', 'r', 'd', 'l').map { d -> ShootTour.Gesture(d, 1, Tr.t("Swipe ${dirName[d]}: {0}").replace("{0}", Tr.t(Controls.menuName(store.dpad(d))))) })
         steps += ShootTour.Step("Taps and two fingers", "Change them in Settings › Controls › Gestures.", target = { findViewById(R.id.previewFrame) }, part = pGest, gestures = listOf(
@@ -664,13 +673,18 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
         // Part 4: exposure.
         steps += ShootTour.Step("Exposure and creative modes",
-            Tr.t("Auto exposure protects bright areas, like film. Min shutter, in the exposure menu, keeps it from going too slow.") + "\n" +
-                Tr.t("Creative modes: Live ND, graduated ND, multi exposure, live composite, HDR bracket, focus stack.") + " " + creativeWhere(),
-            part = "Exposure")
+            Tr.t("Auto exposure protects highlights, like film. Min shutter stops it going too slow.") + "\n" + Tr.t("The creative modes:") + " " + creativeWhere(),
+            part = "Exposure", rows = listOf(
+                Triple(R.drawable.ic_cr_nd, "Live ND", "Long exposures in daylight."),
+                Triple(R.drawable.ic_cr_multi, "Multi exposure", "Several frames in one."),
+                Triple(R.drawable.ic_cr_hdr, "HDR bracket", "Bright and dark both kept."),
+                Triple(R.drawable.ic_cr_comp, "Live composite", "Light trails and stars."),
+                Triple(R.drawable.ic_cr_stack, "Focus stack", "Near and far both sharp."),
+            ).map { (icon, name, line) -> ShootTour.Row(ContextCompat.getDrawable(this, icon), Tr.t(name), Tr.t(line), iconPad = 5f) })
 
         // Part 5: Settings has its own walk (SettingsActivity.startTour).
         steps += ShootTour.Step("Make it yours",
-            "Boxes, gestures and quick menus, the look of the app, your looks and the Look editor, and developing photos and videos again: the tour goes on in Settings, pointing at each.",
+            "Controls, the app's look, your looks and developing again: the tour goes on in Settings.",
             next = "Open Settings", part = "Make it yours",
             onNext = { startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_TOUR, true)) })
         if (onlyNew) {
@@ -678,7 +692,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val inSettings = WhatsNew.unseen(this).any { it.startsWith(WhatsNew.SETTINGS) }
             steps.clear()
             if (fresh.isEmpty() && !inSettings) { flash("Nothing new to show"); return }
-            steps += ShootTour.Step("What's new", "A short tour of what the latest updates added. Skip it at any step; Settings › App › What's new shows it again until you've seen it.")
+            steps += ShootTour.Step("What's new", "A short tour of what's new. Settings › App › What's new shows it again.")
             steps += fresh.map { it.copy(part = "What's new") }
             if (inSettings) steps += ShootTour.Step("In Settings", "There is more new in Settings: the tour goes on there.", next = "Open Settings",
                 onNext = { startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_TOUR, true).putExtra(SettingsActivity.EXTRA_ONLY_NEW, true)) })
@@ -6529,7 +6543,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.167"
+        const val VERSION = "1.5.168"
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"
