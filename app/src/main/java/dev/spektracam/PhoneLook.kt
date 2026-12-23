@@ -45,3 +45,86 @@ class PhoneTileDrawable(private val typeColour: Int) : Drawable() {
     override fun setColorFilter(cf: ColorFilter?) { p.colorFilter = cf }
     @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.OPAQUE
 }
+
+/**
+ * 1.5.167 (Tom: only bleach bypass has to be off with Standard camera): graduated ND, bloom and mist on the phone's own
+ * finished picture. That picture is display light with its highlights already squeezed under white, so the filters work
+ * on an estimate of the scene's light: [expand] opens the highlights again (white counts as one stop over, as in
+ * [Developer.highlights]), the filters act there with the film looks' own rules, and [compress] takes the result back.
+ * Where a filter changes nothing the pixel stays as it was. FilmRenderer (uPhoneFx) does the same on the preview.
+ */
+object PhoneFilters {
+    private const val KNEE = 0.6f
+    private const val BEND = 6.25f
+
+    /** Factor from display light to scene light for a pixel whose brightest channel is [m]. */
+    fun expand(m: Float): Float { if (m <= KNEE) return 1f; val d = m - KNEE; return (m + BEND * d * d) / m }
+
+    /** The way back: the factor for a pixel whose brightest channel is [m] in scene light. */
+    fun compress(m: Float): Float = if (m <= KNEE) 1f else (KNEE + (kotlin.math.sqrt(1f + 4f * BEND * (m - KNEE)) - 1f) / (2f * BEND)) / m
+
+    private const val ENC_N = 16384
+    private val ENC = FloatArray(ENC_N + 1) { i -> val l = i / ENC_N.toFloat(); 255f * (if (l <= 0.0031308f) l * 12.92f else 1.055f * Math.pow(l.toDouble(), 1 / 2.4).toFloat() - 0.055f) }
+
+    private fun scene(p: Int, out: FloatArray) {
+        val d = Developer.DEC
+        val r = d[(p shr 16) and 0xFF]; val g = d[(p shr 8) and 0xFF]; val b = d[p and 0xFF]
+        val k = expand(maxOf(r, g, b))
+        out[0] = r * k; out[1] = g * k; out[2] = b * k
+    }
+
+    /** One step of noise before rounding, so a soft fade over a plain sky doesn't show bands. */
+    private fun dither(x: Int, y: Int): Float { var h = x * 374761393 + y * 668265263; h = (h xor (h ushr 13)) * 1274126177; return ((h xor (h ushr 16)) and 0xFFFF) / 65536f }
+
+    /** Puts the filters into [px] (ARGB, sRGB-coded, [w]×[h], as the sensor lies; [rotation] = the sensor's, for the ND's line). */
+    fun apply(px: IntArray, w: Int, h: Int, gnd: Gnd?, rotation: Int, diffuse: List<Diffuse>) {
+        val maps = diffuse.filter { it.on }.map { Diffuse.map(it, (w + 1) / 2, (h + 1) / 2, 2, w, h) { cx, cy, out -> scene(px[cy * 2 * w + cx * 2], out) } }
+        val nd = gnd?.mapper(w, h, rotation)
+        if (maps.isEmpty() && nd == null) return
+        java.util.stream.IntStream.range(0, h).parallel().forEach { y ->
+            val c = FloatArray(3)
+            for (x in 0 until w) {
+                val i = y * w + x
+                val k = nd?.invoke(x, y) ?: 1f
+                if (maps.isEmpty() && k == 1f) continue
+                scene(px[i], c)
+                c[0] *= k; c[1] *= k; c[2] *= k
+                if (maps.isNotEmpty()) DiffMap.apply(maps, x, y, c)
+                val s = compress(maxOf(c[0], c[1], c[2])) * ENC_N
+                val n = dither(x, y)
+                fun code(v: Float) = (ENC[(v * s + 0.5f).toInt().coerceIn(0, ENC_N)] + n).toInt().coerceIn(0, 255)
+                px[i] = (px[i] and 0xFF000000.toInt()) or (code(c[0]) shl 16) or (code(c[1]) shl 8) or code(c[2])
+            }
+        }
+    }
+
+    /** The same on a bitmap, in its own colour space (the phone's JPEGs can be Display P3, which has sRGB's curve). */
+    fun apply(bm: android.graphics.Bitmap, gnd: Gnd?, rotation: Int, diffuse: List<Diffuse>): android.graphics.Bitmap {
+        if (gnd == null && diffuse.none { it.on }) return bm
+        val w = bm.width; val h = bm.height
+        // getPixels would convert to sRGB and cut the wider colours: the raw bytes (R, G, B, A) keep them.
+        val buf = java.nio.ByteBuffer.allocateDirect(w * h * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val argb = if (bm.config == android.graphics.Bitmap.Config.ARGB_8888) bm else bm.copy(android.graphics.Bitmap.Config.ARGB_8888, true).also { bm.recycle() }
+        argb.copyPixelsToBuffer(buf); buf.rewind()
+        val px = IntArray(w * h)
+        buf.asIntBuffer().get(px)
+        swapRb(px); apply(px, w, h, gnd, rotation, diffuse); swapRb(px)
+        buf.asIntBuffer().put(px); buf.rewind()
+        val out = if (argb.isMutable) argb else android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888, false, argb.colorSpace ?: android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB)).also { argb.recycle() }
+        out.copyPixelsFromBuffer(buf)
+        return out
+    }
+
+    private fun swapRb(px: IntArray) { for (i in px.indices) { val p = px[i]; px[i] = (p and 0xFF00FF00.toInt()) or ((p and 0xFF) shl 16) or ((p shr 16) and 0xFF) } }
+}
+
+/**
+ * 1.5.167: Min shutter with the phone's own exposure: what the phone chose ([exp], [iso]) taken at [minNs] instead, with
+ * the ISO making up for it; only at the top ISO the shutter stays slower. Null: the phone's choice is fast enough.
+ */
+fun minShutterSplit(exp: Long, iso: Int, minNs: Long, isoMax: Int, minExpNs: Long): Pair<Long, Int>? {
+    val s = maxOf(minNs, minExpNs)
+    if (minNs <= 0L || iso <= 0 || iso >= isoMax || exp <= s * 1.03) return null
+    val p = exp.toDouble() * iso
+    return if (p <= s.toDouble() * isoMax) s to Math.round(p / s).toInt() else (p / isoMax).toLong() to isoMax
+}

@@ -1820,10 +1820,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     // ---------- 1.5.48: graduated ND line on the preview ----------
 
-    private fun gndWanted() = !lib.working.phone && store.filterOn("gnd") && !store.videoOn && !front
+    private fun gndWanted() = store.filterOn("gnd") && !store.videoOn && !front
     /** 1.5.72: the bloom / mist filters in use (photo, either camera); 1.5.74: both may be on. */
     // 1.5.97 (Tom): also in video (preview, recording and the RAW negative's development), like the look's WB and bleach.
-    private fun diffuseWanted(): List<Diffuse> = if (lib.working.phone) emptyList() else
+    private fun diffuseWanted(): List<Diffuse> =
         listOfNotNull(store.bloom.takeIf { store.filterOn("bloom") && it.on }, store.mist.takeIf { store.filterOn("mist") && it.on })
     /** Puts the filters that are on into a shot (single photos and merges alike). */
     private fun applyFilters(shot: CameraController.Shot) {
@@ -3034,9 +3034,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     /** What is on, the mode first, then the filters (photo only). */
     // 1.5.97: video has no modes and no graduated ND, but the bloom / mist filters (their panel too).
-    // 1.5.165: with Standard camera the filters don't act, so they don't count as on.
-    private fun creativeActive(): List<String> = creativeStored().filter { !lib.working.phone || !Creative.isFilter(it) }
-    private fun creativeStored(): List<String> = if (store.videoOn) store.filters.filter { it == "bloom" || it == "mist" } else
+    private fun creativeActive(): List<String> = if (store.videoOn) store.filters.filter { it == "bloom" || it == "mist" } else
         (if (store.creative != "off") listOf(store.creative) else emptyList()) + store.filters
     private fun itemOn(id: String) = if (Creative.isFilter(id)) store.filterOn(id) else store.creative == id
     private fun setItem(id: String, on: Boolean) {
@@ -3113,12 +3111,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         }
         val r2 = cbarRow()
         col.addView(r2, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(5f) })
-        val film = !lib.working.phone
-        fun on(id: String) = film && store.filterOn(id)
-        if (!film) r2.alpha = TILE_OFF_ALPHA
-        cbarChips(r2, filters.map { (if (on(it.first)) "✓ " else "") + it.second to on(it.first) }) { i ->
+        cbarChips(r2, filters.map { (if (store.filterOn(it.first)) "✓ " else "") + it.second to store.filterOn(it.first) }) { i ->
             val id = filters[i].first
-            if (!film) { filmOnly(Creative.label(id)); return@cbarChips }
             creativeSet { val on = !store.filterOn(id); setItem(id, on); if (on) cbarFocus = id }
         }
         if (creativeActive().isEmpty()) {
@@ -3911,7 +3905,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     onChange = { isoIdx = it; camera.setManual(cameraShutterNs(), manualIso()); refreshPinnedValues() }, onDone = { refreshExpTiles() }, compact = side)
             }
             col.addView(v, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (side) 2f else 8f) })
-            if (expSel != "ev" && !side && !lib.working.phone) col.addView(minShutterRow())
+            if (expSel != "ev" && !side) col.addView(minShutterRow())
             return col
         }
         when (expSel) {
@@ -3924,7 +3918,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 Ui.chip(this, n, i == isoIdx) { isoIdx = i; camera.setManual(cameraShutterNs(), manualIso()); refreshPinnedValues(); refreshOpenMenu() }
             }).also { keepStrip("exp.iso", it, isoIdx) })
         }
-        if (expSel != "ev" && !side && !lib.working.phone) col.addView(minShutterRow())
+        if (expSel != "ev" && !side) col.addView(minShutterRow())
         return col
     }
 
@@ -6085,7 +6079,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
      */
     private suspend fun quickPicture(job: ShotStore.Job): Bitmap {
         val shot = job.shot; val recipe = job.recipe; val opts = optionsOf(job)
-        if (recipe.phone && shot.jpeg.isNotEmpty()) return phoneBitmap(shot, opts.frameRatio, QUICK_BIN)
+        if (recipe.phone && shot.jpeg.isNotEmpty()) return phoneBitmap(shot, opts, QUICK_BIN)
         val lk = if (recipe.phone) recipe.simLook(job.look.ev) else job.look
         val lut = Luts.get(this, recipe.base, opts.p3, recipe.paper)
         val dk = lk.copy(grain = lk.grain * Look.isoGrain((shot.iso ?: 100).toFloat(), lk.filmIso))
@@ -6105,20 +6099,22 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         return cropToFrame(uprightBitmap(outBitmap(px, w, h, opts.p3), shot.rotation, shot.mirror), opts.frameRatio)
     }
 
-    /** The phone's JPEG as a picture: upright, in the chosen frame, in its own colours; [sample] shrinks it. */
-    private fun phoneBitmap(shot: CameraController.Shot, ratio: Float, sample: Int): Bitmap {
-        val bm = BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: error("Couldn't decode capture")
-        return cropToFrame(uprightBitmap(bm, shot.rotation, shot.mirror), ratio)
+    private fun sensorTurn(opts: SaveOptions) = opts.cond?.sensorOrientation ?: camInfo?.sensorOrientation ?: 90
+
+    /** The phone's JPEG as a picture: with the shot's filters, upright, in the chosen frame, in its own colours; [sample] shrinks it. */
+    private fun phoneBitmap(shot: CameraController.Shot, opts: SaveOptions, sample: Int): Bitmap {
+        val bm = BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, BitmapFactory.Options().apply { inSampleSize = sample; inMutable = true }) ?: error("Couldn't decode capture")
+        return cropToFrame(uprightBitmap(PhoneFilters.apply(bm, shot.gnd, sensorTurn(opts), shot.diffuse), shot.rotation, shot.mirror), opts.frameRatio)
     }
 
     /**
      * 1.5.149: the finished photo of the Standard camera look, and its orientation tag: the phone's JPEG byte for byte
-     * where the whole frame is kept, else turned and cut to the frame.
+     * where the whole frame is kept and no filter is on, else filtered, turned and cut to the frame.
      */
     private fun phoneFile(shot: CameraController.Shot, opts: SaveOptions): Pair<ByteArray, Int> {
         val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, it) }
-        if (phoneJpegAsIs(b.outWidth, b.outHeight, opts.frameRatio, shot.mirror)) return shot.jpeg to CameraController.exifOrientation(shot.rotation, false)
-        val bm = phoneBitmap(shot, opts.frameRatio, 1)
+        if (shot.gnd == null && shot.diffuse.none { it.on } && phoneJpegAsIs(b.outWidth, b.outHeight, opts.frameRatio, shot.mirror)) return shot.jpeg to CameraController.exifOrientation(shot.rotation, false)
+        val bm = phoneBitmap(shot, opts, 1)
         val out = java.io.ByteArrayOutputStream(8 shl 20)
         check(bm.compress(Bitmap.CompressFormat.JPEG, maxOf(opts.quality, 97), out)) { "JPEG not written" }
         bm.recycle()
@@ -6182,10 +6178,11 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val source: String
         var developed: Bitmap = if (phone != null) {
             source = "the phone's JPEG"
-            phoneBitmap(shot, opts.frameRatio, 4)  // for the thumbnail only
+            phoneBitmap(shot, opts, 4)  // for the thumbnail only
         } else if (merge != null) {
             source = "the phone's JPEGs$nightTag"
-            cropToFrame(uprightBitmap(outBitmap(merge, night!!.pw, night.ph, false), shot.rotation, shot.mirror), opts.frameRatio)
+            PhoneFilters.apply(merge, night!!.pw, night.ph, shot.gnd, sensorTurn(opts), shot.diffuse)
+            cropToFrame(uprightBitmap(outBitmap(merge, night.pw, night.ph, false), shot.rotation, shot.mirror), opts.frameRatio)
         } else if (raw != null && night?.pixels == null) {
             source = "RAW$nightTag"
             // 1.5.47: a multiple exposure, composite or HDR merge doesn't look like its first frame's JPEG (Tom: the first
@@ -6532,7 +6529,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.166"
+        const val VERSION = "1.5.167"
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"

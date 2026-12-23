@@ -661,6 +661,7 @@ class FilmRenderer(
             GLES30.glUniform3f(GLES30.glGetUniformLocation(diffSrcProgram, "uWb"), wbGain[0], wbGain[1], wbGain[2])
             GLES30.glUniform3f(GLES30.glGetUniformLocation(diffSrcProgram, "uFloor"), floorS[0], floorS[1], floorS[2])
             GLES30.glUniform1i(GLES30.glGetUniformLocation(diffSrcProgram, "uHl"), if (lutFilm) 1 else 0)
+            GLES30.glUniform1f(GLES30.glGetUniformLocation(diffSrcProgram, "uPhone"), if (phone && !rawInput) previewGain else 0f)
             GLES30.glUniform1i(GLES30.glGetUniformLocation(diffSrcProgram, "uMist"), if (d.mist) 1 else 0)
             GLES30.glUniform1i(GLES30.glGetUniformLocation(diffSrcProgram, "uEnc"), if (diffEnc) 1 else 0)
             GLES30.glUniform2f(GLES30.glGetUniformLocation(diffSrcProgram, "uCell"), 0.25f / diffW, 0.25f / diffH)
@@ -1040,6 +1041,7 @@ class FilmRenderer(
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uDarkT"), Look.darkChromaT(frameIso))
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uStrength"), lk.strength)
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uPhoneGain"), if (phone && !rawInput) previewGain else 1f)
+        GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uPhoneFx"), if (phone && !rawInput && (dfs.isNotEmpty() || gnd != null)) 1 else 0)
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uGrain"), if (noGrain) 0f else Look.isoGrain(frameIso.toFloat(), lk.filmIso) * (if (lutTwo) lk.grainDev * Look.GRAIN_T else lk.grainDev * Look.GRAIN_AMP))
         val dv = curLut?.develop(lk.push, lk.filtWarm, lk.filtTint)
         GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uDevOn"), if (dv != null) 1 else 0)
@@ -1612,6 +1614,7 @@ uniform mat3 uCal;
 uniform vec3 uWb;
 uniform vec3 uFloor;
 uniform int uHl;
+uniform float uPhone; // > 0: the phone's own picture, at this gain (PhoneFilters)
 uniform int uMist;
 uniform int uEnc;
 uniform vec2 uCell;
@@ -1645,6 +1648,12 @@ float diffW(float y) {
 vec3 src(vec2 p) {
     vec3 raw = clamp(texture(uCam, (uTexMatrix * vec4(p, 0.0, 1.0)).xy).rgb, 0.0, 1.0);
     vec3 c = camSrgb(raw);
+    if (uPhone > 0.0) {
+        vec3 p1 = clamp(dec(c) * uPhone, 0.0, 1.0);
+        float pm = max(p1.r, max(p1.g, p1.b));
+        if (pm > 0.6) p1 *= (pm + 6.25 * (pm - 0.6) * (pm - 0.6)) / pm;
+        return p1 * diffW(dot(p1, LUM));
+    }
     float xi = clamp(dot(c, LUM), 0.0, 1.0) * 16.0;
     int i0 = min(int(xi), 15);
     float cg = mix(uCalCurve[i0], uCalCurve[i0 + 1], xi - float(i0));
@@ -1986,6 +1995,7 @@ uniform float uAspect;
 uniform int uBypass;
 uniform int uNoDither;
 uniform int uShowRaw;
+uniform int uPhoneFx;
 uniform float uContrast;
 uniform float uSat;
 uniform float uVib;
@@ -2153,6 +2163,28 @@ vec3 aids(vec3 o) {
     }
     return o;
 }
+// 1.5.48 graduated ND (Gnd.factor): u right, v down in the shown frame.
+float gndF() {
+    float gd = (vRaw.x - uGndC.x) * uGndC.z * uGnd.x + ((1.0 - vRaw.y) - uGndC.y) * uGnd.y;
+    return exp2(-uGnd.z * smoothstep(-uGnd.w, uGnd.w, gd));
+}
+// 1.5.72: bloom / mist filter on the scene light (DiffMap.apply); 1.5.74: both may be on.
+vec3 diffMix(vec3 l) {
+    vec3 da = texture(uDiffA, vRaw).rgb; vec3 db = texture(uDiffB, vRaw).rgb;
+    vec3 dc = texture(uDiffC, vRaw).rgb; vec3 dd = texture(uDiffD, vRaw).rgb;
+    if (uDiffEnc == 1) { da = 16.0 * da * da; db = 16.0 * db * db; dc = 16.0 * dc * dc; dd = 16.0 * dd * dd; }
+    return l * (1.0 - uDiff.x - uDiff2.x) + uDiff.y * da + uDiff.z * db + uDiff2.y * dc + uDiff2.z * dd;
+}
+// 1.5.167: the filters on the phone's own picture (PhoneFilters: expand, filter, compress).
+vec3 phoneFx(vec3 x) {
+    float m = max(x.r, max(x.g, x.b));
+    if (m > 0.6) x *= (m + 6.25 * (m - 0.6) * (m - 0.6)) / m;
+    if (uGnd.z > 0.0) x *= gndF();
+    if (uDiff.x + uDiff.y + uDiff.z > 0.0) x = diffMix(x);
+    m = max(x.r, max(x.g, x.b));
+    if (m > 0.6) x *= (0.6 + (sqrt(1.0 + 25.0 * (m - 0.6)) - 1.0) / 12.5) / m;
+    return clamp(x, 0.0, 1.0);
+}
 void main() {
     vec3 raw = camRaw(vRaw);
     vec3 c = camSrgb(raw);
@@ -2176,17 +2208,9 @@ void main() {
     if (uHl == 1) cl = hl(cl);
     vec3 lin = max(uCal * (cl * cg) - uFloor, 0.0) * mix(uWb, vec3(dot(uWb, LUM)), cw);
     if (uGnd.z > 0.0) {
-        // 1.5.48 graduated ND (Gnd.factor): u right, v down in the shown frame.
-        float gd = (vRaw.x - uGndC.x) * uGndC.z * uGnd.x + ((1.0 - vRaw.y) - uGndC.y) * uGnd.y;
-        lin *= exp2(-uGnd.z * smoothstep(-uGnd.w, uGnd.w, gd));
+        lin *= gndF();
     }
-    if (uDiff.x + uDiff.y + uDiff.z > 0.0) {
-        // 1.5.72: bloom / mist filter on the scene light, before halation (DiffMap.apply); 1.5.74: both may be on.
-        vec3 da = texture(uDiffA, vRaw).rgb; vec3 db = texture(uDiffB, vRaw).rgb;
-        vec3 dc = texture(uDiffC, vRaw).rgb; vec3 dd = texture(uDiffD, vRaw).rgb;
-        if (uDiffEnc == 1) { da = 16.0 * da * da; db = 16.0 * db * db; dc = 16.0 * dc * dc; dd = 16.0 * dd * dd; }
-        lin = lin * (1.0 - uDiff.x - uDiff2.x) + uDiff.y * da + uDiff.z * db + uDiff2.y * dc + uDiff2.z * dd;
-    }
+    if (uDiff.x + uDiff.y + uDiff.z > 0.0) lin = diffMix(lin); // before halation
     if (uHal > 0.001) {
         // 1.5.79: one map per film layer, each with its own spread and share (Look.halTint).
         vec3 h = texture(uHalo, vRaw).rgb * 4.0;
@@ -2307,6 +2331,7 @@ void main() {
     }
     // 1.5.149: manual exposure on the phone's own picture (strength 0).
     if (uPhoneGain != 1.0) c = enc(clamp(dec(c) * uPhoneGain, 0.0, 1.0));
+    if (uPhoneFx == 1) c = enc(phoneFx(dec(clamp(c, 0.0, 1.0))));
     // 1.5.152: at strength 0 the film side isn't mixed in at all (0 x an invalid value would still be black).
     fragColor = vec4(aids(dither(uStrength > 0.0 ? mix(c, clamp(f, 0.0, 1.0), uStrength) : c)), 1.0);
 }"""

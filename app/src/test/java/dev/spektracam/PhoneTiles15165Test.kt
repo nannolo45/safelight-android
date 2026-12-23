@@ -64,7 +64,9 @@ class PhoneTiles15165Test {
         val before = prefs()
         for (id in QuickMenu.FILM_ONLY) { assertEquals(id, "—" to false, state(id)); tap(id); assertEquals(id, "—" to false, state(id)) }
         assertEquals(before, prefs())
-        assertEquals("Off" to false, state("creative"))
+        // 1.5.167 (Tom): the filters and Min shutter work with Standard camera too.
+        for (id in listOf("minss", "c_gnd", "c_bloom", "c_mist", "creative")) assertTrue(id, state(id).second)
+        assertEquals(3, (call("creativeActive") as List<*>).size); assertEquals(2, (call("diffuseWanted") as List<*>).size); assertTrue(call("gndWanted") as Boolean)
         lib.activate("film:portra400")
         assertEquals(film, QuickMenu.FILM_ONLY.associateWith { state(it) })
         assertEquals(3, (call("creativeActive") as List<*>).size)
@@ -91,7 +93,7 @@ class PhoneTiles15165Test {
             File("build/phonetiles").apply { mkdirs() }.resolve("$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
             val tiles = (0 until v.childCount).flatMap { r -> (v.getChildAt(r) as ViewGroup).let { row -> (0 until row.childCount).map { row.getChildAt(it) as ViewGroup } } }
             val dash = tiles.filter { t -> t.alpha < 1f }
-            assertEquals(name, if (name == "film") 0 else 5, dash.size)
+            assertEquals(name, if (name == "film") 0 else 4, dash.size)
             for (t in dash) assertEquals("—", (t.getChildAt(1) as TextView).text.toString())
         }
     }

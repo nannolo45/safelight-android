@@ -44,7 +44,7 @@ object QuickMenu {
      * tiles that act on Safelight's film or its own exposure and noise reduction. Standard camera uses none of those, so
      * they are unavailable there; their settings are kept for the next film look.
      */
-    val FILM_ONLY = setOf("grain", "finish", "bleach", "colour", "minss", "c_gnd", "c_bloom", "c_mist", "vgrain", "vnr")
+    val FILM_ONLY = setOf("grain", "finish", "bleach", "colour", "vgrain", "vnr")
     fun available(id: String, phoneLook: Boolean) = !phoneLook || id !in FILM_ONLY
 
     fun isTile(id: String?) = TILES.any { it.id == id }
