@@ -1848,3 +1848,18 @@ The tour stays at the top of Settings whenever you want it again.	Тур все�
 Show me around, at the top of Settings, has the whole tour.	Полный тур — «Показать всё» вверху настроек.
 Every page of settings. Search finds any setting; the tour stays at the top.	Все страницы настроек. Поиск найдёт любую настройку; тур всегда вверху.
 A short tour of what's new. What's new, at the top of Settings, shows it again.	Короткий тур по новинкам. «Что нового» вверху настроек покажет его снова.
+Learned ✓	Изучено ✓
+Not yet	Пока нет
+Back flash	Задняя вспышка
+Front screen	Фронтальный экран
+Not learned yet	Ещё не изучено
+About {0} K	Около {0} K
+a little green	слегка зелёный
+a little magenta	слегка пурпурный
+From 1 photo	По 1 фото
+From {0} photos	По {0} фото
+The back flash learns its colour from its pre-flash and from RAW photos lit mostly by it; the screen flash from RAW selfies in a dark room. Until then daylight is used.	Задняя вспышка узнаёт свой цвет по предвспышке и по RAW-снимкам, освещённым в основном ею; вспышка экрана — по RAW-селфи в тёмной комнате. До тех пор используется дневной свет.
+Learn again	Изучить заново
+Learn the flash colours again?	Изучить цвета вспышки заново?
+Forgets what the back flash and the screen flash have learned. Daylight is used until the next flash photos.	Забывает, что узнали задняя вспышка и вспышка экрана. До следующих снимков со вспышкой используется дневной свет.
+Flash colours forgotten	Цвета вспышки забыты

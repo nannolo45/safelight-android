@@ -105,4 +105,17 @@ class FlashWb1565Test {
         val (ab, gm) = FlashWb.offsets(m, d65)
         assertEquals(0.3, ab, 1e-4); assertEquals(0.2, gm, 1e-4)
     }
+
+    @Test fun settingsWordsForLearnedColours() {
+        assertEquals("a little green", FlashWb.tintWords(0.1)); assertEquals("green", FlashWb.tintWords(0.22))
+        assertEquals("magenta", FlashWb.tintWords(-0.2)); assertEquals(null, FlashWb.tintWords(0.01))
+        assertEquals(4200, FlashWb.roundK(4183f)); assertEquals(0, FlashWb.roundK(Float.NaN))
+    }
+
+    @Test fun screenMayBeBluerThanTheLed() {
+        val d65 = floatArrayOf(0.459f, 1f, 0.694f)
+        val blue = FlashWb.fromOffsets(d65, -0.5, 0.0)
+        assertEquals(-0.5, FlashWb.offsets(FlashWb.bound(blue, d65, FlashWb.SCREEN_AB_MIN), d65).first, 1e-4)
+        assertEquals(FlashWb.AB_MIN, FlashWb.offsets(FlashWb.bound(blue, d65), d65).first, 1e-4)
+    }
 }

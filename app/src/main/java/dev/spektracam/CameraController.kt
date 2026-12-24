@@ -148,6 +148,8 @@ class CameraController(private val context: Context, private val listener: Liste
         @Volatile var previewGrab: android.graphics.Bitmap? = null
         /** 1.5.27: the flash lit it: its white balance is measured on the photo, not taken from the preview. */
         @Volatile var flashLit: Boolean = false
+        /** 1.5.173: lit by the front screen flash and given the screen's white balance (no further estimate). */
+        @Volatile var screenWb: Boolean = false
         /** 1.5.48: graduated ND to develop with (null = none). */
         @Volatile var gnd: Gnd? = null
         /** 1.5.72: bloom / mist filter to develop with (null = none). */
@@ -322,9 +324,6 @@ class CameraController(private val context: Context, private val listener: Liste
     private var torchRoomGains: FloatArray? = null
     private val torchCasts = ArrayList<FloatArray>()
     /** 1.5.65: the LED's learned colour (camera-native neutral) for this camera, and how many measurements made it. */
-    private var flashLed: FloatArray? = null
-    private var flashLedCount = 0
-    private var flashLedCamera: String? = null
     /** The opened camera's id (for the LED's learned colour). */
     @Volatile private var cameraId = ""
     /** 1.5.71: the lens to open for its side ([Lenses]); null or the other side = that side's first camera. */
@@ -335,34 +334,59 @@ class CameraController(private val context: Context, private val listener: Liste
     @Volatile private var manualSensor = true
     /** 1.5.71: the open lens's id (for per-lens learned data such as the flash colour). */
     val openCameraId get() = cameraId
-    private val ledPrefs by lazy { context.getSharedPreferences("flash_led3", Context.MODE_PRIVATE) }
-    private fun loadFlashLed() {
-        val id = cameraId
-        if (flashLedCamera == id) return
-        flashLedCamera = id
-        val r = ledPrefs.getFloat("r_$id", 0f); val b = ledPrefs.getFloat("b_$id", 0f)
-        flashLed = if (r > 0f && b > 0f) floatArrayOf(r, 1f, b) else null
-        flashLedCount = ledPrefs.getInt("n_$id", 0)
+    private val ledPrefs by lazy { context.getSharedPreferences(FlashWb.PREFS, Context.MODE_PRIVATE) }
+    /**
+     * 1.5.173: a learned light per camera: the back LED (prefix "") and the front camera's screen flash ("s"). Stored
+     * as r_/b_/n_ (+ prefix) and the camera id; Settings › Photo › Training shows them and can start them again
+     * (it bumps "gen", read here before each use).
+     */
+    private inner class LearnedLight(val prefix: String) {
+        var value: FloatArray? = null
+        var count = 0
+        private var camera: String? = null
+        private var gen = -1
+        fun load() {
+            val id = cameraId; val g = ledPrefs.getInt("gen", 0)
+            if (camera == id && gen == g) return
+            camera = id; gen = g
+            val r = ledPrefs.getFloat("${prefix}r_$id", 0f); val b = ledPrefs.getFloat("${prefix}b_$id", 0f)
+            value = if (r > 0f && b > 0f) floatArrayOf(r, 1f, b) else null
+            count = ledPrefs.getInt("${prefix}n_$id", 0)
+        }
+        fun learn(m: FloatArray) {
+            val l = FlashWb.learn(value, count, m)
+            value = l; count = (count + 1).coerceAtMost(1000)
+            ledPrefs.edit().putFloat("${prefix}r_$cameraId", l[0]).putFloat("${prefix}b_$cameraId", l[2]).putInt("${prefix}n_$cameraId", count).apply()
+        }
     }
+    private val led = LearnedLight("")
+    private val screenLight = LearnedLight("s")
+    private val flashLed: FloatArray? get() { led.load(); return led.value }
+    private val flashLedCount: Int get() = led.count
     /** One more measurement of the LED's colour (any thread; stored on the camera thread). */
     private fun learnFlashLed(n: FloatArray, from: String, keepGm: Boolean) {
         val ref = flashNeutral() ?: return
-        loadFlashLed()
+        led.load()
         // 1.5.172: a pre-flash teaches only amber–blue (the preview's green–magenta reading is unreliable); a RAW photo
         // lit mostly by the flash teaches both, within [FlashWb.bound]. Older learned values (flash_led2, held at
         // daylight's green and at most +0.3 warm) are dropped.
-        val m = FlashWb.bound(if (keepGm) FlashWb.withGm(n, flashLed ?: ref, ref) else n, ref)
-        val l = FlashWb.learn(flashLed, flashLedCount, m)
-        flashLed = l; flashLedCount = (flashLedCount + 1).coerceAtMost(1000)
-        ledPrefs.edit().putFloat("r_$cameraId", l[0]).putFloat("b_$cameraId", l[2]).putInt("n_$cameraId", flashLedCount).apply()
+        val m = FlashWb.bound(if (keepGm) FlashWb.withGm(n, led.value ?: ref, ref) else n, ref)
+        led.learn(m)
+        val l = led.value!!
         Log.i(TAG, "flash LED colour from %s: %.3f/1/%.3f (clamped %.3f/%.3f, D65 %.3f/%.3f) → learned %.3f/%.3f after %d".format(java.util.Locale.US,
-            from, n[0], n[2], m[0], m[2], ref[0], ref[2], l[0], l[2], flashLedCount))
+            from, n[0], n[2], m[0], m[2], ref[0], ref[2], l[0], l[2], led.count))
     }
     /** The flash's colour: the LED's learned one, else the calibration's daylight. */
     private fun ledNeutral(): FloatArray? {
-        loadFlashLed()
+        led.load()
         val ref = flashNeutral() ?: return null
-        return flashLed?.let { FlashWb.bound(it, ref) } ?: ref
+        return led.value?.let { FlashWb.bound(it, ref) } ?: ref
+    }
+    /** 1.5.173: the front screen flash's colour: learned from screen-lit RAW selfies, else the calibration's daylight. */
+    private fun screenNeutral(): FloatArray? {
+        screenLight.load()
+        val ref = flashNeutral() ?: return null
+        return screenLight.value?.let { FlashWb.bound(it, ref, FlashWb.SCREEN_AB_MIN) } ?: ref
     }
     /** The torch is lit on the preview for the pre-flash; our AE and white balance hold still meanwhile. */
     @Volatile private var torchMetering = false
@@ -1867,10 +1891,11 @@ class CameraController(private val context: Context, private val listener: Liste
     private var pressNow = 0L
 
     /** [deviceOrientation]: OrientationEventListener degrees, rounded to 0/90/180/270. [press] comes back as [Shot.press]. */
-    fun capture(deviceOrientation: Int, wantRaw: Boolean, press: Long = 0L) {
+    fun capture(deviceOrientation: Int, wantRaw: Boolean, press: Long = 0L, screenLit: Boolean = false) {
         val h = handler ?: return
         h.post {
             pressNow = press
+            screenNext = screenLit
             settingUp = session != null
             // 1.5.27: our own flash: one request with our shutter / ISO and the flash pulse, fired at once (no pre-flash
             // sequence between the press and the picture). A pre-flash still running is cut short.
@@ -1906,6 +1931,52 @@ class CameraController(private val context: Context, private val listener: Liste
         }
     }
 
+    /** 1.5.173: the next photo is lit by the front screen flash ([capture]'s screenLit). */
+    private var screenNext = false
+
+    /**
+     * 1.5.173 (Tom: front screen-flash photos bluish; DNG SPK_20261224_015920, 1/30 ISO 6400): the photo took the
+     * preview's lamp gains (AsShotNeutral 0.82/0.36) while the screen lit the face; the frame's own white sat at
+     * 0.585/0.640, just past how far the frame measurement may move from its start, so it fell back to the lamp's.
+     * A screen-lit photo now starts from the screen's colour (learned, else the calibration's daylight), mixed with
+     * the room's in brighter rooms.
+     */
+    private fun applyScreenWb(b: CaptureRequest.Builder): FloatArray? {
+        val ns = screenNeutral() ?: return null
+        val ev = ambientEv()
+        val share = if (ev.isNaN()) 1f else ((OwnFlash.AUTO_EV + 1f - ev) / 3f).coerceIn(0.5f, 1f)
+        val na = pwb?.neutral()
+        val n = if (na == null) ns else FlashWb.mix(ns, na, share)
+        Log.i(TAG, "screen flash WB: screen %.3f/%.3f (%s), share %.2f → %.3f/%.3f".format(java.util.Locale.US, ns[0], ns[2],
+            if (screenLight.value != null) "learned from ${screenLight.count}" else "D65", share, n[0], n[2]))
+        val (i1, i2) = ill(); val m = calMats()
+        val ccm = SensorColor.ccm(m[0], m[1], m[2], m[3], i1, i2, n) ?: return null
+        b.set(CaptureRequest.CONTROL_AWB_MODE, CaptureRequest.CONTROL_AWB_MODE_OFF)
+        b.set(CaptureRequest.COLOR_CORRECTION_MODE, CaptureRequest.COLOR_CORRECTION_MODE_TRANSFORM_MATRIX)
+        b.set(CaptureRequest.COLOR_CORRECTION_GAINS, android.hardware.camera2.params.RggbChannelVector(1f / n[0], 1f, 1f, 1f / n[2]))
+        val r = Array(9) { android.util.Rational(Math.round(ccm[it] * 10000f), 10000) }
+        b.set(CaptureRequest.COLOR_CORRECTION_TRANSFORM, android.hardware.camera2.params.ColorSpaceTransform(r))
+        return n
+    }
+
+    /** 1.5.173: a screen-lit RAW photo develops from its frame's white, measured from the screen's colour; dark rooms teach it. */
+    private fun screenFrameWb(frame: RawFrame, cap: InFlight) {
+        val planned = cap.flashWb ?: return
+        val read = try { RawNeutral.estimate(frame, planned) } catch (e: Exception) { null } ?: return
+        if (read.any { !(it > 0f) }) return
+        val nn = floatArrayOf(read[0] / read[1], 1f, read[2] / read[1])
+        Log.i(TAG, "screen flash photo WB: planned %.3f/%.3f, frame %.3f/%.3f, scene EV %.1f".format(java.util.Locale.US, planned[0], planned[2], nn[0], nn[2], cap.sceneEv))
+        rebalanceToFrame(frame, nn, cap.chars, adopt = false)
+        if (cap.sceneEv < FlashWb.SCREEN_LEARN_EV && cap.cameraId == cameraId) handler?.post {
+            if (cap.cameraId != cameraId) return@post
+            val ref = flashNeutral() ?: return@post
+            screenLight.load()
+            val m = FlashWb.bound(nn, ref, FlashWb.SCREEN_AB_MIN)
+            screenLight.learn(m)
+            Log.i(TAG, "screen flash colour learned %.3f/%.3f after %d".format(java.util.Locale.US, screenLight.value!![0], screenLight.value!![2], screenLight.count))
+        }
+    }
+
     private fun captureNow(deviceOrientation: Int, wantRaw: Boolean, fire: Boolean, flashPlan: Pair<Long, Int>? = null) {
         val h = handler ?: return
         run {
@@ -1922,6 +1993,9 @@ class CameraController(private val context: Context, private val listener: Liste
             // [inFlight]; images and results are matched to captures in request order (each stream delivers in order).
             val cap = InFlight(useRaw, rotation, ratio, c, front, fire).also { it.roomGains = pwb?.gains?.let { g -> floatArrayOf(g[0], g[2]) }; it.press = pressNow }
             lastFlashWb = null
+            val screen = screenNext && front && flashPlan == null
+            screenNext = false
+            cap.screen = screen; cap.sceneEv = ambientEv(); cap.cameraId = cameraId
             inFlight.addLast(cap)
             settingUp = false
             inFlightCount = inFlight.size
@@ -1951,6 +2025,7 @@ class CameraController(private val context: Context, private val listener: Liste
                     applyFlashStill(b, fire)
                     // 1.5.65: both manual with the flash: the flash's white balance too (it used to keep the room's).
                     if (fire && ownFlash && flashWbWanted && flashMode != "torch") applyFlashWb(b)
+                    if (cap.screen && flashWbWanted && manualPost) cap.flashWb = applyScreenWb(b)
                 }
                 b.set(CaptureRequest.JPEG_ORIENTATION, 0) // we rotate ourselves, RAW and JPEG alike
                 b.set(CaptureRequest.JPEG_QUALITY, 100.toByte())
@@ -2090,6 +2165,10 @@ class CameraController(private val context: Context, private val listener: Liste
         /** 1.5.35: part of a light trail (0 = the room's frame, 1 = the flash frame). */
         var trail: TrailJoin? = null
         var trailPart = 0
+        /** 1.5.173: lit by the front screen flash; scene EV and camera at the press. */
+        var screen = false
+        var sceneEv = Float.NaN
+        var cameraId = ""
         var press = 0L
         var jpeg: ByteArray? = null
         var raw: RawCopy? = null
@@ -2196,13 +2275,15 @@ class CameraController(private val context: Context, private val listener: Liste
                 if (copy != null) try {
                     frame = extractRaw(copy, cap.chars, res)
                     dng = dngCreator(cap.chars, res, cap.rotation, cap.front, frame, flash = cap.flash && cap.flashWb != null)
-                    if (!cap.flash && dng != null) rebalanceToFrame(frame, dngNeutrals[dng], cap.chars)
+                    if (cap.screen && cap.flashWb != null && dng != null) screenFrameWb(frame, cap)
+                    else if (!cap.flash && dng != null) rebalanceToFrame(frame, dngNeutrals[dng], cap.chars)
                     else if (cap.flash && dng != null && res.get(CaptureResult.FLASH_STATE).let { it == CaptureResult.FLASH_STATE_FIRED || it == CaptureResult.FLASH_STATE_PARTIAL || it == null }) flashFrameWb(frame, dngNeutrals[dng], cap)
                 } catch (e: Exception) { Log.e(TAG, "RAW handling failed", e) }
                 val shot = Shot(jb, frame, dng, cap.rotation, cap.front, res.get(CaptureResult.SENSOR_EXPOSURE_TIME), res.get(CaptureResult.SENSOR_SENSITIVITY), cap.ratio, resultCompEv(res), decodeOf(res))
                 shot.ownStillNr = !cap.useRaw && res.get(CaptureResult.NOISE_REDUCTION_MODE).let { it == CaptureResult.NOISE_REDUCTION_MODE_MINIMAL || it == CaptureResult.NOISE_REDUCTION_MODE_OFF }
                 val fired = res.get(CaptureResult.FLASH_STATE).let { it == CaptureResult.FLASH_STATE_FIRED || it == CaptureResult.FLASH_STATE_PARTIAL || it == null }
                 shot.flashLit = cap.flash && fired
+                shot.screenWb = cap.screen && cap.flashWb != null
                 // 1.5.42: a flash that didn't fire leaves a room-lit photo: develop it with the room's white balance.
                 if (cap.flash && !fired) {
                     Log.w(TAG, "flash photo: the flash did not fire (state ${res.get(CaptureResult.FLASH_STATE)})")
@@ -2633,6 +2714,35 @@ class CameraController(private val context: Context, private val listener: Liste
     }
 
     companion object {
+        /** 1.5.173: a learned flash colour for Settings: colour temperature (K), green–magenta offset and readings. */
+        class LearnedInfo(val kelvin: Float, val gm: Double, val count: Int)
+        /**
+         * The learned colour ([prefix] "" = back LED, "s" = front screen) of the main camera facing [front], or null
+         * when nothing is learned yet.
+         */
+        fun learnedInfo(ctx: Context, front: Boolean, prefix: String): LearnedInfo? = try {
+            val mgr = ctx.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+            val want = if (front) CameraMetadata.LENS_FACING_FRONT else CameraMetadata.LENS_FACING_BACK
+            val id = mgr.cameraIdList.firstOrNull { mgr.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == want }
+            val p = ctx.getSharedPreferences(FlashWb.PREFS, Context.MODE_PRIVATE)
+            val r = p.getFloat("${prefix}r_$id", 0f); val b = p.getFloat("${prefix}b_$id", 0f)
+            if (id == null || r <= 0f || b <= 0f) null else {
+                val c = mgr.getCameraCharacteristics(id)
+                fun m9(t: android.hardware.camera2.params.ColorSpaceTransform?) = t?.let { x -> FloatArray(9) { x.getElement(it % 3, it / 3).toFloat() } }
+                val cm1 = m9(c.get(CameraCharacteristics.SENSOR_COLOR_TRANSFORM1)); val cm2 = m9(c.get(CameraCharacteristics.SENSOR_COLOR_TRANSFORM2))
+                val i1 = (c.get(CameraCharacteristics.SENSOR_REFERENCE_ILLUMINANT1) ?: 21); val i2 = (c.get(CameraCharacteristics.SENSOR_REFERENCE_ILLUMINANT2) ?: 17).toInt()
+                val n = floatArrayOf(r, 1f, b)
+                val hiCm = if (SensorColor.illuminantCct(i1) >= SensorColor.illuminantCct(i2)) cm1 else cm2
+                val d65 = hiCm?.let { SensorColor.mulVec(it, floatArrayOf(0.9505f, 1f, 1.089f)) }?.let { floatArrayOf(it[0] / it[1], 1f, it[2] / it[1]) }
+                LearnedInfo(PhotoWb.cct(cm1, cm2, i1, i2, n), d65?.let { FlashWb.offsets(n, it).second } ?: 0.0, p.getInt("${prefix}n_$id", 0))
+            }
+        } catch (e: Exception) { null }
+        /** Forget both learned flash colours (every camera); the camera reloads them before its next use. */
+        fun forgetLearned(ctx: Context) {
+            val p = ctx.getSharedPreferences(FlashWb.PREFS, Context.MODE_PRIVATE)
+            val gen = p.getInt("gen", 0) + 1
+            p.edit().clear().putInt("gen", gen).apply()
+        }
         /** 1.5.141: sensor readout after the exposure, before the next photo may start. */
         private const val EXPOSURE_READOUT_MS = 40L
         /** 1.5.145: how long after its result a shot may wait for its JPEG / RAW before it is finished without them. */

@@ -2243,6 +2243,8 @@ class SettingsActivity : ComponentActivity() {
             val tr = card("training", "Training", "Each RAW photo teaches the live preview to look like the developed photo, by comparing what the screen showed at the shutter with the RAW. Looks don't matter. Vary the light, colours and tones, and hold still for a moment as you press.")
             tr.addView(switchRow("Learn from new RAW photos", prefs.getBoolean("calLearn", true)) { prefs.edit().putBoolean("calLearn", it).apply() })
             for ((i, k) in CAL_KEYS.withIndex()) tr.addView(trainingCard(k, if (i == 0) "Back camera" else "Front camera"))
+            // 1.5.173 (Tom): the flash colours the app learns (back LED, front screen), next to the preview's training.
+            tr.addView(flashCard())
             tr.addView(note("Done means all four are ticked; then, if the preview still differs from your photos, it's a real difference worth reporting. Photos whose preview didn't line up with the photo are never kept; photos far off the rest are switched off by the app (shown as unusual in Training photos)."))
             tr.addView(flow(listOf(
                 Ui.chip(this, "Training photos", false, 34f) { trainingPhotos() },
@@ -2470,6 +2472,41 @@ class SettingsActivity : ComponentActivity() {
      * a status pill, then each goal as a row: tick or empty circle, name, a picture of what is covered (filled) and
      * what is missing (outlined), and in words what to shoot next.
      */
+    /** 1.5.173: what the back flash and the front screen flash have taught the app about their colour; Learn again. */
+    private fun flashCard(): View {
+        val box = Ui.vstack(this, 6f).apply {
+            background = Ui.rounded(Ui.CHIP, dp(Ui.R_CONTROL).toFloat(), Ui.LINE, dp(1f)); setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+        }
+        val back = CameraController.learnedInfo(this, front = false, prefix = "")
+        val screen = CameraController.learnedInfo(this, front = true, prefix = "s")
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        head.addView(TextView(this).apply { text = "Flash"; textSize = 14f; typeface = Fonts.sansSemi; setTextColor(Ui.PAPER) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val any = back != null || screen != null
+        head.addView(TextView(this).apply { text = if (any) "Learned ✓" else "Not yet"; textSize = 12f; setTextColor(if (any) Ui.ACCENT_TEXT else Ui.SOFT) })
+        box.addView(head)
+        fun row(name: String, info: CameraController.Companion.LearnedInfo?) {
+            val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            r.addView(TextView(this).apply { text = name; textSize = 12f; setTextColor(Ui.SOFT) }, LinearLayout.LayoutParams(dp(110f), ViewGroup.LayoutParams.WRAP_CONTENT))
+            val col = Ui.vstack(this, 0f)
+            val k = info?.let { FlashWb.roundK(it.kelvin) } ?: 0
+            col.addView(TextView(this).apply { text = if (info == null) "Not learned yet" else if (k > 0) "About $k K" else "Learned"; textSize = 12f; setTextColor(if (info == null) Ui.MUTED else Ui.PAPER) })
+            info?.let { FlashWb.tintWords(it.gm) }?.let { col.addView(Ui.label(this, it, 11f, Ui.SOFT)) }
+            if (info != null) col.addView(Ui.label(this, if (info.count == 1) "From 1 photo" else "From ${info.count} photos", 11f, Ui.MUTED))
+            r.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            box.addView(r)
+        }
+        row("Back flash", back)
+        row("Front screen", screen)
+        box.addView(note("The back flash learns its colour from its pre-flash and from RAW photos lit mostly by it; the screen flash from RAW selfies in a dark room. Until then daylight is used."))
+        box.addView(flow(listOf(Ui.chip(this, "Learn again", false, 34f) {
+            TrAlert(this).setTitle("Learn the flash colours again?")
+                .setMessage("Forgets what the back flash and the screen flash have learned. Daylight is used until the next flash photos.")
+                .setPositiveButton("Learn again") { _, _ -> CameraController.forgetLearned(this); toast("Flash colours forgotten"); build() }
+                .setNegativeButton("Cancel", null).show()
+        }), contentW - dp(48f)))
+        return box
+    }
+
     private fun trainingCard(key: String, title: String): View {
         val box = Ui.vstack(this, 6f).apply {
             background = Ui.rounded(Ui.CHIP, dp(Ui.R_CONTROL).toFloat(), Ui.LINE, dp(1f)); setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
