@@ -84,4 +84,25 @@ class FlashWb1565Test {
         assertFalse(FlashWb.canCompare(Float.NaN))
         assertTrue(FlashWb.canCompare(5f))
     }
+
+    @Test fun tomsLedFitsTheNewRange() {
+        // 1.5.172: Tom's DNG: D65 from the calibration 0.514/0.748, the flash-lit white duvet 0.534/0.466.
+        val d65 = floatArrayOf(0.514f, 1f, 0.748f)
+        val duvet = floatArrayOf(0.534f, 1f, 0.466f)
+        val (ab, gm) = FlashWb.offsets(duvet, d65)
+        assertEquals(0.51, ab, 0.02); assertEquals(0.22, gm, 0.02)
+        val kept = FlashWb.bound(duvet, d65)
+        assertEquals(duvet[0], kept[0], 1e-3f); assertEquals(duvet[2], kept[2], 1e-3f)
+        // Far outside: held at the edges.
+        val (ab2, gm2) = FlashWb.offsets(FlashWb.bound(floatArrayOf(3f, 1f, 0.1f), d65), d65)
+        assertEquals(FlashWb.AB_MAX, ab2, 1e-4); assertTrue(gm2 <= FlashWb.GM_MAX + 1e-6)
+    }
+
+    @Test fun preflashTeachesOnlyWarmth() {
+        val d65 = floatArrayOf(0.514f, 1f, 0.748f)
+        val learned = FlashWb.fromOffsets(d65, 0.5, 0.2)
+        val m = FlashWb.withGm(FlashWb.fromOffsets(d65, 0.3, -0.3), learned, d65)
+        val (ab, gm) = FlashWb.offsets(m, d65)
+        assertEquals(0.3, ab, 1e-4); assertEquals(0.2, gm, 1e-4)
+    }
 }
