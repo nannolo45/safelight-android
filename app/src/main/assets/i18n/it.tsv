@@ -1607,7 +1607,7 @@ A lens button (1×) next to the flip button switches between this phone's lenses
 Exposure stays automatic: the camera has no manual controls for apps.	L'esposizione resta automatica: la fotocamera non offre controlli manuali alle app.
 This phone gives apps no sensor data, so photos are JPEG, developed from the phone's image.	Questo telefono non dà alle app i dati del sensore, quindi le foto sono JPEG, sviluppate dall'immagine del telefono.
 Next: a walk around the camera	Poi: un giro della fotocamera
-Show me around opens the camera and points at its controls one by one, with your own boxes, gestures and lenses. About a minute; leave it at any step. The tour stays at the top of Settings.	Fammi fare un giro apre la fotocamera e ne indica i comandi uno per uno, con i tuoi riquadri, gesti e obiettivi. Circa un minuto; puoi uscire a ogni passo. Il giro resta in cima alle Impostazioni.
+Show me around opens the camera and points at its controls one by one, with your own boxes, gestures and lenses. About a minute; leave it at any step. The tour is in Settings › App & Tutorial.	Fammi fare un giro apre la fotocamera e ne indica i comandi uno per uno, con i tuoi riquadri, gesti e obiettivi. Circa un minuto; puoi uscire a ogni passo. Il giro è in Impostazioni › App e tutorial.
 Skip the tour and start shooting	Salta il giro e inizia a scattare
 Show me around	Fammi fare un giro
 Set up again	Rifai la configurazione
@@ -1699,7 +1699,6 @@ What is saved with each photo: the film JPEG always, RAW (DNG + XMP) if you want
 Format, frame rate, codec, film video from RAW, sound, stabilisation.	Formato, fotogrammi al secondo, codec, video su pellicola dal RAW, audio, stabilizzazione.
 The app	L'app
 Safelight updates itself from GitHub: check here, or it checks when Settings opens.	Safelight si aggiorna da GitHub: controlla qui, o controlla da sola quando apri le Impostazioni.
-Set up again (with the phone check), Show me around for this tour, and Camera info.	Rifai la configurazione (con il controllo del telefono), Fammi fare un giro per questo giro, e Info fotocamera.
 Back to the camera	Torna alla fotocamera
 Developing photos and videos	Sviluppare foto e video
 Prompt and reopen by themselves	Chiedi e riapri da sola
@@ -1842,12 +1841,7 @@ Several frames in one.	Più scatti in uno.
 Bright and dark both kept.	Luci e ombre entrambe conservate.
 Light trails and stars.	Scie di luce e stelle.
 Near and far both sharp.	Vicino e lontano entrambi nitidi.
-Tour and setup	Giro e configurazione
 A short walk around the camera and these settings.	Un breve giro della fotocamera e di queste impostazioni.
-The tour stays at the top of Settings whenever you want it again.	Il giro resta in cima alle Impostazioni, quando vuoi rifarlo.
-Show me around, at the top of Settings, has the whole tour.	Fammi fare un giro, in cima alle Impostazioni, ha il giro completo.
-Every page of settings. Search finds any setting; the tour stays at the top.	Tutte le pagine delle impostazioni. Cerca trova qualsiasi impostazione; il giro resta in cima.
-A short tour of what's new. What's new, at the top of Settings, shows it again.	Un breve giro delle novità. Novità, in cima alle Impostazioni, lo mostra di nuovo.
 Learned ✓	Imparato ✓
 Not yet	Non ancora
 Back flash	Flash posteriore
@@ -1863,3 +1857,12 @@ Learn again	Impara di nuovo
 Learn the flash colours again?	Imparare di nuovo i colori del flash?
 Forgets what the back flash and the screen flash have learned. Daylight is used until the next flash photos.	Dimentica ciò che hanno imparato il flash posteriore e il flash dello schermo. Fino alle prossime foto col flash si usa la luce diurna.
 Flash colours forgotten	Colori del flash dimenticati
+App & Tutorial	App e tutorial
+Tutorial	Tutorial
+A short walk around the camera and these settings. Set up again redoes the first setup, with the phone check.	Un breve giro della fotocamera e di queste impostazioni. Rifai la configurazione ripete la prima configurazione, con il controllo del telefono.
+Every page of settings. Search at the top finds any setting.	Tutte le pagine delle impostazioni. Cerca, in alto, trova qualsiasi impostazione.
+This tour, What's new after an update, and the first setup again.	Questo giro, le Novità dopo un aggiornamento e di nuovo la prima configurazione.
+The version, Camera info and credits.	La versione, Info fotocamera e i crediti.
+The tour is in Settings › App & Tutorial whenever you want it again.	Il giro è in Impostazioni › App e tutorial quando vuoi rifarlo.
+Show me around, in Settings › App & Tutorial, has the whole tour.	Fammi fare un giro, in Impostazioni › App e tutorial, ha il giro completo.
+A short tour of what's new. Settings › App & Tutorial shows it again.	Un breve giro delle novità. Impostazioni › App e tutorial lo mostra di nuovo.

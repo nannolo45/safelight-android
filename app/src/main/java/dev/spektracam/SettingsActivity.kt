@@ -308,7 +308,7 @@ class SettingsActivity : ComponentActivity() {
         fun at(title: String, body: String, page: String, key: String, part: String) =
             ShootTour.Step(title, body, target = { groups[key] }, onEnter = { tourShow(page, key) }, part = part, key = WhatsNew.SETTINGS + key)
         val steps = ArrayList<ShootTour.Step>()
-        steps += ShootTour.Step("Settings", "Every page of settings. Search finds any setting; the tour stays at the top.",
+        steps += ShootTour.Step("Settings", "Every page of settings. Search at the top finds any setting.",
             target = { content }, onEnter = { if (section != "home") { section = "home"; build() }; scroll.scrollTo(0, 0) }, part = "Settings")
         val pC = "Your controls"
         steps += at("Your screen", "Every box on the shoot screen. Double-tap one to change it; hold and drag to swap two.", "controls", "screen", pC)
@@ -330,16 +330,17 @@ class SettingsActivity : ComponentActivity() {
         steps += at("Creative modes", "Live ND, multi exposure, HDR and more, plus graduated ND, bloom and mist.", "capture", "creative", pD)
         steps += at("Video", "Format, frame rate, codec, film video from RAW, sound, stabilisation.", "video", "video", pD)
         val pA = "The app"
+        steps += at("Tutorial", "This tour, What's new after an update, and the first setup again.", "more", "tutorial", pA)
         steps += at("Updates", "Safelight updates itself from GitHub: check here, or it checks when Settings opens.", "more", "updates", pA)
-        steps += at("Safelight", "Set up again (with the phone check), Show me around for this tour, and Camera info.", "more", "about", pA)
-        steps += ShootTour.Step("That's it", "The tour stays at the top of Settings whenever you want it again.", next = "Back to the camera",
+        steps += at("Safelight", "The version, Camera info and credits.", "more", "about", pA)
+        steps += ShootTour.Step("That's it", "The tour is in Settings › App & Tutorial whenever you want it again.", next = "Back to the camera",
             onNext = { finish() })
         if (onlyNew) {
             val fresh = steps.filter { WhatsNew.isNew(this, it.key) }
             if (fresh.isEmpty()) return
             steps.clear()
             steps += fresh.map { it.copy(part = "What's new") }
-            steps += ShootTour.Step("That's all that's new", "Show me around, at the top of Settings, has the whole tour.", next = "Back to the camera", onNext = { finish() })
+            steps += ShootTour.Step("That's all that's new", "Show me around, in Settings › App & Tutorial, has the whole tour.", next = "Back to the camera", onNext = { finish() })
         }
         tour = ShootTour(this, steps) { tour = null }.also { it.start(findViewById(android.R.id.content)) }
     }
@@ -458,28 +459,19 @@ class SettingsActivity : ComponentActivity() {
         )
     }
 
-    /** 1.5.169 (Tom: "for new users it's not clear where the tutorial lives, make it more prominent"): first on the home page. */
-    private fun tourCard() = LinearLayout(this).apply {
-        // 1.5.170 (Tom: "lose the red outline, at least if the tutorial has already been visited"): red only until then.
-        // Steps seen ([WhatsNew]) count as a visit too, for tours taken before the flag existed.
-        val visited = prefs.getBoolean(ShootTour.PREF_VISITED, false) || WhatsNew.seen(this@SettingsActivity).isNotEmpty()
-        orientation = LinearLayout.VERTICAL
-        background = Ui.rounded(Ui.CARD, dp(Ui.R_CARD).toFloat(), if (visited) Ui.LINE else Ui.ACCENT, dp(1f)); setPadding(dp(14f), dp(12f), dp(12f), dp(12f))
-        tag = "tourCard"
-        addView(LinearLayout(this@SettingsActivity).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(ImageView(this@SettingsActivity).apply { setImageResource(R.drawable.ic_info); imageTintList = android.content.res.ColorStateList.valueOf(Ui.ACCENT) }, LinearLayout.LayoutParams(dp(24f), dp(24f)))
-            addView(Ui.vstack(this@SettingsActivity).apply {
-                setPadding(dp(14f), 0, dp(8f), 0)
-                addView(TextView(this@SettingsActivity).apply { text = "Tour and setup"; textSize = 16f; typeface = Fonts.sansSemi; setTextColor(Ui.PAPER) })
-                addView(TextView(this@SettingsActivity).apply { text = "A short walk around the camera and these settings."; textSize = 12.5f; setTextColor(Ui.MUTED) })
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        })
-        addView(flow(tourChips(primary = !visited), contentW - dp(26f)), Ui.matchWrap().apply { topMargin = dp(10f) })
+    /**
+     * 1.5.169 (Tom: "for new users it's not clear where the tutorial lives") a card on the Settings home; 1.5.174 (Tom:
+     * "Put the tutorial in App and rename the section App & Tutorial") the first group of that page instead. 1.5.170:
+     * Show me around is red only until the tour has been visited (steps seen in [WhatsNew] count too).
+     */
+    private fun tutorial() {
+        val visited = prefs.getBoolean(ShootTour.PREF_VISITED, false) || WhatsNew.seen(this).isNotEmpty()
+        val c = card("tutorial", "Tutorial")
+        c.addView(note("A short walk around the camera and these settings. Set up again redoes the first setup, with the phone check."))
+        c.addView(flow(tourChips(primary = !visited), contentW - dp(24f)))
     }
 
     private fun homeRows() {
-        content.addView(tourCard(), Ui.matchWrap())
         for ((id, icon) in HOME_ROWS) {
             val sum = try { hubSummary(id) } catch (e: Throwable) { "" }
             content.addView(LinearLayout(this).apply {
@@ -526,6 +518,7 @@ class SettingsActivity : ComponentActivity() {
         when (key) {
             "swipeviews" -> return store.viewItems(lib, swipeViewsVideo).filter { it.on }.joinToString(" → ") { StripViews.name(it.id, lib, store.smartViews) }
             "library" -> return folderCount() + " · " + Tr.t(if (lib.looks.size == 1) "1 look" else "${lib.looks.size} looks")
+            "tutorial" -> return null
             "global" -> return GlobalLook.SLIDERS.filter { GlobalLook.value(it) != it.default }.joinToString(" · ") { Tr.t(it.name) + " " + (if (it.key == "gGrainPct") "${GlobalLook.value(it)}%" else Ui.signed(GlobalLook.value(it))) }.ifEmpty { Tr.t("All at zero") }
         }
         val out = ArrayList<String>()
@@ -2784,11 +2777,11 @@ class SettingsActivity : ComponentActivity() {
     // ---------- More ----------
 
     private fun more() {
+        tutorial()
         appearance()
         updates()
         val c = card("about", "Safelight ${MainActivity.VERSION}")
-        c.addView(flow(listOf(Ui.chip(this, "Camera info", false) { startActivity(Intent(this, CapabilitiesActivity::class.java)) }) +
-            tourChips(primary = false), contentW - dp(24f)))
+        c.addView(flow(listOf(Ui.chip(this, "Camera info", false) { startActivity(Intent(this, CapabilitiesActivity::class.java)) }), contentW - dp(24f)))
         c.addView(note("Film simulation: spektrafilm by Andrea Volpato. LUTs licensed CC BY-SA 4.0.\nType: IBM Plex Sans and Plex Mono, SIL Open Font License. Camera themes use Google Fonts faces under the SIL Open Font License."))
     }
 
@@ -3064,7 +3057,7 @@ class SettingsActivity : ComponentActivity() {
 
         /** 1.5.31: the pages of Settings, in the order of the home page. */
         val TITLES = linkedMapOf("home" to "Settings", "controls" to "Controls", "display" to "Display", "looks" to "Looks, editor & develop",
-            "capture" to "Photo", "video" to "Video", "more" to "App")
+            "capture" to "Photo", "video" to "Video", "more" to "App & Tutorial")
         val HOME_ROWS = listOf("controls" to R.drawable.ic_s_controls, "display" to R.drawable.ic_s_display, "looks" to R.drawable.ic_s_looks,
             "capture" to R.drawable.ic_m_photo, "video" to R.drawable.ic_m_video, "more" to R.drawable.ic_s_about)
         /** Tests that read every group's text unfold them all. */
