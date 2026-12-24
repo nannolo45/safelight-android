@@ -87,6 +87,13 @@ object FlashWb {
         return mix(new, old, w)
     }
 
+    /**
+     * 1.5.171: below this scene EV (a nearly dark room) the meter can't tell one scene from another (the exposure sits
+     * at its limit), so a pre-flash reading is never reused there.
+     */
+    const val REUSE_MIN_EV = 2f
+    fun canCompare(sceneEv: Float): Boolean = sceneEv >= REUSE_MIN_EV
+
     /** A pre-flash reading taken [ageMs] ago at room product [prodThen] and gains [gainsThen] still holds now. */
     fun stillValid(ageMs: Long, prodNow: Double, prodThen: Double, gainsNow: FloatArray?, gainsThen: FloatArray?): Boolean {
         if (ageMs < 0 || ageMs > MAX_AGE_MS) return false

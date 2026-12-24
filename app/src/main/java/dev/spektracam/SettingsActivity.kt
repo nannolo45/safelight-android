@@ -2452,8 +2452,6 @@ class SettingsActivity : ComponentActivity() {
             store.nightGallery = if (it == 1) "phone" else "film"; build()
         }, Ui.matchWrap())
         c.addView(switchRow("Keep the single frames" + if (raw) " (DNG)" else " (JPEG)", store.nightKeepFrames) { store.nightKeepFrames = it; build() })
-        // 1.5.55 (Tom): suggest night mode when the light is too dim for a clean single frame.
-        c.addView(switchRow("Suggest night mode in dim light", prefs.getBoolean("nightHint", true)) { prefs.edit().putBoolean("nightHint", it).apply() })
         val galleryJpeg = if (store.nightGallery == "phone") "the phone's JPEG (first frame)" else "the merged film JPEG"
         val other = if (store.nightGallery == "phone") "the film JPEG" else if (prefs.getBoolean("keepOriginal", false)) "the phone's JPEG" else null
         c.addView(TextView(this).apply {

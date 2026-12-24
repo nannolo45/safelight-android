@@ -17,6 +17,6 @@ class FlashIcons1561Test {
             assertEquals(FlashIcons.screen(m), FlashIcons.forBadge(FlashIcons.screenBadge(m)))
         }
         assertNull(FlashIcons.forBadge("AE-L"))
-        assertNull(FlashIcons.forBadge(MainActivity.NIGHT_HINT))
+        assertNull(FlashIcons.forBadge("DIM · NIGHT?"))
     }
 }
