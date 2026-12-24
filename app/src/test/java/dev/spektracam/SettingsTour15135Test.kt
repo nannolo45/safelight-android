@@ -55,7 +55,7 @@ class SettingsTour15135Test {
         a.startTour(); idle()
         val root = a.window.decorView
         val expected = listOf("Settings", "Your screen", "Gestures", "Quick menus", "Feel", "DISP views", "Appearance", "The Look editor", "Library",
-            "Swipe views", "Global adjustments", "Develop again", "Development", "Files", "Creative modes", "Video", "Updates", "Safelight", "That's it")
+            "Swipe views", "Global adjustments", "Develop again", "Development", "Files", "Creative modes", "Video", "Tutorial", "Updates", "Safelight", "That's it")
         val seen = ArrayList<String>()
         for ((k, t) in expected.withIndex()) {
             draw(root, "settings-%02d.png".format(k))
@@ -70,33 +70,25 @@ class SettingsTour15135Test {
         assertTrue(a.isFinishing)
     }
 
-    /** 1.5.169 (Tom: new users can't tell where the tutorial lives): the tour card is first on the Settings home. */
-    @Test fun tourCardLeadsTheHomePage() {
-        ctx.getSharedPreferences("spektracam", Context.MODE_PRIVATE).edit().putString(Tr.PREF, "en").putInt(IntroActivity.PREF, IntroActivity.VERSION).apply()
-        val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+    /** 1.5.174 (Tom: "Put the tutorial in App and rename the section App & Tutorial"): the first group there, not on the home page. */
+    @Test fun tutorialIsFirstInAppAndTutorial() {
+        val p = ctx.getSharedPreferences("spektracam", Context.MODE_PRIVATE)
+        p.edit().putString(Tr.PREF, "en").putInt(IntroActivity.PREF, IntroActivity.VERSION).apply()
+        val home = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
+        assertTrue(all(home.window.decorView).none { it.tag == "tourCard" })
+        assertTrue(shown(home.window.decorView).contains("App & Tutorial"))
+        val a = Robolectric.buildActivity(SettingsActivity::class.java, Intent(ctx, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_SECTION, "more")).setup().get()
         idle()
         val root = a.window.decorView
-        draw(root, "settings-home.png")
-        val card = all(root).first { it.tag == "tourCard" }
-        assertTrue(card.isShown)
-        val texts = all(card).filterIsInstance<TextView>().map { it.text.toString() }
-        assertTrue(texts.toString(), texts.containsAll(listOf("Tour and setup", "Show me around", "Set up again")))
-        // Above every page row.
-        val firstRow = all(root).filterIsInstance<TextView>().first { it.text.toString() == Tr.t("Controls") && it.isShown }
-        val y = IntArray(2); val y2 = IntArray(2); card.getLocationOnScreen(y); firstRow.getLocationOnScreen(y2)
-        assertTrue("card ${y[1]} above rows ${y2[1]}", y[1] < y2[1])
-        all(card).filterIsInstance<TextView>().first { it.text.toString() == "Show me around" }.performClick(); idle()
-        assertTrue(ctx.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getBoolean(ShootTour.PREF_PENDING, false))
+        val heads = all(root).filter { it.tag == "head" && it.isShown }.map { ((it as ViewGroup).getChildAt(0) as TextView).text.toString() }
+        assertEquals("Tutorial", heads.first())
+        // Groups start folded (Tom: none opens on its own): open it.
+        all(root).first { it.tag == "head" && it.isShown }.performClick(); idle()
+        draw(root, "settings-app.png")
+        val texts = shown(root)
+        assertTrue(texts.toString(), texts.containsAll(listOf("Show me around", "Set up again")))
+        all(root).filterIsInstance<TextView>().first { it.text.toString() == "Show me around" && it.isShown }.performClick(); idle()
+        assertTrue(p.getBoolean(ShootTour.PREF_PENDING, false))
         assertTrue(a.isFinishing)
-    }
-
-    /** 1.5.170 (Tom: "lose the red outline, at least if the tutorial has already been visited"). */
-    @Test fun tourCardIsPlainOnceVisited() {
-        ctx.getSharedPreferences("spektracam", Context.MODE_PRIVATE).edit().putString(Tr.PREF, "en").putInt(IntroActivity.PREF, IntroActivity.VERSION)
-            .putBoolean(ShootTour.PREF_VISITED, true).apply()
-        val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
-        idle()
-        draw(a.window.decorView, "settings-home-visited.png")
-        assertTrue(all(a.window.decorView).first { it.tag == "tourCard" }.isShown)
     }
 }

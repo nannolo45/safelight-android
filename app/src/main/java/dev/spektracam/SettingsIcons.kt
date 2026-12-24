@@ -12,7 +12,7 @@ object SettingsIcons {
         "focusaids" to R.drawable.ic_m_single, "lab" to R.drawable.ic_s_lab, "global" to R.drawable.ic_s_controls,
         "library" to R.drawable.ic_folder, "swipeviews" to R.drawable.ic_m_looks, "processing" to R.drawable.ic_m_raw, "training" to R.drawable.ic_books,
         "exposure" to R.drawable.ic_m_exp, "files" to R.drawable.ic_s_files, "video" to R.drawable.ic_m_video,
-        "creative" to R.drawable.ic_m_creative, "night" to R.drawable.ic_m_night, "about" to R.drawable.ic_info, "updates" to R.drawable.ic_update,
+        "creative" to R.drawable.ic_m_creative, "night" to R.drawable.ic_m_night, "about" to R.drawable.ic_info, "updates" to R.drawable.ic_update, "tutorial" to R.drawable.ic_info,
         "appearance" to R.drawable.ic_c_palette, "develop" to R.drawable.ic_s_develop,
     )
 

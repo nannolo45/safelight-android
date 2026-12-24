@@ -430,7 +430,7 @@ class IntroActivity : ComponentActivity() {
         val tour = card().apply {
             addView(TextView(this@IntroActivity).apply { text = "Next: a walk around the camera"; textSize = 15f; setTextColor(Ui.PAPER); typeface = Fonts.sansSemi })
             addView(TextView(this@IntroActivity).apply {
-                text = "Show me around opens the camera and points at its controls one by one, with your own boxes, gestures and lenses. About a minute; leave it at any step. The tour stays at the top of Settings."
+                text = "Show me around opens the camera and points at its controls one by one, with your own boxes, gestures and lenses. About a minute; leave it at any step. The tour is in Settings › App & Tutorial."
                 textSize = 13f; setTextColor(Ui.SOFT); setLineSpacing(0f, 1.15f)
             }, Ui.matchWrap().apply { topMargin = dp(2f) })
         }

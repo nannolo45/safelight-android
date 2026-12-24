@@ -1607,7 +1607,7 @@ A lens button (1×) next to the flip button switches between this phone's lenses
 Exposure stays automatic: the camera has no manual controls for apps.	Экспозиция остаётся автоматической: у камеры нет ручного управления для приложений.
 This phone gives apps no sensor data, so photos are JPEG, developed from the phone's image.	Этот телефон не даёт приложениям данных сенсора, поэтому фото в JPEG, проявленные из изображения телефона.
 Next: a walk around the camera	Далее: прогулка по камере
-Show me around opens the camera and points at its controls one by one, with your own boxes, gestures and lenses. About a minute; leave it at any step. The tour stays at the top of Settings.	«Показать всё» открывает камеру и по очереди показывает элементы управления, с вашими ячейками, жестами и объективами. Около минуты; можно выйти на любом шаге. Тур всегда вверху настроек.
+Show me around opens the camera and points at its controls one by one, with your own boxes, gestures and lenses. About a minute; leave it at any step. The tour is in Settings › App & Tutorial.	«Показать всё» открывает камеру и по очереди показывает элементы управления, с вашими ячейками, жестами и объективами. Около минуты; можно выйти на любом шаге. Тур находится в Настройки › Приложение и обучение.
 Skip the tour and start shooting	Пропустить экскурсию и начать съёмку
 Show me around	Показать всё
 Set up again	Настроить заново
@@ -1699,7 +1699,6 @@ What is saved with each photo: the film JPEG always, RAW (DNG + XMP) if you want
 Format, frame rate, codec, film video from RAW, sound, stabilisation.	Формат, частота кадров, кодек, плёночное видео из RAW, звук, стабилизация.
 The app	Приложение
 Safelight updates itself from GitHub: check here, or it checks when Settings opens.	Safelight обновляется сам через GitHub: проверьте здесь, или он проверит при открытии настроек.
-Set up again (with the phone check), Show me around for this tour, and Camera info.	«Настроить заново» (с проверкой телефона), «Показать всё» для этой экскурсии и «Сведения о камере».
 Back to the camera	Назад к камере
 Developing photos and videos	Проявка фото и видео
 Prompt and reopen by themselves	Запрос и перезапуск без касаний
@@ -1842,12 +1841,7 @@ Several frames in one.	Несколько кадров в одном.
 Bright and dark both kept.	Сохраняются и света, и тени.
 Light trails and stars.	Световые следы и звёзды.
 Near and far both sharp.	Резко и вблизи, и вдали.
-Tour and setup	Тур и настройка
 A short walk around the camera and these settings.	Короткая прогулка по камере и этим настройкам.
-The tour stays at the top of Settings whenever you want it again.	Тур всегда вверху настроек, когда захотите пройти его снова.
-Show me around, at the top of Settings, has the whole tour.	Полный тур — «Показать всё» вверху настроек.
-Every page of settings. Search finds any setting; the tour stays at the top.	Все страницы настроек. Поиск найдёт любую настройку; тур всегда вверху.
-A short tour of what's new. What's new, at the top of Settings, shows it again.	Короткий тур по новинкам. «Что нового» вверху настроек покажет его снова.
 Learned ✓	Изучено ✓
 Not yet	Пока нет
 Back flash	Задняя вспышка
@@ -1863,3 +1857,12 @@ Learn again	Изучить заново
 Learn the flash colours again?	Изучить цвета вспышки заново?
 Forgets what the back flash and the screen flash have learned. Daylight is used until the next flash photos.	Забывает, что узнали задняя вспышка и вспышка экрана. До следующих снимков со вспышкой используется дневной свет.
 Flash colours forgotten	Цвета вспышки забыты
+App & Tutorial	Приложение и обучение
+Tutorial	Обучение
+A short walk around the camera and these settings. Set up again redoes the first setup, with the phone check.	Короткая прогулка по камере и этим настройкам. «Настроить заново» повторяет первую настройку с проверкой телефона.
+Every page of settings. Search at the top finds any setting.	Все страницы настроек. Поиск вверху найдёт любую настройку.
+This tour, What's new after an update, and the first setup again.	Этот тур, «Что нового» после обновления и повторная первая настройка.
+The version, Camera info and credits.	Версия, сведения о камере и благодарности.
+The tour is in Settings › App & Tutorial whenever you want it again.	Тур в Настройки › Приложение и обучение, когда захотите пройти его снова.
+Show me around, in Settings › App & Tutorial, has the whole tour.	Полный тур — «Показать всё» в Настройки › Приложение и обучение.
+A short tour of what's new. Settings › App & Tutorial shows it again.	Короткий тур по новинкам. Настройки › Приложение и обучение покажет его снова.

@@ -1,4 +1,4 @@
-Safelight 1.5.173
+Safelight 1.5.174
 
-- Selfies with the screen flash no longer come out bluish: they start from the screen's own colour instead of the room's.
-- Settings › Photo › Training has a Flash card: the colour the back flash and the screen flash have learned, and Learn again.
+- The tutorial now lives in Settings › App & Tutorial (the App page, renamed): Show me around, What's new and Set up again.
+- The separate card at the top of Settings is gone.

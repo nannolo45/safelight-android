@@ -38,7 +38,7 @@ class SettingsHome1531Test {
     @Test fun homeListsEveryPageAndOpensThem() {
         val c = open(null); val root = c.get().window.decorView
         val t = shownTexts(root)
-        for (p in listOf("Settings", "Controls", "Display", "Looks, editor & develop", "Photo", "Video", "App")) assertTrue("$p in $t", t.contains(p))
+        for (p in listOf("Settings", "Controls", "Display", "Looks, editor & develop", "Photo", "Video", "App & Tutorial")) assertTrue("$p in $t", t.contains(p))
         assertTrue(clickDesc(root, "Photo"))
         val cap = shownTexts(root)
         assertTrue(cap.contains("Development")); assertTrue(cap.contains("Files"))
