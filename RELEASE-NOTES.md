@@ -1,3 +1,5 @@
-Safelight 1.5.170
+Safelight 1.5.171
 
-- The Tour and setup card in Settings loses its red outline once you've taken the tour.
+- The "Dim · Night?" suggestion is gone. Turn night mode on yourself when you want it.
+- After you pick another look, the next flash photo pre-flashes again.
+- In a very dark room the flash always pre-flashes, because it can't tell whether the scene is still the same.

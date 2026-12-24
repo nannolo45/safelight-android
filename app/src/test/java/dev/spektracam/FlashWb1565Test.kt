@@ -78,4 +78,10 @@ class FlashWb1565Test {
         val far = FlashWb.onDaylightLine(floatArrayOf(2f, 1f, 0.2f), d65)
         assertEquals(FlashWb.MAX_AB, ln(far[0] / far[2].toDouble()) - ln(d65[0] / d65[2].toDouble()), 1e-5)
     }
+
+    @Test fun darkRoomNeverReusesAReading() {
+        assertFalse(FlashWb.canCompare(0.5f))
+        assertFalse(FlashWb.canCompare(Float.NaN))
+        assertTrue(FlashWb.canCompare(5f))
+    }
 }

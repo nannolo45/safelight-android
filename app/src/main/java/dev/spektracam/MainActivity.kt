@@ -324,8 +324,11 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private fun wbFromLook() = lib.working.wb >= 0 && lib.working.wb == awbIndex &&
         (awbIndex != CUSTOM_WB || (wbKelvin == lookKelvin() && wbTint == lib.working.wbTint))
 
+    private var flashLookName: String? = null
     private fun lookChanged(save: Boolean = true) {
         syncLookProcess()
+        // 1.5.171 (Tom): another look → the next flash photo pre-flashes again.
+        if (::camera.isInitialized && "${lib.activeId}/${lib.working.base}".let { k -> k != flashLookName && run { flashLookName = k; true } }) { camera.forgetPreflash() }
         // 1.3.9: also when the film finish was changed in Settings.
         if (lib.working.base != loadedBase || Luts.finish != loadedFinish || lib.working.paper != loadedPaper) {
             loadedBase = lib.working.base
@@ -898,23 +901,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         updateTracking()
     }
 
-    /**
-     * 1.5.55 (Tom: "maybe it could suggest switching to night mode in too dim light"): when auto exposure has run out of
-     * shutter (1/40 s or longer) and sits at ISO 1600 or more for 2 s, a "Dim · Night?" badge shows; tapping it switches
-     * night mode on. It goes once the ISO is back under 1000, or with manual exposure, video, night or a creative mode.
-     */
-    private var nightHint = false
-    private var dimSince = 0L
-    private fun updateNightHint(exposureNs: Long, iso: Int) {
-        val eligible = !store.videoOn && store.drive != "night" && store.creative == "off" && manualShutterNs() == null && manualIso() == null &&
-            prefs.getBoolean("nightHint", true)
-        val now = System.currentTimeMillis()
-        val dim = eligible && iso >= NIGHT_HINT_ISO && exposureNs >= NIGHT_HINT_NS
-        if (dim) { if (dimSince == 0L) dimSince = now } else dimSince = 0L
-        val want = if (!eligible) false else if (nightHint) iso >= NIGHT_HINT_OFF_ISO else dim && now - dimSince >= 2000L
-        if (want != nightHint) { nightHint = want; runOnUiThread { refreshOverlay() } }
-    }
-
     /** The badge under a touch on the preview (the overlay lies over the preview, but not always at the same place). */
     private fun badgeUnder(e: MotionEvent): String? {
         val a = IntArray(2); val o = IntArray(2); glView.getLocationOnScreen(a); overlay.getLocationOnScreen(o)
@@ -930,34 +916,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         return true
     }
 
-    private var hintPressed = false
-    private var hintX = 0f; private var hintY = 0f
-
-    /**
-     * 1.5.165 (Tom: tapping the suggestion did nothing): the night suggestion is a button. It answers when the finger
-     * lifts, with a menu open too, and its touch never reaches the other gestures (closing the menu, focus, double tap).
-     * What counts is that it was there when the finger came down.
-     */
-    private fun nightHintTouch(ev: MotionEvent): Boolean {
-        when (ev.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { hintPressed = nightHint && badgeUnder(ev) == NIGHT_HINT; hintX = ev.x; hintY = ev.y; return hintPressed }
-            MotionEvent.ACTION_CANCEL -> { val was = hintPressed; hintPressed = false; return was }
-            MotionEvent.ACTION_UP -> {
-                val was = hintPressed; hintPressed = false
-                if (was && maxOf(abs(ev.x - hintX), abs(ev.y - hintY)) <= dp(24f)) nightFromHint()
-                return was
-            }
-        }
-        return hintPressed
-    }
-
-    private fun nightFromHint() {
-        store.drive = "night"; nightHint = false; dimSince = 0L
-        if (store.haptics) glView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-        flash(Tr.t("Night mode on") + " · ×${store.nightFrames}")
-        refreshOverlay(); refreshOpenMenu()
-    }
-
     override fun onMetered(exposureNs: Long, iso: Int) {
         metered = exposureNs to iso
         // The highlight guard's negative compensation gives less exposure than the scene needs: the scene is that much darker.
@@ -970,7 +928,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             prefs.edit().remove("diagRequest").apply()
             window.decorView.postDelayed({ saveDiag() }, 2000)
         }
-        updateNightHint(exposureNs, iso)
         val now = System.currentTimeMillis()
         if (now - lastMeterUi < 250) return
         lastMeterUi = now
@@ -1923,7 +1880,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         fun cx(ev: MotionEvent) = (0 until ev.pointerCount).sumOf { ev.getX(it).toDouble() }.toFloat() / ev.pointerCount
         fun cy(ev: MotionEvent) = (0 until ev.pointerCount).sumOf { ev.getY(it).toDouble() }.toFloat() / ev.pointerCount
         glView.setOnTouchListener { _, ev ->
-            if (nightHintTouch(ev)) return@setOnTouchListener true
             if (gndTouch(ev)) return@setOnTouchListener true
             // 1.5.41 (Tom): two-finger swipes, as the phone is held: sideways = flip camera, up/down = photo / video.
             if (ev.pointerCount > 1 || fingers > 1) {
@@ -3841,8 +3797,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         if (overlay.trackEye) b += "EYE" to true
         // Night changes how the shutter behaves (hold still): always shown.
         if (store.drive == "night" && vm == null && store.creative == "off") b += "NIGHT ×${store.nightFrames}" to true
-        // 1.5.55 (Tom): too dim for a clean single frame: suggest night mode (tap the badge to switch it on).
-        if (nightHint && vm == null && store.drive != "night" && store.creative == "off") b += NIGHT_HINT to false
+        // 1.5.171 (Tom): no more "Dim · Night?" suggestion (1.5.55); night mode is switched on by hand.
         // 1.5.45: a creative mode changes what the shutter does: always shown.
         // 1.5.74: one badge per filter that is on too (tap one: its panel).
         for (it in creativeActive()) b += itemBadge(it) to true   // 1.5.97: video shows its bloom / mist badges too
@@ -6543,7 +6498,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.170"
+        const val VERSION = "1.5.171"
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"
@@ -6552,10 +6507,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         const val QR_KEEP_MS = 8000L
         /** A code closed with ✕ is offered again once it has been out of view this long. */
         const val QR_CLOSED_MS = 3000L
-        const val NIGHT_HINT = "DIM · NIGHT?"
-        const val NIGHT_HINT_ISO = 1600
-        const val NIGHT_HINT_OFF_ISO = 1000
-        const val NIGHT_HINT_NS = 25_000_000L
         /** Files that must not show up as photos: a generic type keeps MediaStore from listing them as images. */
         const val HIDDEN_MIME = "application/octet-stream"
         /** Height of one row of the tray's list layout (48dp row + 6dp gap). */

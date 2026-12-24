@@ -304,9 +304,17 @@ class CameraController(private val context: Context, private val listener: Liste
     private fun freshReading(): TorchReading? {
         val r = torchReading ?: return null
         val ae = pae ?: return null
+        // 1.5.171 (Tom: in a nearly black room the quick shot reused the last pre-flash): too dark to tell whether
+        // it is still the same scene, so the shutter measures again.
+        if (!FlashWb.canCompare(ambientEv())) return null
         val ok = FlashWb.stillValid(android.os.SystemClock.uptimeMillis() - r.at, ae.product * meterOffset(), r.ambProduct, pwb?.gains?.copyOf(), r.roomGains)
         return if (ok) r else null
     }
+    /**
+     * 1.5.171 (Tom: switched Portra → CineStill and the flash didn't pre-flash again): a new look forgets the
+     * pre-flash reading, so the next flash photo measures first.
+     */
+    fun forgetPreflash() { handler?.post { if (torchReading != null) { torchReading = null; Log.i(TAG, "pre-flash reading dropped: look changed") } } }
     /** 1.5.65: the meter's last cast on the room (no torch), and the casts read on torch-lit pre-flash frames. */
     private var lastAmbCast: FloatArray? = null
     private var torchAmbCast: FloatArray? = null
