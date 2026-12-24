@@ -1,4 +1,4 @@
-Safelight 1.5.172
+Safelight 1.5.173
 
-- Flash photos no longer come out yellow-green. Your phone's flash is warmer and a little greener than daylight, and Safelight now learns its real colour from RAW photos lit mainly by the flash.
-- The first flash photo after updating may still look off; from the next one the colour is right.
+- Selfies with the screen flash no longer come out bluish: they start from the screen's own colour instead of the room's.
+- Settings › Photo › Training has a Flash card: the colour the back flash and the screen flash have learned, and Learn again.

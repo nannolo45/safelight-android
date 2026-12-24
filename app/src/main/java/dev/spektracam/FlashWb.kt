@@ -96,15 +96,32 @@ object FlashWb {
     fun fromOffsets(ref: FloatArray, ab: Double, gm: Double): FloatArray =
         floatArrayOf((ref[0] * exp(ab / 2 - gm)).toFloat(), 1f, (ref[2] * exp(-ab / 2 - gm)).toFloat())
     /** [n] kept within the LED's allowed range around [ref]. */
-    fun bound(n: FloatArray, ref: FloatArray): FloatArray {
+    fun bound(n: FloatArray, ref: FloatArray, abMin: Double = AB_MIN): FloatArray {
         val (ab, gm) = offsets(n, ref)
-        return fromOffsets(ref, ab.coerceIn(AB_MIN, AB_MAX), gm.coerceIn(-GM_MAX, GM_MAX))
+        return fromOffsets(ref, ab.coerceIn(abMin, AB_MAX), gm.coerceIn(-GM_MAX, GM_MAX))
     }
+    /** 1.5.173: a phone screen's white can be bluer than daylight (≈ 7000–9000 K). */
+    const val SCREEN_AB_MIN = -0.6
+    /** A screen-lit selfie teaches the screen's colour only in a room darker than this (scene EV): the screen's light then dominates. */
+    const val SCREEN_LEARN_EV = 3f
+    /** The learned flash colours (per camera id: r_/b_/n_ for the back LED, sr_/sb_/sn_ for the screen; gen = reset count). */
+    const val PREFS = "flash_led3"
     /** [n]'s amber–blue with [gmFrom]'s green–magenta (both relative to [ref]): what a pre-flash reading may teach. */
     fun withGm(n: FloatArray, gmFrom: FloatArray, ref: FloatArray): FloatArray =
         fromOffsets(ref, offsets(n, ref).first, offsets(gmFrom, ref).second)
     /** A RAW flash photo teaches the LED's colour only when the flash gave at least this share of its light. */
     const val FRAME_LEARN_SHARE = 0.85
+
+    /** 1.5.173: Settings' words for a learned light's green–magenta offset (ln G/√(R·B) from daylight); null = neutral. */
+    fun tintWords(gm: Double): String? = when {
+        gm >= 0.15 -> "green"
+        gm >= 0.05 -> "a little green"
+        gm <= -0.15 -> "magenta"
+        gm <= -0.05 -> "a little magenta"
+        else -> null
+    }
+    /** Colour temperature rounded for display (to 100 K). */
+    fun roundK(k: Float): Int = if (k.isNaN() || k <= 0f) 0 else Math.round(k / 100f) * 100
 
     /** [n] moved to within [dev] (ln, per channel) of [ref]. */
     fun clampToward(n: FloatArray, ref: FloatArray, dev: Double): FloatArray =

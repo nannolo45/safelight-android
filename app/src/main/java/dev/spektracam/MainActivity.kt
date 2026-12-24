@@ -1041,6 +1041,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         // 1.5.27: the same for the back flash: the flash's light, not the room's, so the photo measures it.
         // 1.5.31: its gains are the flash's (daylight) already: no further estimate (a blown area skewed it).
         if (shot.flashLit) shot.warm = 0f
+        // 1.5.173: a screen-lit selfie already has the screen's white balance (and, from RAW, its frame's).
+        if (screenLit && shot.screenWb) shot.warm = 0f
         // 1.5.48: a graduated ND shot develops with the line as it was on screen.
         // 1.5.72/1.5.74: the filters that are on, as they were on screen.
         applyFilters(shot)
@@ -5628,7 +5630,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         } else if (store.drive == "night") startNight()
         else if (screenFlashWillFire()) {
             // The calibration doesn't learn from a screen-lit shot (the preview grab would be the white-lit frame anyway).
-            fireScreenFlash { screenLitPending++; camera.capture(deviceOrientation, useRaw, press) }
+            fireScreenFlash { screenLitPending++; camera.capture(deviceOrientation, useRaw, press, screenLit = true) }
         } else {
             // A flash photo isn't lit like the preview: no training pair from it.
             // 1.5.149: the phone's own look isn't developed, so it teaches nothing.
@@ -6498,7 +6500,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.172"
+        const val VERSION = "1.5.173"
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"
