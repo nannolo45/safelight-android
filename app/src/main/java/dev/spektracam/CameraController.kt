@@ -335,7 +335,7 @@ class CameraController(private val context: Context, private val listener: Liste
     @Volatile private var manualSensor = true
     /** 1.5.71: the open lens's id (for per-lens learned data such as the flash colour). */
     val openCameraId get() = cameraId
-    private val ledPrefs by lazy { context.getSharedPreferences("flash_led2", Context.MODE_PRIVATE) }
+    private val ledPrefs by lazy { context.getSharedPreferences("flash_led3", Context.MODE_PRIVATE) }
     private fun loadFlashLed() {
         val id = cameraId
         if (flashLedCamera == id) return
@@ -345,12 +345,13 @@ class CameraController(private val context: Context, private val listener: Liste
         flashLedCount = ledPrefs.getInt("n_$id", 0)
     }
     /** One more measurement of the LED's colour (any thread; stored on the camera thread). */
-    private fun learnFlashLed(n: FloatArray, from: String) {
+    private fun learnFlashLed(n: FloatArray, from: String, keepGm: Boolean) {
         val ref = flashNeutral() ?: return
-        // 1.5.67: only the amber–blue part is learned (the green–magenta reading tinted 1.5.66's photos green); the
-        // 1.5.65/66 learned values ("flash_led") are dropped.
-        val m = FlashWb.onDaylightLine(n, ref)
         loadFlashLed()
+        // 1.5.172: a pre-flash teaches only amber–blue (the preview's green–magenta reading is unreliable); a RAW photo
+        // lit mostly by the flash teaches both, within [FlashWb.bound]. Older learned values (flash_led2, held at
+        // daylight's green and at most +0.3 warm) are dropped.
+        val m = FlashWb.bound(if (keepGm) FlashWb.withGm(n, flashLed ?: ref, ref) else n, ref)
         val l = FlashWb.learn(flashLed, flashLedCount, m)
         flashLed = l; flashLedCount = (flashLedCount + 1).coerceAtMost(1000)
         ledPrefs.edit().putFloat("r_$cameraId", l[0]).putFloat("b_$cameraId", l[2]).putInt("n_$cameraId", flashLedCount).apply()
@@ -361,7 +362,7 @@ class CameraController(private val context: Context, private val listener: Liste
     private fun ledNeutral(): FloatArray? {
         loadFlashLed()
         val ref = flashNeutral() ?: return null
-        return flashLed?.let { FlashWb.onDaylightLine(it, ref) } ?: ref
+        return flashLed?.let { FlashWb.bound(it, ref) } ?: ref
     }
     /** The torch is lit on the preview for the pre-flash; our AE and white balance hold still meanwhile. */
     @Volatile private var torchMetering = false
@@ -455,7 +456,7 @@ class CameraController(private val context: Context, private val listener: Liste
             led = FlashWb.ledFromMix(mixed, room, share)
             Log.i(TAG, "pre-flash WB: %d casts, cast %.2f/%.2f, torch share %.2f, mixed %.3f/%.3f, room %.3f/%.3f → LED %s".format(java.util.Locale.US,
                 torchCasts.size, ab, gm, share, mixed[0], mixed[2], room[0], room[2], led?.let { "%.3f/%.3f".format(java.util.Locale.US, it[0], it[2]) } ?: "too little torch light"))
-            if (led != null) learnFlashLed(led, "pre-flash")
+            if (led != null) learnFlashLed(led, "pre-flash", keepGm = true)
         }
         torchCasts.clear()
         torchReading = if (pTorch != null) TorchReading(rate, android.os.SystemClock.uptimeMillis(), torchAmbient, gains, led) else null
@@ -1188,7 +1189,15 @@ class CameraController(private val context: Context, private val listener: Liste
     private fun flashFrameWb(frame: RawFrame, n: FloatArray?, cap: InFlight) {
         val planned = cap.flashWb ?: return
         if (n == null || n.any { !(it > 0f) }) return
-        Log.i(TAG, "flash photo WB: planned %.3f/%.3f, frame read %.3f/%.3f (not used), share %.2f".format(java.util.Locale.US, planned[0], planned[2], n[0] / n[1], n[2] / n[1], cap.flashShare))
+        // 1.5.172: a photo lit almost only by the flash shows the LED's colour on its own white things: it teaches
+        // the LED's colour (the photo itself keeps the planned white balance, see 1.5.66).
+        val read = try { RawNeutral.estimate(frame, planned) } catch (e: Exception) { null }
+        Log.i(TAG, "flash photo WB: planned %.3f/%.3f, frame read %s, share %.2f".format(java.util.Locale.US, planned[0], planned[2],
+            read?.let { "%.3f/%.3f".format(java.util.Locale.US, it[0] / it[1], it[2] / it[1]) } ?: "-", cap.flashShare))
+        if (read != null && read.all { it > 0f } && cap.flashShare >= FlashWb.FRAME_LEARN_SHARE) {
+            val nn = floatArrayOf(read[0] / read[1], 1f, read[2] / read[1])
+            handler?.post { learnFlashLed(nn, "RAW flash photo", keepGm = false) }
+        }
     }
 
     private fun rebalanceToFrame(frame: RawFrame, n: FloatArray?, c: CameraCharacteristics, adopt: Boolean = true) {

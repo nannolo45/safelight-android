@@ -76,6 +76,36 @@ object FlashWb {
         return floatArrayOf(ref[0] * exp(ab / 2f), 1f, ref[2] * exp(-ab / 2f))
     }
 
+    /**
+     * 1.5.172 (Tom's DNG SPK_20261224_012107, a white duvet lit by the flash in a dark room, 1.5.170): the white sat at
+     * camera R/G 0.54, B/G 0.47 against D65's 0.514 / 0.748: this phone's LED is ≈0.5 ln R/B warmer than daylight
+     * (≈4200 K) and ≈0.2 ln greener. The learned colour had stopped at 1.5.67's +0.3 limit and kept daylight's
+     * green–magenta, so the photo came out yellow-green. The LED's colour may now sit [AB_MIN]…[AB_MAX] (ln R/B) and
+     * ±[GM_MAX] (ln G/√(R·B), + = greener) from the calibration's daylight [ref].
+     */
+    const val AB_MIN = -0.3
+    const val AB_MAX = 0.8
+    const val GM_MAX = 0.35
+    /** Amber–blue and green–magenta offsets of [n] from [ref] (ln). */
+    fun offsets(n: FloatArray, ref: FloatArray): Pair<Double, Double> {
+        val ab = ln(n[0] / ref[0].toDouble()) - ln(n[2] / ref[2].toDouble())
+        val gm = -0.5 * (ln(n[0] / ref[0].toDouble()) + ln(n[2] / ref[2].toDouble()))
+        return ab to gm
+    }
+    /** The neutral [ab] / [gm] away from [ref]. */
+    fun fromOffsets(ref: FloatArray, ab: Double, gm: Double): FloatArray =
+        floatArrayOf((ref[0] * exp(ab / 2 - gm)).toFloat(), 1f, (ref[2] * exp(-ab / 2 - gm)).toFloat())
+    /** [n] kept within the LED's allowed range around [ref]. */
+    fun bound(n: FloatArray, ref: FloatArray): FloatArray {
+        val (ab, gm) = offsets(n, ref)
+        return fromOffsets(ref, ab.coerceIn(AB_MIN, AB_MAX), gm.coerceIn(-GM_MAX, GM_MAX))
+    }
+    /** [n]'s amber–blue with [gmFrom]'s green–magenta (both relative to [ref]): what a pre-flash reading may teach. */
+    fun withGm(n: FloatArray, gmFrom: FloatArray, ref: FloatArray): FloatArray =
+        fromOffsets(ref, offsets(n, ref).first, offsets(gmFrom, ref).second)
+    /** A RAW flash photo teaches the LED's colour only when the flash gave at least this share of its light. */
+    const val FRAME_LEARN_SHARE = 0.85
+
     /** [n] moved to within [dev] (ln, per channel) of [ref]. */
     fun clampToward(n: FloatArray, ref: FloatArray, dev: Double): FloatArray =
         FloatArray(3) { if (it == 1) 1f else ref[it] * exp(ln(n[it] / ref[it]).toDouble().coerceIn(-dev, dev)).toFloat() }
