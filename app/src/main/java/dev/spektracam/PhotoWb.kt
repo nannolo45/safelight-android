@@ -15,7 +15,14 @@ import kotlin.math.exp
  * [AutoWb.cast] (ln R/B of near-neutral surfaces) and green–magenta ([AutoWb.castGm]). Warm light keeps some warmth
  * ("Natural": [keepWarm]), as the stock camera does; "Neutral" takes it all out.
  */
-class PhotoWb(start: FloatArray) {
+class PhotoWb(start: FloatArray, settle: Boolean = false) {
+    /**
+     * 1.5.178 (Tom, Christmas: the first opening after an update showed a strong cyan cast that stayed; reopening
+     * cleared it): the loop starts from the phone's AWB gains, which can be far off when the camera starts behind
+     * the installer or the lock screen, and then crawled back at [FAST_STEP] per meter. For its first
+     * [SETTLE_METERS] judged meters a new loop closes big casts quickly ([SETTLE_RATE], up to [SETTLE_STEP]).
+     */
+    private var settleLeft = if (settle) SETTLE_METERS else 0
     /** Camera gains R, G, B (G = 1). */
     val gains = floatArrayOf(start[0] / start[1], 1f, start[2] / start[1])
 
@@ -36,9 +43,13 @@ class PhotoWb(start: FloatArray) {
         val eGm = gm
         var dR = 0f; var dB = 0f
         // 1.5.57: a big cast (a new light) closes up to FAST_STEP per meter, ≈ 3× quicker; small ones stay slow and steady.
-        val cap = if (abs(eAb) > FAST_AT) FAST_STEP else MAX_STEP
-        if (abs(eAb) > DEAD) { val s = (eAb * RATE).coerceIn(-cap, cap); dR -= s / 2f; dB += s / 2f }
-        if (abs(eGm) > DEAD) { val s = (eGm * RATE).coerceIn(-MAX_STEP, MAX_STEP); dR += s; dB += s }
+        val settling = settleLeft > 0
+        if (settling) settleLeft--
+        val cap = if (settling && abs(eAb) > FAST_AT) SETTLE_STEP else if (abs(eAb) > FAST_AT) FAST_STEP else MAX_STEP
+        val rate = if (settling) SETTLE_RATE else RATE
+        val capGm = if (settling && abs(eGm) > FAST_AT / 2) SETTLE_STEP / 2 else MAX_STEP
+        if (abs(eAb) > DEAD) { val s = (eAb * rate).coerceIn(-cap, cap); dR -= s / 2f; dB += s / 2f }
+        if (abs(eGm) > DEAD) { val s = (eGm * rate).coerceIn(-capGm, capGm); dR += s; dB += s }
         if (dR == 0f && dB == 0f) return false
         gains[0] = (gains[0] * exp(dR)).coerceIn(MIN_GAIN, MAX_GAIN)
         gains[2] = (gains[2] * exp(dB)).coerceIn(MIN_GAIN, MAX_GAIN)
@@ -68,6 +79,10 @@ class PhotoWb(start: FloatArray) {
         const val DEAD = 0.03f
         const val FAST_AT = 0.3f
         const val FAST_STEP = 0.06f
+        /** 1.5.178: a new loop's first meters: share of the cast taken out per meter and largest step (ln). */
+        const val SETTLE_METERS = 20
+        const val SETTLE_RATE = 0.4f
+        const val SETTLE_STEP = 0.25f
         const val MIN_GAIN = 0.4f
         const val MAX_GAIN = 6f
         /** "Natural": ln(R/B) kept under tungsten light (≈ the stock camera's warm render of a lamp-lit room). */
