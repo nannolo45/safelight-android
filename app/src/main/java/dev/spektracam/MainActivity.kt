@@ -1525,20 +1525,28 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private var boxL: FrameLayout? = null
     private var boxR: FrameLayout? = null
     private var boxE: FrameLayout? = null
-    /** 1.5.112: height of the value boxes, above the shutter and beside it alike. */
+    /** 1.5.112: height of the boxes beside the shutter. */
     private val BOX_H = 56f
+    /** 1.5.175 (Tom: the exposure buttons were too big, most of all sideways): the boxes above the shutter are lower,
+     *  and sideways they are the same slim box turned (TOP_W long as the phone is held), not a taller one. */
+    private val TOP_H = 42f
+    private val TOP_W = 72f
+    /** How much of the screen's height the boxes above the shutter take, as the phone is held now. */
+    private fun topBoxesH() = if (sideways()) dp(TOP_W) else topBoxH()
+    /** One box's height; the on-screen keys, when they sit up here, keep their size. */
+    private fun topBoxH() = dp(if ("pad" in store.boxesFor(store.videoOn).take(3)) BOX_H else TOP_H)
 
-    /** Splits the height under the preview into three equal gaps around the value boxes and the shutter row (portrait only). */
+    /** Splits the height under the preview into three equal gaps around the value boxes and the shutter row. */
     private fun balanceBottom(row: View) {
-        if (pinnedBar.visibility != View.VISIBLE || sideways() || pinnedBar.childCount == 0 || pinnedBar.getChildAt(0) is FrameLayout) return
-        val total = pinnedBar.height + row.height
-        val g = ((total - dp(BOX_H) - dp(86f)) / 3).coerceAtLeast(dp(7f))
-        val want = g + dp(BOX_H)
-        if (Math.abs(pinnedBar.layoutParams.height - want) <= 1 && pinnedBar.paddingTop == g) return
-        pinnedBar.post {
-            pinnedBar.setPadding(pinnedBar.paddingLeft, g, pinnedBar.paddingRight, 0)
-            pinnedBar.layoutParams = pinnedBar.layoutParams.apply { height = want }
-        }
+        if (pinnedBar.visibility != View.VISIBLE || pinnedBar.childCount == 0) return
+        val g = bottomGap(pinnedBar.height + row.height)
+        if (Math.abs(pinnedBar.layoutParams.height - g - topBoxesH()) <= 1 && pinnedBar.paddingTop == g) return
+        pinnedBar.post { setBottomGap(g) }
+    }
+    private fun bottomGap(total: Int) = ((total - topBoxesH() - dp(86f)) / 3).coerceAtLeast(dp(7f))
+    private fun setBottomGap(g: Int) {
+        pinnedBar.setPadding(pinnedBar.paddingLeft, g, pinnedBar.paddingRight, 0)
+        pinnedBar.layoutParams = pinnedBar.layoutParams.apply { height = g + topBoxesH() }
     }
 
     /** Top bar: boxes 1-3 (Settings › Controls › Your screen). Any item can sit in any box. */
@@ -1564,21 +1572,19 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 continue
             }
             if (sideways()) {
-                // 1.5.33: sideways, each box is turned upright in a taller cell (its text reads as the phone is held).
-                val v = boxView(id, dp(84f), dp(104f), top = true).apply { rotation = uiTarget(); setTag(R.id.pinned, "turn") }
+                // 1.5.33: sideways, each box is turned upright (its text reads as the phone is held).
+                val v = boxView(id, dp(TOP_W), topBoxH(), top = true).apply { rotation = uiTarget(); setTag(R.id.pinned, "turn") }
                 val cell = FrameLayout(this)
-                cell.addView(v, FrameLayout.LayoutParams(dp(84f), dp(104f), Gravity.CENTER))
-                val lp = LinearLayout.LayoutParams(0, dp(84f), 1f).apply { if (pinnedBar.childCount > 0) marginStart = dp(6f) }
+                cell.addView(v, FrameLayout.LayoutParams(dp(TOP_W), topBoxH(), Gravity.CENTER))
+                val lp = LinearLayout.LayoutParams(0, dp(TOP_W), 1f).apply { if (pinnedBar.childCount > 0) marginStart = dp(6f) }
                 pinnedBar.addView(cell, lp)
                 continue
             }
-            // 1.5.112 (Tom: the gap under the exposure boxes was wasted): the boxes are as tall as the ones beside the
-            // shutter (BOX_H), so the two rows match and the space goes to bigger targets.
-            val v = boxView(id, dp(120f), dp(BOX_H), top = true)
-            val lp = LinearLayout.LayoutParams(0, dp(BOX_H), 1f).apply { if (pinnedBar.childCount > 0) marginStart = dp(6f) }
+            val v = boxView(id, dp(120f), topBoxH(), top = true)
+            val lp = LinearLayout.LayoutParams(0, topBoxH(), 1f).apply { if (pinnedBar.childCount > 0) marginStart = dp(6f) }
             pinnedBar.addView(v, lp)
         }
-        pinnedBar.layoutParams = pinnedBar.layoutParams.apply { height = dp(if (sideways() && pinnedBar.childCount > 0 && pinnedBar.getChildAt(0) is FrameLayout) 92f else BOX_H + 14f) }
+        pinnedBar.layoutParams = pinnedBar.layoutParams.apply { height = topBoxesH() + dp(14f) }
         pinnedBar.setPadding(pinnedBar.paddingLeft, 0, pinnedBar.paddingRight, 0)
         findViewById<View>(R.id.shutterRow).let { r -> r.post { balanceBottom(r) } }
         pinnedSideways = sideways()
@@ -1591,12 +1597,13 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 background = Ui.rounded(Ui.CHIP, dp(Ui.R_CONTROL).toFloat(), Ui.LINE, dp(1f))
-                setPadding(dp(6f), dp(2f), dp(6f), dp(2f)); contentDescription = desc
+                val side = dp(if (top && sideways()) 3f else 6f)
+                setPadding(side, dp(2f), side, dp(2f)); contentDescription = desc
                 setOnClickListener { onClick() }
             }
             p.addView(TextView(this).apply { text = label; textSize = 10f; typeface = Ui.mono; gravity = Gravity.CENTER; setTextColor(Ui.MUTED); maxLines = 1 })
             if (valueId != null) {
-                val v = TextView(this).apply { textSize = if (top) 15f else 13f; typeface = Ui.mono; gravity = Gravity.CENTER; setTextColor(valueColour(valueId)); maxLines = 1
+                val v = TextView(this).apply { textSize = if (top && !sideways()) 15f else 13f; typeface = Ui.mono; gravity = Gravity.CENTER; setTextColor(valueColour(valueId)); maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END }
                 p.addView(v); pinnedValues[valueId] = v
             }
