@@ -1136,7 +1136,8 @@ class CameraController(private val context: Context, private val listener: Liste
         pwbFrames++
         val st = result.get(CaptureResult.CONTROL_AWB_STATE)
         if ((st == CaptureResult.CONTROL_AWB_STATE_CONVERGED && pwbFrames >= 6) || pwbFrames >= 45) {
-            pwb = PhotoWb(floatArrayOf(g.red, (g.greenEven + g.greenOdd) / 2f, g.blue)).also { it.keepWarm = ownWbKeep }
+            pwb = PhotoWb(floatArrayOf(g.red, (g.greenEven + g.greenOdd) / 2f, g.blue), settle = true).also { it.keepWarm = ownWbKeep }
+            Log.i(TAG, "own WB starts from the phone's AWB: %.2f/%.2f (AWB state %s after %d frames)".format(java.util.Locale.US, g.red, g.blue, st, pwbFrames))
             updateRepeating()
         }
     }

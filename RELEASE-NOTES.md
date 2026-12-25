@@ -1,4 +1,3 @@
-Safelight 1.5.178
+Safelight 1.5.179
 
-- The EV, S and ISO buttons and their values are bigger again, using the free space under the preview, upright and sideways.
-- The two buttons beside the shutter are as tall as the ones above it.
+- Auto white balance settles within a second or two when the camera opens, even if it starts badly off (the cyan preview right after an update).
