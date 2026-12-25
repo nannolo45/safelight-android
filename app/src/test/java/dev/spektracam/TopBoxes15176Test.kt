@@ -17,11 +17,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** 1.5.175: slim EV / S / ISO boxes, the same box turned when the phone is held sideways; renders to build/topboxes. */
+/** 1.5.176: slim EV / S / ISO boxes close to the shutter row, in line with it when held sideways; renders to build/topboxes. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w360dp-h800dp-xxhdpi", sdk = [33])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class TopBoxes15175Test {
+class TopBoxes15176Test {
     private val c = MainActivity::class.java
     private lateinit var a: MainActivity
     private fun set(name: String, v: Any) = c.getDeclaredField(name).apply { isAccessible = true }.set(a, v)
@@ -49,7 +49,8 @@ class TopBoxes15175Test {
             host.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(heightDp * 3, View.MeasureSpec.EXACTLY))
             host.layout(0, 0, 1080, heightDp * 3)
             // Posted in the app; a view outside a window doesn't run its posts.
-            call("setBottomGap", call("bottomGap", pinned.height + row.height))
+            val (edge, gap) = call("bottomGaps", pinned.height + row.height) as Pair<*, *>
+            call("setBottomGaps", row, edge, gap)
         }
         val bmp = Bitmap.createBitmap(1080, heightDp * 3, Bitmap.Config.ARGB_8888)
         Canvas(bmp).also { it.drawColor(0xFF0D0C0A.toInt()); host.draw(it) }
@@ -64,7 +65,7 @@ class TopBoxes15175Test {
         for (i in 0 until 3) {
             val cell = pinned.getChildAt(i)
             val box = if (turn == 0) cell else (cell as ViewGroup).getChildAt(0)
-            assertEquals("height as held", 126, box.height)
+            assertEquals("height as held", if (turn == 0) 144 else 162, box.height)
             if (turn != 0) assertEquals("width as held", 216, box.width)
             for (t in texts(box)) {
                 assertEquals("${t.text} whole", 0, t.layout.getEllipsisCount(0))
@@ -74,10 +75,23 @@ class TopBoxes15175Test {
         }
         val shutter = row.findViewById<View>(R.id.shutter)
         assertTrue("room for the shutter", shutter.top >= 0 && shutter.bottom <= row.height)
+        // Boxes to shutter: 12 dp, or a third of the free height; the same above the rows as below them.
+        val above = pinned.getChildAt(0).top; val below = row.height - shutter.bottom
+        val free = above + shutter.top + below
+        assertEquals("rows close together", minOf(36, free / 3).toFloat(), shutter.top.toFloat(), 2f)
+        assertEquals("in the middle", above.toFloat(), below.toFloat(), 2f)
+        if (turn != 0) {
+            val boxL = c.getDeclaredField("boxL").apply { isAccessible = true }.get(a) as View
+            val boxR = c.getDeclaredField("boxR").apply { isAccessible = true }.get(a) as View
+            for ((i, v) in listOf(boxL, shutter, boxR).withIndex()) {
+                val cell = pinned.getChildAt(i)
+                assertEquals("in line with the row below", (v.left + v.right) / 2f, (cell.left + cell.right) / 2f, 2f)
+            }
+        }
     }
 
-    @Test fun upright() = check(0, 215, "upright.png")
-    @Test fun sideways() { check(90, 215, "sideways.png"); check(270, 215, "sideways-other.png") }
+    @Test fun upright() = check(0, 205, "upright.png")
+    @Test fun sideways() { check(90, 205, "sideways.png"); check(270, 205, "sideways-other.png") }
     /** Video's taller preview leaves the least height under it. */
     @Test fun video() { check(0, 156, "video-upright.png"); check(90, 156, "video-sideways.png") }
 }
