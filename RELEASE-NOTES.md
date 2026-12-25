@@ -1,4 +1,4 @@
-Safelight 1.5.176
+Safelight 1.5.177
 
-- The EV, S and ISO buttons sit close to the shutter row, without the empty band between them.
-- Sideways, they line up with the shutter and the buttons beside it instead of being spread apart.
+- Update notifications come reliably: Safelight now looks for new versions about once an hour even while it's closed (before, only when the camera opened).
+- A new version found while you're in Settings also gets its notification, unless the Updates card is open.

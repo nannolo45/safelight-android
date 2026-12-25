@@ -215,6 +215,7 @@ class SettingsActivity : ComponentActivity() {
         // The Lab may have changed the library.
         if (::content.isInitialized) { lib = store.loadLibrary(); if (section == "looks" || section == "home" || section == "capture" || section == "more") build() }
         // 1.5.133: a quiet look at GitHub now and then; the result only shows in Settings › App, never as a pop-up.
+        Updater.schedule(this)
         if (!updBusy && Updater.dueForAutoCheck(this) && !SettingsActivity.unfoldAllForTest) checkUpdates(manual = false)
         // 1.5.143: the "new version" notification was tapped: start that update.
         intent?.getStringExtra(Updater.EXTRA_INSTALL)?.let { v ->
@@ -2822,7 +2823,7 @@ class SettingsActivity : ComponentActivity() {
         c.addView(switchRow("Check by itself", Updater.autoCheck(this)) { Updater.setAutoCheck(this, it) })
         // 1.5.140 (Tom): say how often it looks, and when it last did.
         val last = Updater.lastCheck(this).takeIf { it > 0 }?.let { java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(it)) }
-        c.addView(note("At most once an hour, when the camera or Settings opens; Check now looks straight away."))
+        c.addView(note("About once an hour, also while Safelight is closed; Check now looks straight away. If a notification still doesn't come, let Safelight run in the background in Android's battery settings."))
         // 1.5.143 (Tom): a notification for each new version, with what's new; tapping it starts the update.
         val notesOn = Updater.notifyNew(this) && !Updater.needsNotificationPermission(this)
         c.addView(switchRow("Notify me about new versions", notesOn) { on ->
@@ -2863,6 +2864,8 @@ class SettingsActivity : ComponentActivity() {
                 is Updater.Check.UpToDate -> Tr.t("Up to date (${Updater.installedVersion(this@SettingsActivity)})")
                 is Updater.Check.Failed -> if (manual) Tr.t(r.message) else null
             }
+            // 1.5.177: a version found here is announced too, unless the Updates card is in front of you.
+            if (r is Updater.Check.Available) { if (section == "more") Updater.markNotified(this@SettingsActivity, r.release.version) else Updater.notifyAvailable(this@SettingsActivity, r.release) }
             if (manual || r is Updater.Check.Available) { refreshUpdates(); if (section == "home") build() }
         }
     }

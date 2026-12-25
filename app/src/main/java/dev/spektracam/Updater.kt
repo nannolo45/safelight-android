@@ -81,7 +81,7 @@ object Updater {
     fun token(c: Context) = prefs(c).getString(K_TOKEN, null)?.takeIf { it.isNotBlank() }
     fun setToken(c: Context, v: String?) = prefs(c).edit().putString(K_TOKEN, v?.trim()).apply()
     fun autoCheck(c: Context) = prefs(c).getBoolean(K_AUTO, true)
-    fun setAutoCheck(c: Context, on: Boolean) = prefs(c).edit().putBoolean(K_AUTO, on).apply()
+    fun setAutoCheck(c: Context, on: Boolean) { prefs(c).edit().putBoolean(K_AUTO, on).apply(); schedule(c) }
     fun lastCheck(c: Context) = prefs(c).getLong(K_LAST, 0L)
     /** The newer release found by the last check, if it is still newer than what is installed. */
     fun pending(c: Context): Release? = prefs(c).getString(K_LATEST, null)?.let { runCatching { Release.fromJson(JSONObject(it)) }.getOrNull() }
@@ -341,7 +341,7 @@ object Updater {
     private const val K_NOTIFY = "notifyNew"
     private const val K_NOTIFIED = "notifiedVersion"
     fun notifyNew(c: Context) = prefs(c).getBoolean(K_NOTIFY, true)
-    fun setNotifyNew(c: Context, on: Boolean) = prefs(c).edit().putBoolean(K_NOTIFY, on).apply()
+    fun setNotifyNew(c: Context, on: Boolean) { prefs(c).edit().putBoolean(K_NOTIFY, on).apply(); schedule(c) }
 
     /** The release notes as short points: the bullet lines, without the "Safelight x.y.z" heading. */
     fun whatsNew(notes: String, max: Int = 5): List<String> {
@@ -375,6 +375,7 @@ object Updater {
     /** The camera's quiet hourly look at GitHub: nothing on screen, only the notification when something's new. */
     fun quietCheck(c: Context) {
         val app = c.applicationContext
+        schedule(app)
         if (!dueForAutoCheck(app)) return
         prefs(app).edit().putLong(K_LAST, System.currentTimeMillis()).apply()  // no second check while this one runs
         Thread {
@@ -382,8 +383,45 @@ object Updater {
         }.apply { isDaemon = true; name = "update-check" }.start()
     }
 
+    /** Seen in Settings › App › Updates already: no notification for it. */
+    fun markNotified(c: Context, version: String) = prefs(c).edit().putString(K_NOTIFIED, version).apply()
+
+    // ---- 1.5.177 (Tom: update notifications don't always show) ----
+    // Until now Safelight only looked when the camera came to the front (and a check from Settings used up
+    // the hour without notifying), so a version released while Safelight sat closed went unannounced.
+    // Now Android also runs an hourly background job, whether or not Safelight is open.
+    private const val JOB_ID = 7104
+    fun schedule(c: Context) {
+        val js = c.getSystemService(android.app.job.JobScheduler::class.java) ?: return
+        if (!autoCheck(c) || !notifyNew(c)) { js.cancel(JOB_ID); return }
+        if (js.getPendingJob(JOB_ID) != null) return
+        val job = android.app.job.JobInfo.Builder(JOB_ID, android.content.ComponentName(c, UpdateJob::class.java))
+            .setPeriodic(AUTO_EVERY_MS, 15L * 60 * 1000)
+            .setRequiredNetworkType(android.app.job.JobInfo.NETWORK_TYPE_ANY)
+            .setPersisted(true)
+            .build()
+        runCatching { js.schedule(job) }
+    }
+
+    /** The background job's look at GitHub: a notification if there's a version not announced yet. */
+    fun backgroundCheck(c: Context) {
+        if (!autoCheck(c) || !notifyNew(c)) return
+        (runCatching { check(c) }.getOrNull() as? Check.Available)?.let { notifyAvailable(c, it.release) }
+    }
+
     /** Last install outcome, shown in Settings › App › Updates. */
     @Volatile var lastInstallMessage: String? = null
+}
+
+/** 1.5.177: Android runs this about once an hour, Safelight open or not (Updater.schedule). */
+class UpdateJob : android.app.job.JobService() {
+    override fun onStartJob(p: android.app.job.JobParameters): Boolean {
+        Thread {
+            try { Updater.backgroundCheck(applicationContext) } finally { jobFinished(p, false) }
+        }.apply { isDaemon = true; name = "update-job" }.start()
+        return true
+    }
+    override fun onStopJob(p: android.app.job.JobParameters) = true
 }
 
 /** Opens the camera again: after an update Android has closed the old version. */
