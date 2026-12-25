@@ -1529,25 +1529,41 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private val BOX_H = 56f
     /** 1.5.175 (Tom: the exposure buttons were too big, most of all sideways): the boxes above the shutter are lower,
      *  and sideways they are the same slim box turned (TOP_W long as the phone is held), not a taller one. */
-    private val TOP_H = 42f
+    private val TOP_H = 48f
     private val TOP_W = 72f
     /** How much of the screen's height the boxes above the shutter take, as the phone is held now. */
     private fun topBoxesH() = if (sideways()) dp(TOP_W) else topBoxH()
     /** One box's height; the on-screen keys, when they sit up here, keep their size. */
     private fun topBoxH() = dp(if ("pad" in store.boxesFor(store.videoOn).take(3)) BOX_H else TOP_H)
 
-    /** Splits the height under the preview into three equal gaps around the value boxes and the shutter row. */
+    /**
+     * 1.5.176 (Tom: the space between the exposure boxes and the row below was wasted): the two rows sit close together
+     * (ROWS_GAP above the shutter), in the middle of the height under the preview.
+     */
     private fun balanceBottom(row: View) {
-        if (pinnedBar.visibility != View.VISIBLE || pinnedBar.childCount == 0) return
-        val g = bottomGap(pinnedBar.height + row.height)
-        if (Math.abs(pinnedBar.layoutParams.height - g - topBoxesH()) <= 1 && pinnedBar.paddingTop == g) return
-        pinnedBar.post { setBottomGap(g) }
+        val shown = pinnedBar.visibility == View.VISIBLE && pinnedBar.childCount > 0
+        if (!shown) { if (row.paddingBottom != 0) row.post { row.setPadding(row.paddingLeft, 0, row.paddingRight, 0) }; return }
+        val (edge, gap) = bottomGaps(pinnedBar.height + row.height)
+        if (Math.abs(pinnedBar.layoutParams.height - edge - topBoxesH()) <= 1 && pinnedBar.paddingTop == edge && row.paddingBottom == edge - gap) return
+        pinnedBar.post { setBottomGaps(row, edge, gap) }
     }
-    private fun bottomGap(total: Int) = ((total - topBoxesH() - dp(86f)) / 3).coerceAtLeast(dp(7f))
-    private fun setBottomGap(g: Int) {
-        pinnedBar.setPadding(pinnedBar.paddingLeft, g, pinnedBar.paddingRight, 0)
-        pinnedBar.layoutParams = pinnedBar.layoutParams.apply { height = g + topBoxesH() }
+    private val ROWS_GAP = 12f
+    /** The gap above and below the two rows, and the one between them, in a height of [total]. */
+    private fun bottomGaps(total: Int): Pair<Int, Int> {
+        val free = (total - topBoxesH() - dp(72f)).coerceAtLeast(0)
+        val gap = minOf(dp(ROWS_GAP), free / 3)
+        return (free - gap) / 2 to gap
     }
+    private fun setBottomGaps(row: View, edge: Int, gap: Int) {
+        pinnedBar.setPadding(pinnedBar.paddingLeft, edge, pinnedBar.paddingRight, 0)
+        pinnedBar.layoutParams = pinnedBar.layoutParams.apply { height = edge + topBoxesH() }
+        // The shutter is centred in its row: the padding leaves it [gap] under the boxes.
+        row.setPadding(row.paddingLeft, 0, row.paddingRight, edge - gap)
+    }
+
+    /** Width of the boxes beside the shutter, and their distance from it. */
+    private fun sideBoxW() = minOf(dp(96f), (resources.displayMetrics.widthPixels - dp(36f)) / 2 - dp(36f) - SIDE_GAP - dp(48f + 10f)).coerceAtLeast(dp(40f))
+    private val SIDE_GAP get() = dp(14f)
 
     /** Top bar: boxes 1-3 (Settings › Controls › Your screen). Any item can sit in any box. */
     private fun buildPinnedBar() {
@@ -1559,6 +1575,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         pinnedBar.visibility = if (top.isEmpty()) View.GONE else View.VISIBLE
         // Same 18dp margin on both sides as the shutter row; 6dp between boxes.
         pinnedBar.setPadding(dp(18f), pinnedBar.paddingTop, dp(18f), pinnedBar.paddingBottom)
+        pinnedBar.gravity = Gravity.CENTER
         val barW = resources.displayMetrics.widthPixels - dp(32f)
         for (id in top) {
             if (id == "ev" && store.valueStyle == "slider") {
@@ -1573,10 +1590,13 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             }
             if (sideways()) {
                 // 1.5.33: sideways, each box is turned upright (its text reads as the phone is held).
-                val v = boxView(id, dp(TOP_W), topBoxH(), top = true).apply { rotation = uiTarget(); setTag(R.id.pinned, "turn") }
-                val cell = FrameLayout(this)
-                cell.addView(v, FrameLayout.LayoutParams(dp(TOP_W), topBoxH(), Gravity.CENTER))
-                val lp = LinearLayout.LayoutParams(0, dp(TOP_W), 1f).apply { if (pinnedBar.childCount > 0) marginStart = dp(6f) }
+                // 1.5.176: in line with the boxes and the shutter below, not spread over the whole width.
+                val thick = minOf(sideBoxW(), dp(54f))
+                val v = boxView(id, dp(TOP_W), thick, top = true).apply { rotation = uiTarget(); setTag(R.id.pinned, "turn") }
+                val cell = FrameLayout(this).apply { clipChildren = false }
+                cell.addView(v, FrameLayout.LayoutParams(dp(TOP_W), thick, Gravity.CENTER))
+                val pitch = dp(36f) + SIDE_GAP + sideBoxW() / 2
+                val lp = LinearLayout.LayoutParams(pitch, dp(TOP_W))
                 pinnedBar.addView(cell, lp)
                 continue
             }
@@ -1768,8 +1788,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         // L and R mirror each other around the shutter: same width, same gap. The thumbnail (48dp) sits at the far left.
         val contentW = resources.displayMetrics.widthPixels - dp(36f)
         val centre = contentW / 2
-        val gap = dp(14f)
-        val w = minOf(dp(96f), centre - dp(36f) - gap - dp(48f + 10f)).coerceAtLeast(dp(40f))
+        val gap = SIDE_GAP
+        val w = sideBoxW()
         val h = dp(96f)
         fun fill(host: FrameLayout, id: String, unused: Int, left: Boolean) {
             host.layoutParams = FrameLayout.LayoutParams(w, h).apply {
