@@ -1525,16 +1525,13 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private var boxL: FrameLayout? = null
     private var boxR: FrameLayout? = null
     private var boxE: FrameLayout? = null
-    /** 1.5.112: height of the boxes beside the shutter. */
-    private val BOX_H = 56f
-    /** 1.5.175 (Tom: the exposure buttons were too big, most of all sideways): the boxes above the shutter are lower,
-     *  and sideways they are the same slim box turned (TOP_W long as the phone is held), not a taller one. */
-    private val TOP_H = 48f
-    private val TOP_W = 72f
+    /** 1.5.178 (Tom: the height under the preview is there either way, so the boxes may use it): one height for the boxes
+     *  above the shutter and beside it. */
+    private val BOX_H = 60f
+    /** Sideways the boxes above the shutter are turned: this long as the phone is held (video leaves less height). */
+    private fun turnedBoxW() = dp(if (store.videoOn) 72f else 84f)
     /** How much of the screen's height the boxes above the shutter take, as the phone is held now. */
-    private fun topBoxesH() = if (sideways()) dp(TOP_W) else topBoxH()
-    /** One box's height; the on-screen keys, when they sit up here, keep their size. */
-    private fun topBoxH() = dp(if ("pad" in store.boxesFor(store.videoOn).take(3)) BOX_H else TOP_H)
+    private fun topBoxesH() = if (sideways()) turnedBoxW() else dp(BOX_H)
 
     /**
      * 1.5.176 (Tom: the space between the exposure boxes and the row below was wasted): the two rows sit close together
@@ -1591,17 +1588,17 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             if (sideways()) {
                 // 1.5.33: sideways, each box is turned upright (its text reads as the phone is held).
                 // 1.5.176: in line with the boxes and the shutter below, not spread over the whole width.
-                val thick = minOf(sideBoxW(), dp(54f))
-                val v = boxView(id, dp(TOP_W), thick, top = true).apply { rotation = uiTarget(); setTag(R.id.pinned, "turn") }
+                val thick = dp(BOX_H)
+                val v = boxView(id, turnedBoxW(), thick, top = true).apply { rotation = uiTarget(); setTag(R.id.pinned, "turn") }
                 val cell = FrameLayout(this).apply { clipChildren = false }
-                cell.addView(v, FrameLayout.LayoutParams(dp(TOP_W), thick, Gravity.CENTER))
+                cell.addView(v, FrameLayout.LayoutParams(turnedBoxW(), thick, Gravity.CENTER))
                 val pitch = dp(36f) + SIDE_GAP + sideBoxW() / 2
-                val lp = LinearLayout.LayoutParams(pitch, dp(TOP_W))
+                val lp = LinearLayout.LayoutParams(pitch, turnedBoxW())
                 pinnedBar.addView(cell, lp)
                 continue
             }
-            val v = boxView(id, dp(120f), topBoxH(), top = true)
-            val lp = LinearLayout.LayoutParams(0, topBoxH(), 1f).apply { if (pinnedBar.childCount > 0) marginStart = dp(6f) }
+            val v = boxView(id, dp(120f), dp(BOX_H), top = true)
+            val lp = LinearLayout.LayoutParams(0, dp(BOX_H), 1f).apply { if (pinnedBar.childCount > 0) marginStart = dp(6f) }
             pinnedBar.addView(v, lp)
         }
         pinnedBar.layoutParams = pinnedBar.layoutParams.apply { height = topBoxesH() + dp(14f) }
@@ -1623,7 +1620,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             }
             p.addView(TextView(this).apply { text = label; textSize = 10f; typeface = Ui.mono; gravity = Gravity.CENTER; setTextColor(Ui.MUTED); maxLines = 1 })
             if (valueId != null) {
-                val v = TextView(this).apply { textSize = if (top && !sideways()) 15f else 13f; typeface = Ui.mono; gravity = Gravity.CENTER; setTextColor(valueColour(valueId)); maxLines = 1
+                val v = TextView(this).apply { textSize = if (!top) 13f else if (!sideways()) 17f else if (store.videoOn) 13f else 15f; typeface = Ui.mono; gravity = Gravity.CENTER; setTextColor(valueColour(valueId)); maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END }
                 p.addView(v); pinnedValues[valueId] = v
             }

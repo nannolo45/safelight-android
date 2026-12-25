@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** 1.5.176: slim EV / S / ISO boxes close to the shutter row, in line with it when held sideways; renders to build/topboxes. */
+/** 1.5.176: EV / S / ISO boxes close to the shutter row, in line with it when held sideways; renders to build/topboxes. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w360dp-h800dp-xxhdpi", sdk = [33])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -29,11 +29,13 @@ class TopBoxes15176Test {
     private fun texts(v: View): List<TextView> = if (v is TextView) listOf(v) else if (v is ViewGroup) (0 until v.childCount).flatMap { texts(v.getChildAt(it)) } else emptyList()
 
     /** The part under the preview, [heightDp] high, with the phone turned by [turn]. */
-    private fun bottom(turn: Int, heightDp: Int, png: String): Pair<ViewGroup, View> {
+    private fun bottom(turn: Int, heightDp: Int, png: String, video: Boolean): Pair<ViewGroup, View> {
         a = Robolectric.buildActivity(c).get()
         a.setTheme(R.style.Safelight)
         a.setContentView(R.layout.activity_main)
-        set("lib", Store(a).loadLibrary())
+        val store = Store(a)
+        store.videoOn = video
+        set("lib", store.loadLibrary())
         set("shutterValues", listOf("1/8000" to 125_000L)); set("isoValues", listOf(12800))
         val pinned = a.findViewById<LinearLayout>(R.id.pinned); val row = a.findViewById<ViewGroup>(R.id.shutterRow)
         set("pinnedBar", pinned); set("thumb", a.findViewById<ImageView>(R.id.thumb))
@@ -58,15 +60,15 @@ class TopBoxes15176Test {
         return pinned to row
     }
 
-    private fun check(turn: Int, heightDp: Int, png: String) {
-        val (pinned, row) = bottom(turn, heightDp, png)
+    private fun check(turn: Int, heightDp: Int, png: String, video: Boolean = false) {
+        val (pinned, row) = bottom(turn, heightDp, png, video)
         pinned as ViewGroup
         assertEquals(3, pinned.childCount)
         for (i in 0 until 3) {
             val cell = pinned.getChildAt(i)
             val box = if (turn == 0) cell else (cell as ViewGroup).getChildAt(0)
-            assertEquals("height as held", if (turn == 0) 144 else 162, box.height)
-            if (turn != 0) assertEquals("width as held", 216, box.width)
+            assertEquals("height as held", 180, box.height)
+            if (turn != 0) assertEquals("width as held", if (video) 216 else 252, box.width)
             for (t in texts(box)) {
                 assertEquals("${t.text} whole", 0, t.layout.getEllipsisCount(0))
                 assertTrue("${t.text} inside its box", t.top >= 0 && t.bottom <= box.height && t.layout.height <= t.height)
@@ -93,5 +95,5 @@ class TopBoxes15176Test {
     @Test fun upright() = check(0, 205, "upright.png")
     @Test fun sideways() { check(90, 205, "sideways.png"); check(270, 205, "sideways-other.png") }
     /** Video's taller preview leaves the least height under it. */
-    @Test fun video() { check(0, 156, "video-upright.png"); check(90, 156, "video-sideways.png") }
+    @Test fun video() { check(0, 156, "video-upright.png", true); check(90, 156, "video-sideways.png", true) }
 }
