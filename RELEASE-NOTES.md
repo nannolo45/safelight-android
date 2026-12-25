@@ -1,4 +1,4 @@
-Safelight 1.5.174
+Safelight 1.5.175
 
-- The tutorial now lives in Settings › App & Tutorial (the App page, renamed): Show me around, What's new and Set up again.
-- The separate card at the top of Settings is gone.
+- The EV, S and ISO buttons are smaller: a quarter lower upright, and much smaller when you hold the phone sideways.
+- Sideways, the space around them and the shutter is now even, as it is upright.

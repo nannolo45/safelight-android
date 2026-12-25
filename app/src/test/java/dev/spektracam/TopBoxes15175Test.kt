@@ -1,0 +1,83 @@
+package dev.spektracam
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** 1.5.175: slim EV / S / ISO boxes, the same box turned when the phone is held sideways; renders to build/topboxes. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h800dp-xxhdpi", sdk = [33])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class TopBoxes15175Test {
+    private val c = MainActivity::class.java
+    private lateinit var a: MainActivity
+    private fun set(name: String, v: Any) = c.getDeclaredField(name).apply { isAccessible = true }.set(a, v)
+    private fun call(name: String, vararg args: Any?): Any? = c.declaredMethods.first { it.name == name }.apply { isAccessible = true }.invoke(a, *args)
+    private fun texts(v: View): List<TextView> = if (v is TextView) listOf(v) else if (v is ViewGroup) (0 until v.childCount).flatMap { texts(v.getChildAt(it)) } else emptyList()
+
+    /** The part under the preview, [heightDp] high, with the phone turned by [turn]. */
+    private fun bottom(turn: Int, heightDp: Int, png: String): Pair<ViewGroup, View> {
+        a = Robolectric.buildActivity(c).get()
+        a.setTheme(R.style.Safelight)
+        a.setContentView(R.layout.activity_main)
+        set("lib", Store(a).loadLibrary())
+        set("shutterValues", listOf("1/8000" to 125_000L)); set("isoValues", listOf(12800))
+        val pinned = a.findViewById<LinearLayout>(R.id.pinned); val row = a.findViewById<ViewGroup>(R.id.shutterRow)
+        set("pinnedBar", pinned); set("thumb", a.findViewById<ImageView>(R.id.thumb))
+        set("deviceOrientation", turn)
+        for ((f, id) in listOf("pad" to R.id.pad, "lockBtn" to R.id.lockBtn)) set(f, a.findViewById<View>(id))
+        call("buildPad"); call("buildPinnedBar")
+        // The longest values the boxes can show.
+        val v = c.getDeclaredField("pinnedValues").apply { isAccessible = true }.get(a) as Map<*, *>
+        (v["shutter"] as TextView).text = "A 1/8000"; (v["iso"] as TextView).text = "A 12800"
+        (pinned.parent as ViewGroup).let { it.removeView(pinned); it.removeView(row) }
+        val host = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; addView(pinned); addView(row) }
+        repeat(4) {
+            host.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(heightDp * 3, View.MeasureSpec.EXACTLY))
+            host.layout(0, 0, 1080, heightDp * 3)
+            // Posted in the app; a view outside a window doesn't run its posts.
+            call("setBottomGap", call("bottomGap", pinned.height + row.height))
+        }
+        val bmp = Bitmap.createBitmap(1080, heightDp * 3, Bitmap.Config.ARGB_8888)
+        Canvas(bmp).also { it.drawColor(0xFF0D0C0A.toInt()); host.draw(it) }
+        File("build/topboxes").apply { mkdirs() }.resolve(png).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return pinned to row
+    }
+
+    private fun check(turn: Int, heightDp: Int, png: String) {
+        val (pinned, row) = bottom(turn, heightDp, png)
+        pinned as ViewGroup
+        assertEquals(3, pinned.childCount)
+        for (i in 0 until 3) {
+            val cell = pinned.getChildAt(i)
+            val box = if (turn == 0) cell else (cell as ViewGroup).getChildAt(0)
+            assertEquals("height as held", 126, box.height)
+            if (turn != 0) assertEquals("width as held", 216, box.width)
+            for (t in texts(box)) {
+                assertEquals("${t.text} whole", 0, t.layout.getEllipsisCount(0))
+                assertTrue("${t.text} inside its box", t.top >= 0 && t.bottom <= box.height && t.layout.height <= t.height)
+            }
+            assertTrue("the box fits the bar", cell.top >= 0 && cell.bottom <= pinned.height)
+        }
+        val shutter = row.findViewById<View>(R.id.shutter)
+        assertTrue("room for the shutter", shutter.top >= 0 && shutter.bottom <= row.height)
+    }
+
+    @Test fun upright() = check(0, 215, "upright.png")
+    @Test fun sideways() { check(90, 215, "sideways.png"); check(270, 215, "sideways-other.png") }
+    /** Video's taller preview leaves the least height under it. */
+    @Test fun video() { check(0, 156, "video-upright.png"); check(90, 156, "video-sideways.png") }
+}
