@@ -1,4 +1,4 @@
-Safelight 1.5.177
+Safelight 1.5.178
 
-- Update notifications come reliably: Safelight now looks for new versions about once an hour even while it's closed (before, only when the camera opened).
-- A new version found while you're in Settings also gets its notification, unless the Updates card is open.
+- The EV, S and ISO buttons and their values are bigger again, using the free space under the preview, upright and sideways.
+- The two buttons beside the shutter are as tall as the ones above it.
