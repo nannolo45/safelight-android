@@ -90,6 +90,9 @@ class GpuParity137Test {
             "uPushLog" to arr(floatArrayOf(if (lut?.print != null) 1f else Look.pushLog(lk.push))),
             "uFog" to arr(if (dv != null) floatArrayOf(dv[0], dv[1], dv[2]) else FloatArray(3)),
             "uDev" to arr(if (dv != null) floatArrayOf(dv[3], dv[4], dv[5], dv[6]) else floatArrayOf(1f, 0f, 0f, 0f)),
+            "uResp" to arr(if (lk.responseOn) floatArrayOf(lk.responseAmt, FilmResponse.KINDS[lk.response].leaf) else FloatArray(2)),
+            "uRespM" to arr(FilmResponse.KINDS[lk.response].m.let { m -> floatArrayOf(m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]) }),
+            "uRespIr" to arr(FilmResponse.KINDS[lk.response].m.let { m -> floatArrayOf(m[3], m[7], m[11]) }),
             "uBbOn" to "[${if (bb != null) 1 else 0}]",
             "uBbFloor" to arr(if (bb != null) floatArrayOf(bb[0], bb[1], bb[2]) else FloatArray(3)),
             "uBbW" to arr(if (bb != null) floatArrayOf(bb[3], bb[4], bb[5]) else floatArrayOf(1f, 1f, 1f)),
@@ -116,6 +119,7 @@ class GpuParity137Test {
         looks += Triple("combo bleach 100", "portra400", p.copy(bleach = 1f))
         looks += Triple("combo bleach 50 push +1", "portra400", p.copy(bleach = 0.5f, push = 1f))
         looks += Triple("combo slide bleach 100", "velvia100", Recipe(base = "velvia100").toLook(0f).copy(bleach = 1f))
+        for (i in 1 until FilmResponse.KINDS.size) looks += Triple("combo response $i", if (i == 1) "ektachrome100" else "portra400", (if (i == 1) Recipe(base = "ektachrome100").toLook(0f) else p).copy(response = i, responseAmt = if (i % 2 == 0) 0.7f else 1f))
         looks += Triple("combo protect 1", "portra400", p.copy(protect = 1))
         looks += Triple("combo protect 2 ev+1", "portra400", p.copy(protect = 2, ev = 1f))
         looks += Triple("combo contrast +1", "portra400", p.copy(contrast = 1f))

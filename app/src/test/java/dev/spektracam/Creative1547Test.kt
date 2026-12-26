@@ -17,7 +17,7 @@ class Creative1547Test {
     }
 
     @Test fun eachModeHasItsOwnTile() {
-        assertEquals(listOf("nd", "multi", "hdr", "lc", "fs", "gnd", "bloom", "mist"), Creative.TILES.map { Creative.tileMode(it.first) })
+        assertEquals(listOf("nd", "multi", "hdr", "lc", "fs", "gnd", "bloom", "mist", "ir"), Creative.TILES.map { Creative.tileMode(it.first) })
         assertNull(Creative.tileMode("creative"))
         val tiles = QuickMenu.TILES.map { it.id }
         for ((t, _) in Creative.TILES) assertTrue(t, t in tiles)

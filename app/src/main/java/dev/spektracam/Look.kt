@@ -77,6 +77,9 @@ data class Look(
     val edge: Float = EdgeEffects.DEFAULT,
     /** 1.5.116: scanner / enlarger glare 0 … 1: an even veil of [GLARE_MAX] × white over the print or scan; two-stage stocks. */
     val glare: Float = 0f,
+    /** 1.5.181: how the film's layers see colour ([FilmResponse.KINDS] index: infrared, purple, redscale…) and how much of it, 0 … 1. */
+    val response: Int = 0,
+    val responseAmt: Float = 1f,
 ) : java.io.Serializable {
     /** 1.5.79: light that reaches the base and comes back, per scene channel (R, G, B) ([HAL_SRC], reversed when inverted). */
     val halSrc: FloatArray get() = if (halInvert) HAL_SRC_INV else HAL_SRC
@@ -89,6 +92,7 @@ data class Look(
     val grainDev get() = grain * 2f.pow(PUSH_GRAIN * push)
     /** 1.5.88: the film's speed as shot: the stock's box speed ([filmBoxIso], from its base) × 2^push. */
     val filmIso get() = filmBoxIso * 2f.pow(push)
+    val responseOn get() = response in 1 until FilmResponse.KINDS.size && responseAmt > 0.001f
     val mixOn get() = (mix.size == 12 && mix.any { it != 0f }) || (mixHue.size == 12 && mixHue.any { it != 0f })
     val toneOn get() = toneShadow > 0f || toneHigh > 0f
     val protectGamma get() = PROTECT_GAMMA[protect.coerceIn(0, 2)]

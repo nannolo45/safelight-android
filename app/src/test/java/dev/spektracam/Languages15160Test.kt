@@ -60,7 +60,7 @@ class Languages15160Test {
             Regex("[A-Za-z']{3,}").findAll(k).forEach { keys += it.value.lowercase() }
             Regex("[\\p{L}']{3,}").findAll(v).forEach { vals += it.value.lowercase() }
         }
-        val english = keys - vals - setOf("safelight", "portra", "leica", "street", "night", "daily", "rich", "day", "quiet", "film", "english")
+        val english = keys - vals - setOf("safelight", "portra", "gold", "leica", "street", "night", "daily", "rich", "day", "quiet", "film", "english")
         return all(root).filter { it.isShown }.flatMap { v ->
             listOfNotNull((v as? TextView)?.takeIf { it !is EditText && it.text !is android.text.Spanned }?.text?.toString(), v.contentDescription?.toString())
         }.filter { s -> s !in names && Regex("[A-Za-z']{3,}").findAll(s).any { it.value.lowercase() in english } }.distinct()

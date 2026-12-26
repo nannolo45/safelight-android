@@ -14,7 +14,7 @@ object QuickMenu {
         Tile("drive", "Drive", "Capture", video = false), Tile("creative", "Creative", "Capture", video = false),
         // 1.5.47 (Tom): each creative mode as its own tile.
         Tile("c_nd", "Live ND", "Creative", video = false), Tile("c_multi", "Multi exposure", "Creative", video = false), Tile("c_hdr", "HDR bracket", "Creative", video = false),
-        Tile("c_lc", "Live composite", "Creative", video = false), Tile("c_fs", "Focus stack", "Creative", video = false), Tile("c_gnd", "Graduated ND", "Creative", video = false), Tile("c_bloom", "Bloom filter", "Creative"), Tile("c_mist", "Mist filter", "Creative"), Tile("timer", "Timer", "Capture", video = false), Tile("frame", "Frame", "Capture", video = false),
+        Tile("c_lc", "Live composite", "Creative", video = false), Tile("c_fs", "Focus stack", "Creative", video = false), Tile("c_gnd", "Graduated ND", "Creative", video = false), Tile("c_bloom", "Bloom filter", "Creative"), Tile("c_mist", "Mist filter", "Creative"), Tile("c_ir", "Infrared filter", "Creative"), Tile("timer", "Timer", "Capture", video = false), Tile("frame", "Frame", "Capture", video = false),
         Tile("format", "Format", "Capture", video = false), Tile("colour", "Colour", "Capture", video = false),
         // 1.5.2: Lab scan / Print (Tom).
         Tile("finish", "Film finish", "Capture"),
@@ -56,7 +56,7 @@ object QuickMenu {
     private val ICONS = mapOf(
         "focus" to R.drawable.ic_m_single, "eye" to R.drawable.ic_m_eye, "face" to R.drawable.ic_m_face, "meter" to R.drawable.ic_m_average,
         "afsize" to R.drawable.ic_m_afsize, "aelock" to R.drawable.ic_m_lock_exp, "aflock" to R.drawable.ic_m_lock_focus, "peaking" to R.drawable.ic_m_peaking,
-        "drive" to R.drawable.ic_m_drive, "creative" to R.drawable.ic_m_creative, "c_nd" to R.drawable.ic_cr_nd, "c_multi" to R.drawable.ic_cr_multi, "c_hdr" to R.drawable.ic_cr_hdr, "c_lc" to R.drawable.ic_cr_comp, "c_fs" to R.drawable.ic_cr_stack, "c_gnd" to R.drawable.ic_cr_gnd, "c_bloom" to R.drawable.ic_cr_bloom, "c_mist" to R.drawable.ic_cr_mist, "timer" to R.drawable.ic_m_timer, "frame" to R.drawable.ic_m_frame, "format" to R.drawable.ic_m_format, "flash" to R.drawable.ic_m_flash, "torch" to R.drawable.ic_m_torch, "video" to R.drawable.ic_m_video, "vformat" to R.drawable.ic_m_video,
+        "drive" to R.drawable.ic_m_drive, "creative" to R.drawable.ic_m_creative, "c_nd" to R.drawable.ic_cr_nd, "c_multi" to R.drawable.ic_cr_multi, "c_hdr" to R.drawable.ic_cr_hdr, "c_lc" to R.drawable.ic_cr_comp, "c_fs" to R.drawable.ic_cr_stack, "c_gnd" to R.drawable.ic_cr_gnd, "c_bloom" to R.drawable.ic_cr_bloom, "c_mist" to R.drawable.ic_cr_mist, "c_ir" to R.drawable.ic_cr_ir, "timer" to R.drawable.ic_m_timer, "frame" to R.drawable.ic_m_frame, "format" to R.drawable.ic_m_format, "flash" to R.drawable.ic_m_flash, "torch" to R.drawable.ic_m_torch, "video" to R.drawable.ic_m_video, "vformat" to R.drawable.ic_m_video,
         "vsize" to R.drawable.ic_m_vsize, "vfps" to R.drawable.ic_m_fps, "vquality" to R.drawable.ic_m_quality, "vcodec" to R.drawable.ic_m_codec,
         "vsound" to R.drawable.ic_m_sound, "vstab" to R.drawable.ic_m_stab, "vslow" to R.drawable.ic_m_slow, "vnr" to R.drawable.ic_m_nr, "vgrain" to R.drawable.ic_m_grain, "vneg" to R.drawable.ic_m_raw, "grain" to R.drawable.ic_m_grain,
         "bleach" to R.drawable.ic_m_bleach,

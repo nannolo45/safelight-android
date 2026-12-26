@@ -1041,7 +1041,7 @@ class FilmRenderer(
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uDarkT"), Look.darkChromaT(frameIso))
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uStrength"), lk.strength)
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uPhoneGain"), if (phone && !rawInput) previewGain else 1f)
-        GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uPhoneFx"), if (phone && !rawInput && (dfs.isNotEmpty() || gnd != null)) 1 else 0)
+        GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uPhoneFx"), if (phone && !rawInput && (dfs.isNotEmpty() || gnd != null || lk.responseOn)) 1 else 0)
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uGrain"), if (noGrain) 0f else Look.isoGrain(frameIso.toFloat(), lk.filmIso) * (if (lutTwo) lk.grainDev * Look.GRAIN_T else lk.grainDev * Look.GRAIN_AMP))
         val dv = curLut?.develop(lk.push, lk.filtWarm, lk.filtTint)
         GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uDevOn"), if (dv != null) 1 else 0)
@@ -1069,6 +1069,14 @@ class FilmRenderer(
         }
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uHal"), lk.halation * Look.HAL_SCALE)
         lk.halTint.let { t -> GLES30.glUniform3f(GLES30.glGetUniformLocation(program, "uHalTint"), t[0], t[1], t[2]) }
+        // 1.5.181: the film's colour response.
+        val rk = if (lk.responseOn) FilmResponse.KINDS[lk.response] else null
+        GLES30.glUniform2f(GLES30.glGetUniformLocation(program, "uResp"), if (rk != null) lk.responseAmt else 0f, rk?.leaf ?: 0f)
+        if (rk != null) {
+            val m = rk.m
+            GLES30.glUniformMatrix3fv(GLES30.glGetUniformLocation(program, "uRespM"), 1, true, floatArrayOf(m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]), 0)
+            GLES30.glUniform3f(GLES30.glGetUniformLocation(program, "uRespIr"), m[3], m[7], m[11])
+        }
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uSeed"), ((frame++ * 0.618034f) % 1f))
         // Ring offsets are in buffer texture units; scale x so rings are round in pixels.
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uAspect"), bufferH.toFloat() / bufferW)
@@ -1990,6 +1998,10 @@ uniform vec3 uDiff2;
 // 1.5.72 diffusion filter (Diffuse / DiffMap): loss, near weight, far weight; all 0 = off.
 uniform vec3 uDiff;
 uniform int uDiffEnc;
+// 1.5.181 film response (FilmResponse): amount (0 = off) and leaf infrared; what each layer takes of red, green, blue; of infrared.
+uniform vec2 uResp;
+uniform mat3 uRespM;
+uniform vec3 uRespIr;
 uniform float uSeed;
 uniform float uAspect;
 uniform int uBypass;
@@ -2175,12 +2187,20 @@ vec3 diffMix(vec3 l) {
     if (uDiffEnc == 1) { da = 16.0 * da * da; db = 16.0 * db * db; dc = 16.0 * dc * dc; dd = 16.0 * dd * dd; }
     return l * (1.0 - uDiff.x - uDiff2.x) + uDiff.y * da + uDiff.z * db + uDiff2.y * dc + uDiff2.z * dd;
 }
+// 1.5.181: FilmResponse.apply (infrared estimated from the colour).
+vec3 respMix(vec3 l) {
+    vec3 x = max(l, vec3(0.0));
+    float leaf = smoothstep(0.08, 0.42, min(x.g - 0.88 * x.r, 0.8 * (x.g - x.b)) / (x.g + 0.004));
+    float ir = max(1.25 * x.r - 0.25 * x.b, 0.1 * x.r) + uResp.y * leaf * x.g;
+    return mix(l, uRespM * x + uRespIr * ir, uResp.x);
+}
 // 1.5.167: the filters on the phone's own picture (PhoneFilters: expand, filter, compress).
 vec3 phoneFx(vec3 x) {
     float m = max(x.r, max(x.g, x.b));
     if (m > 0.6) x *= (m + 6.25 * (m - 0.6) * (m - 0.6)) / m;
     if (uGnd.z > 0.0) x *= gndF();
     if (uDiff.x + uDiff.y + uDiff.z > 0.0) x = diffMix(x);
+    if (uResp.x > 0.0) x = respMix(x);
     m = max(x.r, max(x.g, x.b));
     if (m > 0.6) x *= (0.6 + (sqrt(1.0 + 25.0 * (m - 0.6)) - 1.0) / 12.5) / m;
     return clamp(x, 0.0, 1.0);
@@ -2211,6 +2231,7 @@ void main() {
         lin *= gndF();
     }
     if (uDiff.x + uDiff.y + uDiff.z > 0.0) lin = diffMix(lin); // before halation
+    if (uResp.x > 0.0) lin = respMix(lin);
     if (uHal > 0.001) {
         // 1.5.79: one map per film layer, each with its own spread and share (Look.halTint).
         vec3 h = texture(uHalo, vRaw).rgb * 4.0;

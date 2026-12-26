@@ -457,6 +457,16 @@ class Store(private val context: Context) {
     var mist: Diffuse
         get() = Diffuse("mist", lookStrength("mist", prefs.getInt("mistStrength", 35)).coerceIn(0, 100) / 100f, prefs.getInt("mistSize", 1).coerceIn(0, 2))
         set(d) { prefs.edit().putInt("mistSize", d.size).apply(); setStrength("mist", Math.round(d.strength * 100)) }
+    /** 1.5.181: the Infrared filter: which film ([FilmResponse.FILTER_KINDS]) and its strength in %. */
+    var irKind: Int
+        get() = intChoice("irKind", FilmResponse.AERO, FilmResponse.FILTER_KINDS.map { it.first })
+        set(v) = prefs.edit().putInt("irKind", v).apply()
+    var irStrength: Int
+        get() = prefs.getInt("irStrength", 100).coerceIn(0, 100)
+        set(v) = prefs.edit().putInt("irStrength", v.coerceIn(0, 100)).apply()
+    /** [look] with the Infrared filter on it when it is on; it takes the place of the look's own film response. */
+    fun withInfrared(look: Look): Look = if (filterOn("ir")) look.copy(response = irKind, responseAmt = irStrength / 100f) else look
+    fun irSummary() = "$irStrength % · " + FilmResponse.FILTER_KINDS.first { it.first == irKind }.second
     private fun lookStrength(id: String, own: Int): Int = if (id in lookProc) sessStrength[id] ?: lookProc[id]!!.takeIf { it > 0 } ?: own else own
     private fun setStrength(id: String, v: Int) { if (id in lookProc) sessStrength[id] = v else prefs.edit().putInt(id + "Strength", v).apply() }
     private fun lookFilterOn(id: String): Boolean? = if (id in lookProc) sessOn[id] ?: (lookProc[id]!! > 0) else null

@@ -77,19 +77,21 @@ object PhoneFilters {
     private fun dither(x: Int, y: Int): Float { var h = x * 374761393 + y * 668265263; h = (h xor (h ushr 13)) * 1274126177; return ((h xor (h ushr 16)) and 0xFFFF) / 65536f }
 
     /** Puts the filters into [px] (ARGB, sRGB-coded, [w]×[h], as the sensor lies; [rotation] = the sensor's, for the ND's line). */
-    fun apply(px: IntArray, w: Int, h: Int, gnd: Gnd?, rotation: Int, diffuse: List<Diffuse>) {
+    fun apply(px: IntArray, w: Int, h: Int, gnd: Gnd?, rotation: Int, diffuse: List<Diffuse>, response: Int = 0, responseAmt: Float = 1f) {
         val maps = diffuse.filter { it.on }.map { Diffuse.map(it, (w + 1) / 2, (h + 1) / 2, 2, w, h) { cx, cy, out -> scene(px[cy * 2 * w + cx * 2], out) } }
         val nd = gnd?.mapper(w, h, rotation)
-        if (maps.isEmpty() && nd == null) return
+        val resp = response > 0 && responseAmt > 0.001f
+        if (maps.isEmpty() && nd == null && !resp) return
         java.util.stream.IntStream.range(0, h).parallel().forEach { y ->
             val c = FloatArray(3)
             for (x in 0 until w) {
                 val i = y * w + x
                 val k = nd?.invoke(x, y) ?: 1f
-                if (maps.isEmpty() && k == 1f) continue
+                if (maps.isEmpty() && k == 1f && !resp) continue
                 scene(px[i], c)
                 c[0] *= k; c[1] *= k; c[2] *= k
                 if (maps.isNotEmpty()) DiffMap.apply(maps, x, y, c)
+                if (resp) FilmResponse.apply(response, responseAmt, c)
                 val s = compress(maxOf(c[0], c[1], c[2])) * ENC_N
                 val n = dither(x, y)
                 fun code(v: Float) = (ENC[(v * s + 0.5f).toInt().coerceIn(0, ENC_N)] + n).toInt().coerceIn(0, 255)
@@ -99,8 +101,8 @@ object PhoneFilters {
     }
 
     /** The same on a bitmap, in its own colour space (the phone's JPEGs can be Display P3, which has sRGB's curve). */
-    fun apply(bm: android.graphics.Bitmap, gnd: Gnd?, rotation: Int, diffuse: List<Diffuse>): android.graphics.Bitmap {
-        if (gnd == null && diffuse.none { it.on }) return bm
+    fun apply(bm: android.graphics.Bitmap, gnd: Gnd?, rotation: Int, diffuse: List<Diffuse>, response: Int = 0, responseAmt: Float = 1f): android.graphics.Bitmap {
+        if (gnd == null && diffuse.none { it.on } && (response == 0 || responseAmt <= 0.001f)) return bm
         val w = bm.width; val h = bm.height
         // getPixels would convert to sRGB and cut the wider colours: the raw bytes (R, G, B, A) keep them.
         val buf = java.nio.ByteBuffer.allocateDirect(w * h * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
@@ -108,7 +110,7 @@ object PhoneFilters {
         argb.copyPixelsToBuffer(buf); buf.rewind()
         val px = IntArray(w * h)
         buf.asIntBuffer().get(px)
-        swapRb(px); apply(px, w, h, gnd, rotation, diffuse); swapRb(px)
+        swapRb(px); apply(px, w, h, gnd, rotation, diffuse, response, responseAmt); swapRb(px)
         buf.asIntBuffer().put(px); buf.rewind()
         val out = if (argb.isMutable) argb else android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888, false, argb.colorSpace ?: android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB)).also { argb.recycle() }
         out.copyPixelsFromBuffer(buf)
