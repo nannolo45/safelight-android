@@ -222,9 +222,8 @@ class SettingsActivity : ComponentActivity() {
             intent.removeExtra(Updater.EXTRA_INSTALL)
             Updater.cancelNote(this, Updater.NOTE_AVAILABLE)
             val r = Updater.pending(this)
-            // 1.5.159: the notification's tap downloads; Install comes once the download is in.
-            if (r != null && !updBusy) { if (Updater.readyFile(this, r) != null) refreshUpdates() else downloadUpdate(r) }
-            else if (r == null && !updBusy) checkUpdates(manual = true)
+            // 1.5.182 (Tom): the notification's tap only brings you to Updates; Download stays your tap.
+            if (r == null && !updBusy) checkUpdates(manual = true) else refreshUpdates()
         }
     }
 

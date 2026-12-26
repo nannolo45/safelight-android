@@ -363,10 +363,10 @@ object Updater {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val tap = PendingIntent.getActivity(c, 3, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val title = Tr.t("Safelight ${r.version} is available")
-        val body = points.joinToString("\n") { "• $it" }.ifEmpty { Tr.t("Tap to download") }
+        val body = points.joinToString("\n") { "• $it" }.ifEmpty { Tr.t("Tap to see it in Updates") }
         val n = android.app.Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_update)
-            .setContentTitle(title).setContentText(points.firstOrNull() ?: Tr.t("Tap to download"))
-            .setStyle(android.app.Notification.BigTextStyle().bigText(body + "\n" + Tr.t("Tap to download")))
+            .setContentTitle(title).setContentText(points.firstOrNull() ?: Tr.t("Tap to see it in Updates"))
+            .setStyle(android.app.Notification.BigTextStyle().bigText(body + "\n" + Tr.t("Tap to see it in Updates")))
             .setContentIntent(tap).setAutoCancel(true).setCategory(android.app.Notification.CATEGORY_RECOMMENDATION).build()
         runCatching { nm.notify(NOTE_AVAILABLE, n); prefs(c).edit().putString(K_NOTIFIED, r.version).apply() }
     }
