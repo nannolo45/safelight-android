@@ -127,6 +127,10 @@ class LookProcessor(
     private val diffTmp = ThreadLocal.withInitial { FloatArray(3) }
 
     private val lookRef = look
+    private val respOn = look.responseOn
+    private val respKind = look.response
+    private val respAmt = look.responseAmt
+    private val respTmp = ThreadLocal.withInitial { FloatArray(3) }
 
     /**
      * 1.5.80: the physical emulsion ([Emulsion]) for this look on a photo with short side [shortSide], or null (no grain,
@@ -184,6 +188,14 @@ class LookProcessor(
             val t = diffTmp.get()!!
             t[0] = lr; t[1] = lg; t[2] = lb
             DiffMap.apply(dm, x, y, t)
+            lr = t[0]; lg = t[1]; lb = t[2]
+        }
+        // 1.5.181: the film's own colour response (infrared, purple…): which light reaches which layer. Before halation,
+        // which happens inside the film.
+        if (respOn) {
+            val t = respTmp.get()!!
+            t[0] = lr; t[1] = lg; t[2] = lb
+            FilmResponse.apply(respKind, respAmt, t)
             lr = t[0]; lg = t[1]; lb = t[2]
         }
         if (halo != null) {

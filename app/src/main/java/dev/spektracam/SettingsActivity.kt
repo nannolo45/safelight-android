@@ -328,7 +328,7 @@ class SettingsActivity : ComponentActivity() {
         steps += at("Develop again", "Photos and videos kept with RAW can be developed again with any look. The originals stay as they are.", "looks", "develop", pD)
         steps += at("Development", "Develop from RAW, the RAW viewfinder, and how the preview matches your photos.", "capture", "processing", pD)
         steps += at("Files", "What is saved with each photo: the film JPEG always, RAW (DNG + XMP) if you want it.", "capture", "files", pD)
-        steps += at("Creative modes", "Live ND, multi exposure, HDR and more, plus graduated ND, bloom and mist.", "capture", "creative", pD)
+        steps += at("Creative modes", "Live ND, multi exposure, HDR and more, plus graduated ND, bloom, mist and infrared.", "capture", "creative", pD)
         steps += at("Video", "Format, frame rate, codec, film video from RAW, sound, stabilisation.", "video", "video", pD)
         val pA = "The app"
         steps += at("Tutorial", "This tour, What's new after an update, and the first setup again.", "more", "tutorial", pA)
@@ -2403,13 +2403,13 @@ class SettingsActivity : ComponentActivity() {
 
     /** 1.5.47 (Tom: "where is the creative menu in settings?"): the creative modes' settings, as in the shoot-screen menu. */
     private fun creativeCard() {
-        val c = card("creative", "Creative modes", "Live ND, multiple exposure, HDR bracket, live composite and focus stack, plus filters on one photo: graduated ND, bloom and mist. On the shoot screen they live in the Creative menu: put it in a box (Your screen › Creative modes), on a Q tile (Creative), or on any gesture (Gestures › Creative modes). Each takes several frames and saves one photo with the look, plus a DNG where the lens gives RAW. They work with the front camera and other lenses too: focus stack needs a lens that can focus, live composite one with manual exposure.")
+        val c = card("creative", "Creative modes", "Live ND, multiple exposure, HDR bracket, live composite and focus stack, plus filters on one photo: graduated ND, bloom, mist and infrared. On the shoot screen they live in the Creative menu: put it in a box (Your screen › Creative modes), on a Q tile (Creative), or on any gesture (Gestures › Creative modes). Each takes several frames and saves one photo with the look, plus a DNG where the lens gives RAW. They work with the front camera and other lenses too: focus stack needs a lens that can focus, live composite one with manual exposure.")
         c.addView(sub("Mode"))
         // 1.5.72: multi-frame modes, then the one-photo filters (as in the shoot-screen menu).
         // 1.5.74 (Tom): filters stack with each other and with the mode.
         c.addView(Ui.segmented(this, listOf("Off", "ND", "Multi", "HDR", "Comp.", "Focus"), Creative.MODE_IDS.indexOf(store.creative)) { store.creative = Creative.MODE_IDS[it]; build() }, Ui.matchWrap())
         c.addView(sub("Filters (any together, with the mode too)"))
-        for ((id, name) in listOf("gnd" to "Graduated ND", "bloom" to "Bloom filter", "mist" to "Mist filter"))
+        for ((id, name) in listOf("gnd" to "Graduated ND", "bloom" to "Bloom filter", "mist" to "Mist filter", "ir" to "Infrared filter"))
             c.addView(switchRow(name, store.filterOn(id)) { store.setFilter(id, it); build() })
         c.addView(sub("Live ND strength"))
         c.addView(Ui.segmented(this, Creative.ND_STOPS.map { Creative.ndLabel(it) }, Creative.ND_STOPS.indexOf(store.ndStops)) { store.ndStops = Creative.ND_STOPS[it]; build() }, Ui.matchWrap())
@@ -2435,6 +2435,9 @@ class SettingsActivity : ComponentActivity() {
             c.addView(Ui.segmented(this, if (d.mist) Diffuse.MIST_SIZES else Diffuse.BLOOM_SIZES, d.size) { put(d.copy(size = it)); build() }, Ui.matchWrap())
             c.addView(Ui.slider(this, "Strength", 0, 100, Math.round(d.strength * 100), if (d.mist) 35 else 40, fmt = { "$it %" }, step = 5) { v -> put((if (d.mist) store.mist else store.bloom).copy(strength = v / 100f)) }, Ui.matchWrap())
         }
+        c.addView(sub("Infrared filter: film · strength"))
+        c.addView(Ui.segmented(this, FilmResponse.FILTER_KINDS.map { it.second }, FilmResponse.FILTER_KINDS.indexOfFirst { it.first == store.irKind }) { store.irKind = FilmResponse.FILTER_KINDS[it].first; build() }, Ui.matchWrap())
+        c.addView(Ui.slider(this, "Strength", 0, 100, store.irStrength, 100, fmt = { "$it %" }, step = 5) { v -> store.irStrength = v }, Ui.matchWrap())
         c.addView(Ui.label(this, Creative.steadyNote(store.creative), 11f, Ui.MUTED).apply { setPadding(0, dp(6f), 0, 0) })
     }
 

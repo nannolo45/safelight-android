@@ -69,6 +69,15 @@ object Canister {
         // Others.
         listOf("fomapan") to Style(c(0xFF2F5FA8), WHITE),
         listOf("agfa", "apx") to Style(c(0xFFD63B2F), WHITE),
+        // 1.5.181: infrared and odd films.
+        listOf("aerochrome") to Style(c(0xFFD6265E), K_YELLOW, BLACK),
+        listOf("hie ") to Style(BLACK, K_YELLOW, c(0xFFB3123A)),
+        listOf("rollei") to Style(BLACK, c(0xFFB3123A), WHITE),
+        listOf("sfx") to Style(WHITE, c(0xFFB3123A), BLACK),
+        listOf("infrared") to Style(c(0xFFD9A520), BLACK, c(0xFF2F5FA8)),
+        listOf("redscale") to Style(c(0xFFC23A16), c(0xFFF08A2C), BLACK),
+        listOf("lomochrome purple") to Style(c(0xFF7B3FA0), c(0xFFE7E2D2)),
+        listOf("lomochrome turquoise") to Style(c(0xFF1F9AA0), c(0xFFE7E2D2)),
         listOf("lomochrome") to Style(c(0xFF5E7F5A), c(0xFFE7E2D2)),
         listOf("lomography") to Style(BLACK, c(0xFFE04E39), c(0xFF3BA4D8)),
     )

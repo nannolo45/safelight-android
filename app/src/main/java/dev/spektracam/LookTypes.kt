@@ -83,8 +83,8 @@ object LookTypes {
     /** 1.5.105 (Tom): balanced for daylight only when the look saves it: Daylight white balance (about 5500 K) or a Custom one near it. Auto shows neither sun nor moon. */
     fun daylight(r: Recipe): Boolean = r.wb == 1 || (r.wb == MainActivity.CUSTOM_WB && r.wbKelvin in 4800..6500)
 
-    /** Digital finishing on top of the film: toning, colour mix, hue shifts or fade. */
-    fun styled(r: Recipe): Boolean = r.toneShadow > 0 || r.toneHigh > 0 || r.mix.any { it != 0 } || r.mixHue.any { it != 0 } || r.fade > 0
+    /** Digital finishing on top of the film: toning, colour mix, hue shifts or fade; 1.5.181: or a film that sees colours its own way (infrared, redscale…). */
+    fun styled(r: Recipe): Boolean = r.toneShadow > 0 || r.toneHigh > 0 || r.mix.any { it != 0 } || r.mixHue.any { it != 0 } || r.fade > 0 || r.response > 0
 
     private val ISOS = setOf(12, 25, 50, 64, 80, 100, 125, 160, 200, 250, 320, 400, 500, 640, 800, 1000, 1600, 3200, 6400)
     private val PUSH_STOPS = Regex("""push\s*\+?([1-3])\b""", RegexOption.IGNORE_CASE)

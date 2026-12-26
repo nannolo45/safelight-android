@@ -1423,6 +1423,24 @@ class LabActivity : ComponentActivity() {
         panel.addView(Ui.caps(this, "Development").apply { setPadding(0, dp(4f), 0, dp(6f)) })
         choice("Push / pull", listOf("−2", "−1", "Normal", "+1", "+2"), r.push + 2) { a, x -> a.copy(push = x - 2) }
         panel.addView(Ui.label(this, "Push: more contrast and grain, as a film developed longer. Pull: softer and finer.", 11f, Ui.MUTED).apply { setPadding(0, dp(2f), 0, dp(8f)) })
+        // 1.5.181: how the film's layers see colour (FilmResponse): infrared, purple, turquoise, redscale.
+        panel.addView(Ui.caps(this, "Colour response").apply { setPadding(0, dp(8f), 0, dp(6f)) })
+        val resp = FilmResponse.KINDS[r.response]
+        panel.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = Ui.rounded(Ui.CHIP, dp(Ui.R_CONTROL).toFloat(), Ui.LINE, dp(1f)); setPadding(dp(12f), dp(6f), dp(12f), dp(6f))
+            addView(TextView(this@LabActivity).apply { text = Tr.t(resp.name); textSize = 15f; setTextColor(Ui.PAPER); maxLines = 1 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(TextView(this@LabActivity).apply { text = "▾"; textSize = 16f; setTextColor(Ui.ACCENT_TEXT) })
+            contentDescription = Tr.t("Colour response") + ": " + Tr.t(resp.name)
+            setOnClickListener { v ->
+                val pm = ThemedPopup(this@LabActivity, v)
+                FilmResponse.KINDS.forEachIndexed { i, k -> pm.menu.add(0, i, i, Tr.t(k.name) + if (i == r.response) "  ✓" else "") }
+                pm.setOnMenuItemClickListener { item -> edit { it.copy(response = item.itemId) }; selectTab(tab); true }
+                pm.show()
+            }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44f)))
+        panel.addView(Ui.label(this, Tr.t(resp.note), 11f, Ui.MUTED).apply { setPadding(0, dp(4f), 0, dp(4f)) })
+        if (r.response > 0) slider("Amount", 0, 100, r.responseAmount, saved.responseAmount, { "$it%" }) { a, x -> a.copy(responseAmount = x) }
         // 1.5.117: print paper (PAPERS): the same negative printed on another paper.
         val own = ownPaper(r.base)
         if (own != null) {

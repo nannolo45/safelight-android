@@ -59,7 +59,7 @@ class Italian129Test {
             Regex("[A-Za-zÀ-ÿ']{3,}").findAll(l.substring(t + 1)).forEach { vals += it.value.lowercase() } }
         keys - vals - setOf("safelight", "spektra", "spektrafilm", "sfl", "spk", "lightroom", "darktable", "sequator", "pictures", "documents",
             "movies", "night", "nomedia", "xmp", "andrea", "volpato", "ibm", "plex", "sans", "mono", "sil", "open", "font", "license", "hevc", "dng",
-            "jpeg", "jpegs", "raw", "neg", "daily", "rich", "day", "quiet", "street", "portra", "leica", "film", "english")
+            "jpeg", "jpegs", "raw", "neg", "daily", "rich", "day", "quiet", "street", "portra", "gold", "leica", "film", "english")
     }
 
     private val names: Set<String> by lazy { Store(ctx).loadLibrary().names().toSet() }

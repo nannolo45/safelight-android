@@ -65,11 +65,11 @@ class PhoneTiles15165Test {
         for (id in QuickMenu.FILM_ONLY) { assertEquals(id, "—" to false, state(id)); tap(id); assertEquals(id, "—" to false, state(id)) }
         assertEquals(before, prefs())
         // 1.5.167 (Tom): the filters and Min shutter work with Standard camera too.
-        for (id in listOf("minss", "c_gnd", "c_bloom", "c_mist", "creative")) assertTrue(id, state(id).second)
-        assertEquals(3, (call("creativeActive") as List<*>).size); assertEquals(2, (call("diffuseWanted") as List<*>).size); assertTrue(call("gndWanted") as Boolean)
+        for (id in listOf("minss", "c_gnd", "c_bloom", "c_mist", "c_ir", "creative")) assertTrue(id, state(id).second)
+        assertEquals(4, (call("creativeActive") as List<*>).size); assertEquals(2, (call("diffuseWanted") as List<*>).size); assertTrue(call("gndWanted") as Boolean)
         lib.activate("film:portra400")
         assertEquals(film, QuickMenu.FILM_ONLY.associateWith { state(it) })
-        assertEquals(3, (call("creativeActive") as List<*>).size)
+        assertEquals(4, (call("creativeActive") as List<*>).size)
     }
 
     @Test fun theOthersStillWork() {
@@ -80,6 +80,19 @@ class PhoneTiles15165Test {
         for (t in QuickMenu.TILES) if (t.id !in QuickMenu.FILM_ONLY) assertTrue(t.id, QuickMenu.available(t.id, true) && state(t.id).first != "")
         assertTrue(QuickMenu.TILES.all { QuickMenu.available(it.id, false) })
         assertTrue(QuickMenu.FILM_ONLY.all { QuickMenu.isTile(it) })
+    }
+
+    /** 1.5.181: the Infrared filter's panel in the Creative menu, and its effect on the look on screen. */
+    @Test fun infraredPanel() {
+        lib.activate("film:portra400")
+        store.setFilter("ir", true); store.irKind = FilmResponse.AERO; store.irStrength = 80
+        assertEquals("IR" to true, state("c_ir"))
+        assertEquals(FilmResponse.AERO, (call("look") as Look).response)
+        val v = call("creativeMenu") as ViewGroup
+        v.measure(View.MeasureSpec.makeMeasureSpec(984, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); v.layout(0, 0, 984, v.measuredHeight)
+        val b = Bitmap.createBitmap(984, v.measuredHeight, Bitmap.Config.ARGB_8888); Canvas(b).also { it.drawColor(0xFF0D0C0A.toInt()); v.draw(it) }
+        File("build/phonetiles").apply { mkdirs() }.resolve("infrared.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        tap("c_ir"); assertEquals(0, (call("look") as Look).response)
     }
 
     @Test fun drawn() {

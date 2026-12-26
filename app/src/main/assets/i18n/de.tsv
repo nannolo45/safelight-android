@@ -1010,7 +1010,7 @@ Name of Q{0}	Name von Q{0}
 Quick menu {0}	Schnellmenü {0}
 Creative modes	Kreativmodi
 Creative	Kreativ
-Live ND, multiple exposure, HDR bracket, live composite and focus stack, plus filters on one photo: graduated ND, bloom and mist. On the shoot screen they live in the Creative menu: put it in a box (Your screen › Creative modes), on a Q tile (Creative), or on any gesture (Gestures › Creative modes). Each takes several frames and saves one photo with the look, plus a DNG where the lens gives RAW. They work with the front camera and other lenses too: focus stack needs a lens that can focus, live composite one with manual exposure.	Live ND, Mehrfachbelichtung, HDR-Reihe, Live Composite und Fokus-Stacking, dazu Filter auf einem Foto: Grauverlauf, Bloom und Nebel. Auf dem Aufnahmebildschirm sind sie im Kreativmenü: Lege es auf ein Feld (Dein Bildschirm › Kreativmodi), eine Q-Kachel (Kreativ) oder eine beliebige Geste (Gesten › Kreativmodi). Jeder nimmt mehrere Bilder auf und speichert ein Foto mit dem Look, dazu ein DNG, wo das Objektiv RAW liefert. Sie gehen auch mit der Frontkamera und anderen Objektiven: Fokus-Stacking braucht ein Objektiv, das fokussieren kann, Live Composite eines mit manueller Belichtung.
+Live ND, multiple exposure, HDR bracket, live composite and focus stack, plus filters on one photo: graduated ND, bloom, mist and infrared. On the shoot screen they live in the Creative menu: put it in a box (Your screen › Creative modes), on a Q tile (Creative), or on any gesture (Gestures › Creative modes). Each takes several frames and saves one photo with the look, plus a DNG where the lens gives RAW. They work with the front camera and other lenses too: focus stack needs a lens that can focus, live composite one with manual exposure.	Live ND, Mehrfachbelichtung, HDR-Reihe, Live Composite und Fokus-Stacking, dazu Filter auf einem Foto: Grauverlauf, Bloom, Nebel und Infrarot. Auf dem Aufnahmebildschirm sind sie im Kreativmenü: Lege es auf ein Feld (Dein Bildschirm › Kreativmodi), eine Q-Kachel (Kreativ) oder eine beliebige Geste (Gesten › Kreativmodi). Jeder nimmt mehrere Bilder auf und speichert ein Foto mit dem Look, dazu ein DNG, wo das Objektiv RAW liefert. Sie gehen auch mit der Frontkamera und anderen Objektiven: Fokus-Stacking braucht ein Objektiv, das fokussieren kann, Live Composite eines mit manueller Belichtung.
 Mode	Modus
 Live ND strength	Stärke Live ND
 Multiple exposure: frames · blend	Mehrfachbelichtung: Bilder · Mischung
@@ -1208,7 +1208,7 @@ Size = how far the glow reaches from lights and bright edges. Strength = how muc
 {0} % · {1}	{0} % · {1}
 {0} stays on · tap its badge for the controls	{0} bleibt ein · tippe auf das Symbol für die Regler
 Filters (any together, with the mode too)	Filter (beliebig kombinierbar, auch mit dem Modus)
-Pick a mode (one at a time) and any filters: GND, Bloom and Mist stack with each other and with the mode. Their controls are the same here and in the panel over the preview. Drive (burst, night) is paused while a mode is on; the self-timer still works.	Wähle einen Modus (immer nur einen) und beliebige Filter: GND, Bloom und Nebel lassen sich miteinander und mit dem Modus kombinieren. Ihre Regler sind hier dieselben wie im Feld über dem Bild. Antrieb (Serie, Nacht) pausiert, solange ein Modus aktiv ist; der Selbstauslöser geht weiter.
+Pick a mode (one at a time) and any filters: GND, Bloom, Mist and IR (infrared) stack with each other and with the mode. Their controls are the same here and in the panel over the preview. Drive (burst, night) is paused while a mode is on; the self-timer still works.	Wähle einen Modus (immer nur einen) und beliebige Filter: GND, Bloom, Nebel und IR (Infrarot) lassen sich miteinander und mit dem Modus kombinieren. Ihre Regler sind hier dieselben wie im Feld über dem Bild. Antrieb (Serie, Nacht) pausiert, solange ein Modus aktiv ist; der Selbstauslöser geht weiter.
 Screen light on	Displaylicht ein
 Screen light off	Displaylicht aus
 Can't switch cameras	Kamera kann nicht gewechselt werden
@@ -1833,7 +1833,7 @@ Pick a camera, then Dark, Light or Auto. Accent colour and typeface are here too
 Tune a look on your photos or live, next to another, and save it.	Passe einen Look an deinen Fotos oder live an, neben einem anderen, und speichere ihn.
 Every look in folders. Hold to drag; + Add looks makes or imports one.	Alle Looks in Ordnern. Halten zum Ziehen; + Looks hinzufügen erstellt oder importiert einen.
 The views on the film strip, in order. Switch them off or drag ≡ to move them.	Die Ansichten im Filmstreifen, in Reihenfolge. Schalte sie aus oder ziehe ≡, um sie zu verschieben.
-Live ND, multi exposure, HDR and more, plus graduated ND, bloom and mist.	Live ND, Mehrfachbelichtung, HDR und mehr, dazu Verlaufs-ND, Bloom und Nebel.
+Live ND, multi exposure, HDR and more, plus graduated ND, bloom, mist and infrared.	Live ND, Mehrfachbelichtung, HDR und mehr, dazu Verlaufs-ND, Bloom, Nebel und Infrarot.
 The creative modes:	Die Kreativmodi:
 In the Phone view of the film strip.	In der Ansicht Telefon des Filmstreifens.
 Long exposures in daylight.	Langzeitbelichtungen bei Tageslicht.
@@ -1867,3 +1867,25 @@ The tour is in Settings › App & Tutorial whenever you want it again.	Die Tour 
 Show me around, in Settings › App & Tutorial, has the whole tour.	Zeig mir alles, unter Einstellungen › App & Tutorial, hat die ganze Tour.
 A short tour of what's new. Settings › App & Tutorial shows it again.	Eine kurze Tour durch die Neuigkeiten. Einstellungen › App & Tutorial zeigt sie wieder.
 About once an hour, also while Safelight is closed; Check now looks straight away. If a notification still doesn't come, let Safelight run in the background in Android's battery settings.	Etwa einmal pro Stunde, auch wenn Safelight geschlossen ist; „Jetzt prüfen“ sucht sofort. Kommt trotzdem keine Benachrichtigung, erlaube Safelight in den Akku-Einstellungen von Android, im Hintergrund zu laufen.
+Infrared filter	Infrarotfilter
+IR	IR
+Aerochrome	Aerochrome
+Gold	Gold
+Purple	Violett
+Turquoise	Türkis
+Redscale	Redscale
+B&W infrared	Infrarot S/W
+Infrared gold	Infrarot Gold
+Colour response	Farbempfindlichkeit
+Infrared filter: film · strength	Infrarotfilter: Film · Stärke
+The film sees colours as it was made to.	Der Film sieht Farben wie vorgesehen.
+False-colour infrared: leaves turn red and pink, red things yellow, skies deep blue.	Falschfarben-Infrarot: Blätter werden rot und rosa, Rotes gelb, der Himmel tiefblau.
+A deep red filter on infrared film: white leaves, dark skies.	Ein dunkler Rotfilter auf Infrarotfilm: weiße Blätter, dunkler Himmel.
+Colour infrared with red and blue swapped: golden leaves, blue skies.	Farbinfrarot mit vertauschtem Rot und Blau: goldene Blätter, blauer Himmel.
+Greens turn purple, blue skies teal.	Grün wird violett, blauer Himmel blaugrün.
+Warm colours turn blue, blue skies orange, greens emerald.	Warme Farben werden blau, blauer Himmel orange, Grün smaragdgrün.
+Film loaded back to front: everything in reds and oranges.	Verkehrt herum eingelegter Film: alles in Rot und Orange.
+Worked out from the colours: best outdoors by daylight.	Aus den Farben berechnet: am besten draußen bei Tageslicht.
+Handheld is fine: one photo. A phone can't see infrared, so it is worked out from the colours: leaves and grass light up, blue skies go dark. Best outdoors by daylight.	Aus der Hand möglich: ein Foto. Ein Handy sieht kein Infrarot, daher wird es aus den Farben berechnet: Blätter und Gras leuchten, blauer Himmel wird dunkel. Am besten draußen bei Tageslicht.
+Infrared and odd films	Infrarot und ungewöhnliche Filme
+Aerochrome turns leaves red, infrared film makes them white, LomoChrome Purple and Redscale go their own way: they are in the Infrared and odd films folder. The Infrared filter in the Creative menu does it on any look.	Aerochrome färbt Blätter rot, Infrarotfilm weiß, LomoChrome Purple und Redscale gehen eigene Wege: Du findest sie im Ordner Infrared and odd films. Der Infrarotfilter im Kreativmenü macht das mit jedem Look.

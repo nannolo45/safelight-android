@@ -35,6 +35,8 @@ object WhatsNew {
         "settings:appearance" to 249,   // 1.5.163: Dark = the black body, Light = the chrome / titanium one
         // 1.5.164: night and the creative modes with Standard camera, and on every lens.
         "phoneModes" to 250,
+        // 1.5.181: Aerochrome and the other odd films, and the Infrared filter.
+        "infrared" to 267,
     )
 
     fun since(key: String) = STEPS[key] ?: 0

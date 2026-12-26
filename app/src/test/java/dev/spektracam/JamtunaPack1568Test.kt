@@ -31,7 +31,7 @@ class JamtunaPack1568Test {
         val before = store.loadLibrary().looks.size
         store.seedBundledPacks()
         val lib = store.loadLibrary()
-        assertEquals("only the packs added since: jamtuna 6 + film physics 3 (1.5.79) + bleach bypass 5 (1.5.84)", 14, lib.looks.size - before)
+        assertEquals("only the packs added since: jamtuna 6 + film physics 3 (1.5.79) + bleach bypass 5 (1.5.84) + infrared and odd films 9 (1.5.181)", 23, lib.looks.size - before)
         assertTrue(lib.visibleFolders().any { it.name == "Film physics" })
         assertTrue(lib.visibleFolders().any { it.name == "Jamtuna moods" })
         store.seedBundledPacks()

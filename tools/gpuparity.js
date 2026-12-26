@@ -93,7 +93,7 @@ const VS = grab('VS');
       for (const [k, v] of Object.entries(c.u)) {
         const loc = U(k); if (!loc) continue;
         if (ints.has(k)) gl.uniform1i(loc, v[0]);
-        else if (k === 'uCal') gl.uniformMatrix3fv(loc, true, v);
+        else if (k === 'uCal' || k === 'uRespM') gl.uniformMatrix3fv(loc, true, v);
         else if (k === 'uMix' || k === 'uMixHue' || k === 'uCalCurve') gl.uniform1fv(loc, v);
         else if (v.length === 1) gl.uniform1f(loc, v[0]);
         else if (v.length === 2) gl.uniform2fv(loc, v);

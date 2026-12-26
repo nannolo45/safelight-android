@@ -16,12 +16,12 @@ import kotlin.math.sqrt
  * - HDR bracket: frames from under to over, aligned (night aligner), merged in linear light with headroom.
  */
 object Creative {
-    val MODES = listOf("off" to "Off", "nd" to "Live ND", "multi" to "Multi exposure", "hdr" to "HDR bracket", "lc" to "Live composite", "fs" to "Focus stack", "gnd" to "Graduated ND", "bloom" to "Bloom filter", "mist" to "Mist filter")
+    val MODES = listOf("off" to "Off", "nd" to "Live ND", "multi" to "Multi exposure", "hdr" to "HDR bracket", "lc" to "Live composite", "fs" to "Focus stack", "gnd" to "Graduated ND", "bloom" to "Bloom filter", "mist" to "Mist filter", "ir" to "Infrared filter")
     val IDS = MODES.map { it.first }
     /** 1.5.74 (Tom: filters stack): one mode at a time from these (Live ND is a burst, so it stays a mode)… */
     val MODE_IDS = listOf("off", "nd", "multi", "hdr", "lc", "fs")
     /** …plus any of these filters on top, each on or off by itself. */
-    val FILTER_IDS = listOf("gnd", "bloom", "mist")
+    val FILTER_IDS = listOf("gnd", "bloom", "mist", "ir")
     /** Live ND strength in stops: ND2 … ND32 (frames = 2^stops). */
     val ND_STOPS = listOf(1, 2, 3, 4, 5, 6)
     val MULTI_FRAMES = listOf(2, 3, 4, 5)
@@ -36,7 +36,7 @@ object Creative {
         return max(0.1f, 1f + balance / 100f * t)
     }
     /** 1.5.47: quick tiles, one per mode (tap: that mode on / off). */
-    val TILES = listOf("c_nd" to "nd", "c_multi" to "multi", "c_hdr" to "hdr", "c_lc" to "lc", "c_fs" to "fs", "c_gnd" to "gnd", "c_bloom" to "bloom", "c_mist" to "mist")
+    val TILES = listOf("c_nd" to "nd", "c_multi" to "multi", "c_hdr" to "hdr", "c_lc" to "lc", "c_fs" to "fs", "c_gnd" to "gnd", "c_bloom" to "bloom", "c_mist" to "mist", "c_ir" to "ir")
     fun tileMode(tile: String) = TILES.firstOrNull { it.first == tile }?.second
     val HDR_FRAMES = listOf(3, 5)
     /** HDR: outer frames this many stops under and over. */
@@ -92,6 +92,7 @@ object Creative {
         "gnd" -> "GND"
         "bloom" -> "BLOOM"
         "mist" -> "MIST"
+        "ir" -> "IR"
         "multi" -> if (multiDone > 0) "ME ${multiDone + 1}/$multiFrames" else "ME ×$multiFrames"
         "hdr" -> "HDR ±$hdrSpread"
         else -> "Off"
@@ -107,6 +108,7 @@ object Creative {
         "gnd" -> "Handheld is fine: one photo. Drag the line on the preview to move it, the round handle to turn it. The side above the line is darkened, like a graduated ND filter."
         "bloom" -> "Handheld is fine: one photo. Like a black diffusion filter on the lens: bright lights and highlights get a soft glow, the rest stays crisp."
         "mist" -> "Handheld is fine: one photo. Like a fog filter on the lens: light spreads over the whole picture, shadows lift, contrast softens and lights get a wide glow."
+        "ir" -> "Handheld is fine: one photo. A phone can't see infrared, so it is worked out from the colours: leaves and grass light up, blue skies go dark. Best outdoors by daylight."
         else -> "Normal shooting. A creative mode takes several frames and merges them into one photo, with the look and a DNG."
     }
 

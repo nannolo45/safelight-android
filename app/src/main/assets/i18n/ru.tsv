@@ -1010,7 +1010,7 @@ Name of Q{0}	Имя Q{0}
 Quick menu {0}	Быстрое меню {0}
 Creative modes	Творческие режимы
 Creative	Творческие
-Live ND, multiple exposure, HDR bracket, live composite and focus stack, plus filters on one photo: graduated ND, bloom and mist. On the shoot screen they live in the Creative menu: put it in a box (Your screen › Creative modes), on a Q tile (Creative), or on any gesture (Gestures › Creative modes). Each takes several frames and saves one photo with the look, plus a DNG where the lens gives RAW. They work with the front camera and other lenses too: focus stack needs a lens that can focus, live composite one with manual exposure.	Live ND, мультиэкспозиция, HDR-брекетинг, Live Composite и фокус-стекинг, а также фильтры на одном фото: градиентный ND, Bloom и туман. На экране съёмки они в меню творческих режимов: поместите его в ячейку (Ваш экран › Творческие режимы), на плитку Q («Творческие») или на любой жест (Жесты › Творческие режимы). Каждый режим снимает несколько кадров и сохраняет одно фото со стилем, а также DNG, если объектив даёт RAW. Режимы работают и с передней камерой, и с другими объективами: для фокус-стекинга нужен объектив с фокусировкой, для Live Composite — с ручной экспозицией.
+Live ND, multiple exposure, HDR bracket, live composite and focus stack, plus filters on one photo: graduated ND, bloom, mist and infrared. On the shoot screen they live in the Creative menu: put it in a box (Your screen › Creative modes), on a Q tile (Creative), or on any gesture (Gestures › Creative modes). Each takes several frames and saves one photo with the look, plus a DNG where the lens gives RAW. They work with the front camera and other lenses too: focus stack needs a lens that can focus, live composite one with manual exposure.	Live ND, мультиэкспозиция, HDR-брекетинг, Live Composite и фокус-стекинг, а также фильтры на одном фото: градиентный ND, Bloom, туман и инфракрасный. На экране съёмки они в меню творческих режимов: поместите его в ячейку (Ваш экран › Творческие режимы), на плитку Q («Творческие») или на любой жест (Жесты › Творческие режимы). Каждый режим снимает несколько кадров и сохраняет одно фото со стилем, а также DNG, если объектив даёт RAW. Режимы работают и с передней камерой, и с другими объективами: для фокус-стекинга нужен объектив с фокусировкой, для Live Composite — с ручной экспозицией.
 Mode	Режим
 Live ND strength	Сила Live ND
 Multiple exposure: frames · blend	Мультиэкспозиция: кадры · смешивание
@@ -1208,7 +1208,7 @@ Size = how far the glow reaches from lights and bright edges. Strength = how muc
 {0} % · {1}	{0} % · {1}
 {0} stays on · tap its badge for the controls	{0}: остаётся вкл · коснитесь значка для настройки
 Filters (any together, with the mode too)	Фильтры (любые вместе, и с режимом тоже)
-Pick a mode (one at a time) and any filters: GND, Bloom and Mist stack with each other and with the mode. Their controls are the same here and in the panel over the preview. Drive (burst, night) is paused while a mode is on; the self-timer still works.	Выберите режим (один за раз) и любые фильтры: GND, Bloom и туман сочетаются друг с другом и с режимом. Их настройки здесь те же, что на панели над изображением. Режим съёмки (серия, ночь) приостановлен, пока включён творческий режим; автоспуск работает.
+Pick a mode (one at a time) and any filters: GND, Bloom, Mist and IR (infrared) stack with each other and with the mode. Their controls are the same here and in the panel over the preview. Drive (burst, night) is paused while a mode is on; the self-timer still works.	Выберите режим (один за раз) и любые фильтры: GND, Bloom, туман и ИК (инфракрасный) сочетаются друг с другом и с режимом. Их настройки здесь те же, что на панели над изображением. Режим съёмки (серия, ночь) приостановлен, пока включён творческий режим; автоспуск работает.
 Screen light on	Свет экрана вкл
 Screen light off	Свет экрана выкл
 Can't switch cameras	Нельзя сменить камеру
@@ -1833,7 +1833,7 @@ Pick a camera, then Dark, Light or Auto. Accent colour and typeface are here too
 Tune a look on your photos or live, next to another, and save it.	Настройте образ на своих фото или вживую, рядом с другим, и сохраните.
 Every look in folders. Hold to drag; + Add looks makes or imports one.	Все образы в папках. Удерживайте, чтобы перетащить; + Добавить образы создаёт или импортирует.
 The views on the film strip, in order. Switch them off or drag ≡ to move them.	Виды на плёночной ленте, по порядку. Отключайте их или перетаскивайте ≡.
-Live ND, multi exposure, HDR and more, plus graduated ND, bloom and mist.	Live ND, мультиэкспозиция, HDR и другие, а также градиентный ND, свечение и дымка.
+Live ND, multi exposure, HDR and more, plus graduated ND, bloom, mist and infrared.	Live ND, мультиэкспозиция, HDR и другие, а также градиентный ND, свечение, дымка и инфракрасный.
 The creative modes:	Творческие режимы:
 In the Phone view of the film strip.	В виде «Телефон» на плёночной ленте.
 Long exposures in daylight.	Длинная выдержка при дневном свете.
@@ -1867,3 +1867,25 @@ The tour is in Settings › App & Tutorial whenever you want it again.	Тур в
 Show me around, in Settings › App & Tutorial, has the whole tour.	Полный тур — «Показать всё» в Настройки › Приложение и обучение.
 A short tour of what's new. Settings › App & Tutorial shows it again.	Короткий тур по новинкам. Настройки › Приложение и обучение покажет его снова.
 About once an hour, also while Safelight is closed; Check now looks straight away. If a notification still doesn't come, let Safelight run in the background in Android's battery settings.	Примерно раз в час, даже когда Safelight закрыт; «Проверить сейчас» ищет сразу. Если уведомление всё равно не приходит, разрешите Safelight работать в фоне в настройках батареи Android.
+Infrared filter	Инфракрасный фильтр
+IR	ИК
+Aerochrome	Aerochrome
+Gold	Золото
+Purple	Фиолетовый
+Turquoise	Бирюзовый
+Redscale	Редскейл
+B&W infrared	Ч/б инфракрасный
+Infrared gold	Инфракрасное золото
+Colour response	Цветочувствительность
+Infrared filter: film · strength	Инфракрасный фильтр: плёнка · сила
+The film sees colours as it was made to.	Плёнка видит цвета как задумано.
+False-colour infrared: leaves turn red and pink, red things yellow, skies deep blue.	Инфракрасная плёнка в ложных цветах: листва красная и розовая, красное жёлтое, небо тёмно-синее.
+A deep red filter on infrared film: white leaves, dark skies.	Тёмно-красный фильтр на инфракрасной плёнке: белая листва, тёмное небо.
+Colour infrared with red and blue swapped: golden leaves, blue skies.	Цветной инфракрасный с заменой красного и синего: золотая листва, синее небо.
+Greens turn purple, blue skies teal.	Зелёное становится фиолетовым, синее небо — сине-зелёным.
+Warm colours turn blue, blue skies orange, greens emerald.	Тёплые цвета становятся синими, синее небо оранжевым, зелень изумрудной.
+Film loaded back to front: everything in reds and oranges.	Плёнка, заряженная обратной стороной: всё в красных и оранжевых тонах.
+Worked out from the colours: best outdoors by daylight.	Рассчитано по цветам: лучше всего на улице при дневном свете.
+Handheld is fine: one photo. A phone can't see infrared, so it is worked out from the colours: leaves and grass light up, blue skies go dark. Best outdoors by daylight.	Можно снимать с рук: одно фото. Телефон не видит инфракрасный свет, поэтому он рассчитывается по цветам: листва и трава светлеют, синее небо темнеет. Лучше всего на улице при дневном свете.
+Infrared and odd films	Инфракрасные и необычные плёнки
+Aerochrome turns leaves red, infrared film makes them white, LomoChrome Purple and Redscale go their own way: they are in the Infrared and odd films folder. The Infrared filter in the Creative menu does it on any look.	Aerochrome делает листву красной, инфракрасная плёнка — белой, LomoChrome Purple и Redscale меняют цвета по-своему: они в папке Infrared and odd films. Инфракрасный фильтр в меню творческих режимов работает с любым стилем.

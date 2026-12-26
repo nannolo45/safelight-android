@@ -1,0 +1,17 @@
+# Safelight infrared and odd films (1.5.181, 26 Dec 2026)
+# Films that don't see colours the usual way. ir = the film's colour response (Lab, Develop, Colour response), ia = its amount.
+# A phone has no infrared in its picture: it is worked out from the colours, so these work best outdoors by daylight.
+# Each one sits on a real stock for its curves, dyes and grain: these are looks after the films named, not measured copies.
+
+# --- Infrared ---
+sfl1:Aerochrome:b=ektachrome100;pu=1;g=20;ha=6;wb=0;ir=1
+sfl1:Aerochrome+Coral:b=portra400;g=17;ha=10;wb=0;ir=1;ia=75
+sfl1:HIE+Infrared+400:b=doublex;pu=1;g=48;gs=1;ha=60;fb=25;ir=2
+sfl1:Rollei+Infrared+400:b=doublex;g=30;ha=15;ir=2;ia=80
+sfl1:SFX+200:b=trix;g=22;ir=2;ia=45
+sfl1:Infrared+Gold:b=portra400;g=17;ha=10;wb=0;ir=3
+
+# --- Odd films ---
+sfl1:LomoChrome+Purple+400:b=portra400;g=30;gs=1;ha=10;wb=0;ir=4
+sfl1:LomoChrome+Turquoise+400:b=portra400;g=30;gs=1;ha=10;wb=0;ir=5
+sfl1:Redscale+200:b=gold200;g=25;ha=20;wb=0;ir=6

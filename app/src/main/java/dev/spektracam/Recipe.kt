@@ -61,6 +61,9 @@ data class Recipe(
     /** 1.5.85: Custom white balance saved with the look: colour temperature (K, 0 = 5500) and tint (−50…50, + magenta). */
     val wbKelvin: Int = 0,        // 0 or 2000..12000
     val wbTint: Int = 0,          // -50..50
+    /** 1.5.181: how the film's layers see colour, index into [FilmResponse.KINDS] (0 = normal), and its amount in %. */
+    val response: Int = 0,
+    val responseAmount: Int = 100, // 0..100
 ) {
     /** 1.5.149: the phone's own processing: its picture as it is, whatever the sliders and global adjustments say. */
     val phone get() = base == PHONE_BASE.id
@@ -108,6 +111,8 @@ data class Recipe(
         preflash = preflash / 100f,
         edge = edge / 100f,
         glare = glare / 100f,
+        response = response,
+        responseAmt = responseAmount / 100f,
         // 1.5.102: the stock's own share of grain between its layers (blue grainiest in colour film).
         grainLayerR = StockPhysics.of(base)?.layerGrain?.get(0) ?: 1f,
         grainLayerG = StockPhysics.of(base)?.layerGrain?.get(1) ?: 1f,
@@ -128,6 +133,7 @@ data class Recipe(
         put("hi", halationLayers, d.halationLayers)
         put("pu", push, d.push); put("fw", printWarmth, d.printWarmth); put("ft", printTint, d.printTint)
         put("bb", bleach, d.bleach); put("pf", preflash, d.preflash); put("ed", edge, d.edge); put("gl", glare, d.glare); put("pp", paper, d.paper); put("fb", bloom, d.bloom); put("fm", mist, d.mist); put("gt", grainType, d.grainType); put("wb", wb, d.wb); put("wk", wbKelvin, d.wbKelvin); put("wt", wbTint, d.wbTint)
+        put("ir", response, d.response); put("ia", responseAmount, d.responseAmount)
         put("f", fade, d.fade); put("tb", toneBalance, d.toneBalance)
         if (toneShadowHue != 0 || toneShadow != 0) parts += "ts=$toneShadowHue.$toneShadow"
         if (toneHighHue != 0 || toneHigh != 0) parts += "tl=$toneHighHue.$toneHigh"
@@ -178,6 +184,7 @@ data class Recipe(
                 glare = i("gl", 0, 0, 100),
                 paper = i("pp", 0, 0, PAPERS.size),
                 bloom = i("fb", -1, -1, 100), mist = i("fm", -1, -1, 100), grainType = i("gt", -1, -1, 1), wb = i("wb", -1, -1, 6), wbKelvin = i("wk", 0, 0, 12000).let { if (it in 1 until 2000) 2000 else it }, wbTint = i("wt", 0, -50, 50),
+                response = i("ir", 0, 0, FilmResponse.KINDS.lastIndex), responseAmount = i("ia", 100, 0, 100),
             )
         }
 
