@@ -1,3 +1,3 @@
-Safelight 1.5.183
+Safelight 1.5.184
 
-- Tapping the new-version notification now just opens Settings › App › Updates; the download starts only when you tap Download.
+- Look tiles (photo preview or film canister) is now the first thing in the Library card, in the Looks settings.
