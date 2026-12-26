@@ -4894,7 +4894,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             LinearLayout.LayoutParams(ctlH, ctlH).apply { marginStart = g })
         col.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctlH))
         if (view == LookTypes.VIEW_TYPES) {
-            val rail = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            val rail = TypeRail(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             LookTypes.TYPES.forEachIndexed { idx, k ->
                 val on = k == set
                 val n = stripLooks(k, light, view).size
@@ -4907,8 +4907,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 }
                 cell.addView(View(this).apply { background = Ui.rounded(LookTypes.colour(k), dp(2f).toFloat()) },
                     LinearLayout.LayoutParams(dp(3f), dp(14f)).apply { marginEnd = dp(5f) })
-                cell.addView(TextView(this).apply { text = Tr.t(LookTypes.railName(k)); textSize = 12f; setTextColor(if (on) Ui.PAPER else Ui.SOFT); maxLines = 1 })
-                rail.addView(cell, LinearLayout.LayoutParams(0, ctlH, 1f).apply { if (idx > 0) marginStart = g })
+                cell.addView(TextView(this).apply { text = Tr.t(LookTypes.railName(k), "rail"); textSize = 12f; setTextColor(if (on) Ui.PAPER else Ui.SOFT); maxLines = 1 })
+                // 1.5.182: six cells: each as wide as its word, the rest shared out.
+                rail.addView(cell, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ctlH, 1f).apply { if (idx > 0) marginStart = g })
             }
             col.addView(rail, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctlH)) // the menu column already spaces rows by 6 dp
         }
@@ -6544,7 +6545,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.181"
+        const val VERSION = "1.5.182"
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"

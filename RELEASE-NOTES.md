@@ -1,6 +1,4 @@
-Safelight 1.5.181
+Safelight 1.5.182
 
-- New folder "Infrared and odd films": Aerochrome, Aerochrome Coral, HIE Infrared, Rollei Infrared, SFX, Infrared Gold, LomoChrome Purple, LomoChrome Turquoise and Redscale.
-- New Infrared filter in the Creative menu (Aerochrome, B&W or Gold): works on any look, in photos and video. It also has its own Q tile.
-- Lab, Develop: "Colour response" puts the same effect into your own looks.
-- A phone can't see infrared, so it is worked out from the colours: best outdoors by daylight.
+- New film type "Odd": Aerochrome, infrared, LomoChrome and Redscale looks now have their own button in the Film types view, instead of sitting under Styled.
+- Smart views and the Favourites picker can filter by it too: pick Odd as the film type.

@@ -47,7 +47,7 @@ class FilmResponse15181Test {
         assertEquals("an unknown response from a newer version falls back inside the list", FilmResponse.KINDS.lastIndex, Recipe.decode("b=portra400;ir=99")!!.response)
         val p = Recipe.parseShareCodes(ctx.assets.open("packs/Safelight-infrared-and-odd-films.txt").bufferedReader().readText())
         assertEquals(9, p.looks.size); assertEquals(0, p.skipped)
-        assertTrue(p.looks.all { it.second.response > 0 && LookTypes.styled(it.second) })
+        assertTrue(p.looks.all { it.second.response > 0 && LookTypes.odd(it.second) })
         assertEquals("Infrared and odd films", importFolderName("Safelight-infrared-and-odd-films.txt"))
     }
 

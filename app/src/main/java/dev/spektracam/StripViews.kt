@@ -104,7 +104,7 @@ object StripViews {
             if (k.phone) return@filter phoneOk && (types.isEmpty() || LookTypes.PHONE in types) && (lights.isEmpty() || lights.any { LookTypes.lightOk(k, it) })
             k.type != null && (lights.isEmpty() || lights.any { LookTypes.lightOk(k, it) }) &&
                 (chromas.isEmpty() || chromas.any { LookTypes.chromaOk(k, it) }) &&
-                (types.isEmpty() || types.any { t -> if (t == LookTypes.STYLED) k.source == LookTypes.STYLED else k.sub == t })
+                (types.isEmpty() || types.any { t -> if (t == LookTypes.STYLED || t == LookTypes.ODD) k.source == t else k.sub == t })
         }
     }
 
