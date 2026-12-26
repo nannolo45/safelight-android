@@ -9,16 +9,18 @@ package dev.spektracam
 object LookTypes {
     /** The rail of the film strip, in order. Colour, Cine, Slide and B&W hold film looks and base stocks; Styled and Base are sets of their own. */
     const val COLOUR = "C"; const val CINE = "M"; const val SLIDE = "S"; const val BW = "B"; const val STYLED = "y"; const val BASE = "s"
+    /** 1.5.182 (Tom): films that see colours their own way (a colour response: Aerochrome, infrared, LomoChrome, redscale) are a set of their own. */
+    const val ODD = "o"
     /** 1.5.149: the phone's own processing: no film type, so it shows under All only. */
     const val PHONE = "p"
-    val RAIL = listOf(COLOUR, CINE, SLIDE, BW, STYLED, BASE)
+    val RAIL = listOf(COLOUR, CINE, SLIDE, BW, STYLED, ODD, BASE)
     /**
      * 1.5.132 (Tom: "colour should include everything that has colours, and B&W anything that doesn't, then the
      * others are subtypes"): colour vs B&W is the strip's C/B&W button; the rail holds the subtypes, for both alike:
      * All, Negative (COLOUR's id, kept so saved choices stay valid), Cine, Slide, Styled. Double-X is a B&W cine
      * stock, Tri-X reversal a B&W slide.
      */
-    val TYPES = listOf(ANY, COLOUR, CINE, SLIDE, STYLED)
+    val TYPES = listOf(ANY, COLOUR, CINE, SLIDE, STYLED, ODD)
     /** 1.5.106 (Tom): swipe up / down on the strip switches view: film types, base stocks, favourites (the Quick folder), recent. */
     const val VIEW_TYPES = "types"; const val VIEW_BASE = "base"; const val VIEW_FAV = "fav"; const val VIEW_RECENT = "recent"
     /**
@@ -35,8 +37,8 @@ object LookTypes {
     fun chromaOk(k: Kind, chroma: String) = when (chroma) { CHROMA_COLOUR -> k.type != null && k.type != BW && k.type != PHONE; CHROMA_BW -> k.type == BW; else -> true }
     fun lightOk(k: Kind, light: String) = when (light) { DAY -> k.daylight; TUNGSTEN -> k.tungsten; else -> true }
 
-    fun railName(k: String) = when (k) { ANY -> "All"; COLOUR -> "Negative"; CINE -> "Cine"; SLIDE -> "Slide"; BW -> "B&W"; STYLED -> "Styled"; PHONE -> "Phone"; else -> "Base" }
-    fun longName(k: String) = when (k) { ANY -> "All film types"; COLOUR -> "Negative film"; CINE -> "Cinema film"; SLIDE -> "Slide film"; BW -> "Black & white"; STYLED -> "Styled looks"; PHONE -> "Standard camera"; else -> "Spektrafilm stocks" }
+    fun railName(k: String) = when (k) { ANY -> "All"; COLOUR -> "Negative"; CINE -> "Cine"; SLIDE -> "Slide"; BW -> "B&W"; STYLED -> "Styled"; ODD -> "Odd"; PHONE -> "Phone"; else -> "Base" }
+    fun longName(k: String) = when (k) { ANY -> "All film types"; COLOUR -> "Negative film"; CINE -> "Cinema film"; SLIDE -> "Slide film"; BW -> "Black & white"; STYLED -> "Styled looks"; ODD -> "Infrared and odd films"; PHONE -> "Standard camera"; else -> "Spektrafilm stocks" }
 
     /** Light filter: any, daylight-balanced only (1.5.105: saved Daylight WB, not Auto), tungsten only. */
     const val ANY = "any"; const val DAY = "day"; const val TUNGSTEN = "t"
@@ -52,6 +54,8 @@ object LookTypes {
     data class Kind(val type: String?, val tungsten: Boolean, val source: String, val iso: Int, val daylight: Boolean = false, val sub: String? = type?.takeIf { it != BW }) {
         val bw get() = type == BW
         val phone get() = type == PHONE
+        /** Styled looks and odd films have a set of their own, outside Negative, Cine, Slide and B&W. */
+        val apart get() = source == STYLED || source == ODD
     }
 
     /** 1.5.132: the subtype of a base stock (negative, cine or slide), B&W stocks included; null for No look. */
@@ -83,8 +87,11 @@ object LookTypes {
     /** 1.5.105 (Tom): balanced for daylight only when the look saves it: Daylight white balance (about 5500 K) or a Custom one near it. Auto shows neither sun nor moon. */
     fun daylight(r: Recipe): Boolean = r.wb == 1 || (r.wb == MainActivity.CUSTOM_WB && r.wbKelvin in 4800..6500)
 
-    /** Digital finishing on top of the film: toning, colour mix, hue shifts or fade; 1.5.181: or a film that sees colours its own way (infrared, redscale…). */
-    fun styled(r: Recipe): Boolean = r.toneShadow > 0 || r.toneHigh > 0 || r.mix.any { it != 0 } || r.mixHue.any { it != 0 } || r.fade > 0 || r.response > 0
+    /** Digital finishing on top of the film: toning, colour mix, hue shifts or fade. */
+    fun styled(r: Recipe): Boolean = r.toneShadow > 0 || r.toneHigh > 0 || r.mix.any { it != 0 } || r.mixHue.any { it != 0 } || r.fade > 0
+
+    /** 1.5.182: a film with a colour response of its own (infrared, redscale…); wins over [styled]. */
+    fun odd(r: Recipe): Boolean = r.response > 0
 
     private val ISOS = setOf(12, 25, 50, 64, 80, 100, 125, 160, 200, 250, 320, 400, 500, 640, 800, 1000, 1600, 3200, 6400)
     private val PUSH_STOPS = Regex("""push\s*\+?([1-3])\b""", RegexOption.IGNORE_CASE)
@@ -107,7 +114,7 @@ object LookTypes {
 
     fun kind(e: LookEntry): Kind {
         val r = e.recipe
-        val src = when { r.phone -> PHONE; e.builtIn -> BASE; styled(r) -> STYLED; else -> "f" }
+        val src = when { r.phone -> PHONE; e.builtIn -> BASE; odd(r) -> ODD; styled(r) -> STYLED; else -> "f" }
         return Kind(typeOfBase(r.base), tungsten(r), src, iso(e.name, r), daylight(r) && !tungsten(r), subOfBase(r.base))
     }
 
@@ -116,10 +123,10 @@ object LookTypes {
         if (k.type == null) return false
         val inSet = when (set) {
             ANY -> !k.phone // 1.5.150: the phone look lives in the Phone view
-            STYLED -> k.source == STYLED
+            STYLED, ODD -> k.source == set
             BASE -> k.source == BASE
-            BW -> k.bw && k.source != STYLED // a saved choice from before 1.5.132
-            else -> k.sub == set && k.source != STYLED
+            BW -> k.bw && !k.apart // a saved choice from before 1.5.132
+            else -> k.sub == set && !k.apart
         }
         return inSet && lightOk(k, light)
     }
@@ -129,15 +136,15 @@ object LookTypes {
         all.map { it to kind(it) }.filter { matches(it.second, set, light) }
             .sortedWith(compareBy({ it.second.iso }, { it.first.name.lowercase() })).map { it.first }
 
-    /** 1.5.132: the rail cell a look belongs to (its subtype, or Styled). */
-    fun subSet(k: Kind): String? = when { k.type == null -> null; k.source == STYLED -> STYLED; else -> k.sub }
+    /** 1.5.132: the rail cell a look belongs to (its subtype, or Styled / Odd). */
+    fun subSet(k: Kind): String? = when { k.type == null -> null; k.apart -> k.source; else -> k.sub }
 
-    /** The set a look shows in first (its type, or Styled / Base): its colour mark on tiles. */
-    fun homeSet(k: Kind): String? = when { k.type == null -> null; k.source == STYLED -> STYLED; else -> k.type }
+    /** The set a look shows in first (its type, or Styled / Odd): its colour mark on tiles. */
+    fun homeSet(k: Kind): String? = when { k.type == null -> null; k.apart -> k.source; else -> k.type }
 
     /** Colour of a type, the same on every tile and on the rail (shoot screen is always dark). */
     fun colour(set: String?): Int = when (set) {
         COLOUR -> 0xFFE3A24A.toInt(); CINE -> 0xFF5FC3B5.toInt(); SLIDE -> 0xFF9AA6F7.toInt(); BW -> 0xFFD9D1CD.toInt()
-        STYLED -> 0xFFE592B0.toInt(); PHONE -> 0xFF8FB7C9.toInt(); BASE, ANY -> 0xFFF2E2DC.toInt(); else -> 0xFF73574F.toInt()
+        STYLED -> 0xFFE592B0.toInt(); ODD -> 0xFFD6453F.toInt(); PHONE -> 0xFF8FB7C9.toInt(); BASE, ANY -> 0xFFF2E2DC.toInt(); else -> 0xFF73574F.toInt()
     }
 }

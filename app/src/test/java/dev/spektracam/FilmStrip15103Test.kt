@@ -61,7 +61,7 @@ class FilmStrip15103Test {
         val ls = all()
         for (e in ls) {
             val k = LookTypes.kind(e)
-            val homes = listOf(LookTypes.COLOUR, LookTypes.CINE, LookTypes.SLIDE, LookTypes.STYLED).count { LookTypes.matches(k, it, LookTypes.ANY) }
+            val homes = listOf(LookTypes.COLOUR, LookTypes.CINE, LookTypes.SLIDE, LookTypes.STYLED, LookTypes.ODD).count { LookTypes.matches(k, it, LookTypes.ANY) }
             assertEquals(e.name, 1, homes)
             assertTrue(e.name, k.iso > 0)
         }

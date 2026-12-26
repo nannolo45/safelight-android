@@ -3,7 +3,10 @@ package dev.spektracam
 import android.content.Context
 import android.view.MotionEvent
 import android.view.ViewConfiguration
+import android.view.ViewGroup
 import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.TextView
 import kotlin.math.abs
 
 /** 1.5.103: which way a finger travelled on the film strip. */
@@ -71,6 +74,23 @@ class StripScroller(c: Context) : HorizontalScrollView(c) {
             return true
         }
         return super.onTouchEvent(ev)
+    }
+}
+
+/** 1.5.182: the film type buttons. Each is as wide as its word; when they don't all fit (long words, large system font) the words shrink together instead of being cut. */
+class TypeRail(c: Context) : LinearLayout(c) {
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val words = (0 until childCount).mapNotNull { i -> (getChildAt(i) as? ViewGroup)?.let { it.getChildAt(it.childCount - 1) as? TextView } }
+        val room = MeasureSpec.getSize(widthMeasureSpec)
+        val any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        var size = 12f
+        while (MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+            words.forEach { it.textSize = size }
+            val need = (0 until childCount).sumOf { i -> getChildAt(i).let { it.measure(any, any); it.measuredWidth + ((it.layoutParams as? MarginLayoutParams)?.marginStart ?: 0) } }
+            if (need <= room || size <= 8f) break
+            size -= 0.5f
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 }
 
