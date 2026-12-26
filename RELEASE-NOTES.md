@@ -1,3 +1,3 @@
-Safelight 1.5.179
+Safelight 1.5.180
 
-- Auto white balance settles within a second or two when the camera opens, even if it starts badly off (the cyan preview right after an update).
+- Auto white balance no longer hunts after the camera opens: a bad start is fixed with one correction instead of quick back-and-forth steps.
