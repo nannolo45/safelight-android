@@ -1,0 +1,13 @@
+{
+ "version": "1.5.183",
+ "versionCode": 269,
+ "notes": "Safelight 1.5.183\n\n- Tapping the new-version notification now just opens Settings \u203a App \u203a Updates; the download starts only when you tap Download.",
+ "size": 100328226,
+ "sha256": "a5ed4459afa1c3d085bc7d01bfbc5194cd12ef9ac2fec34ace627931bc86bbc7",
+ "parts": [
+  "Safelight-1.5.183.apk.000",
+  "Safelight-1.5.183.apk.001",
+  "Safelight-1.5.183.apk.002"
+ ],
+ "published": "2026-12-26T05:16:29Z"
+}
