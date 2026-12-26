@@ -1264,6 +1264,10 @@ class SettingsActivity : ComponentActivity() {
         val asList = prefs.getString("settingsLooksView", "grid") == "list"
 
         val c0 = card("library", "Library", "Search finds a look by name or film stock in every folder. All looks shows every look in one list, A to Z, with the folder it is in; the chips narrow it to one folder and everything inside it. Recent holds the looks you used last. Folders work like folders on a computer: tap one to open it, ‹ goes back up, and the path under the name jumps to any level. Looks that aren't in any folder sit at the top level, after the folders. Tap a look to select it, double-tap to open it in the Look editor. Hold a look to pick it up: drop it on another look to put it there, on a folder to file it, or on ‹ to move it up a level (at the top it leaves the folder). Between your own folders a look moves; from Quick, All mine or Film stocks it is added. Holding also selects several: taps then add or remove, and the whole selection travels with the drag. Hold a folder to drag it: drop it on the left or right part of another folder to put it before or after, in the middle to put it inside, or on ‹ to move it up a level. ⋯ on a folder has its options (rename, hide from the Looks menu, delete). + Add makes folders and looks, or imports codes. Grid or list sets how folders and looks are shown. Film stocks are built in: they can be used and put in folders, not deleted. Colour or B&W is set by hand; black-and-white stocks start as B&W.")
+        // 1.5.103 (Tom): look tiles show the look on a photo, or a drawn film canister. 1.5.184 (Tom): first thing in the card.
+        c0.addView(Ui.caps(this, "Look tiles"), Ui.matchWrap())
+        c0.addView(lookTilesChoice(), Ui.matchWrap().apply { topMargin = dp(6f) })
+        c0.addView(note("What the tiles in the shoot screen's Looks menu show. Film canister: a canister in the film's colours with its speed, easy to tell apart at a glance. Either way the coloured edge is the film type (colour, cine, slide, B&W, styled) and a moon marks looks balanced for tungsten light."))
         // 1.5.85 (Tom: libraries with many subfolders are hard to get through): search and All looks on top; the folder
         // page below hides while they show results.
         val c = Ui.vstack(this, 8f)
@@ -1440,10 +1444,6 @@ class SettingsActivity : ComponentActivity() {
         // 1.5.87 (Tom): the shoot screen's Looks menu without folders unless asked for.
         c0.addView(switchRow("Subfolders in the shoot screen's Looks menu", store.looksSubfolders) { store.looksSubfolders = it }, Ui.matchWrap())
         c0.addView(note("Off: the Looks menu shows your top-level folders only; each one holds all the looks of its subfolders in one set. Folders hidden from the Looks menu stay out either way."))
-        // 1.5.103 (Tom): look tiles show the look on a photo, or a drawn film canister.
-        c0.addView(Ui.caps(this, "Look tiles"), Ui.matchWrap().apply { topMargin = dp(14f) })
-        c0.addView(lookTilesChoice(), Ui.matchWrap().apply { topMargin = dp(6f) })
-        c0.addView(note("What the tiles in the shoot screen's Looks menu show. Film canister: a canister in the film's colours with its speed, easy to tell apart at a glance. Either way the coloured edge is the film type (colour, cine, slide, B&W, styled) and a moon marks looks balanced for tungsten light."))
         // 1.4.9: Folders (drag to order and nest), Add looks and the shoot-screen menu layout used to be cards of their own.
         // Folders are dragged right in the library, + Add holds the adding, and the menu layout is set in the menu itself.
         swipeViewsCard()
@@ -1545,7 +1545,7 @@ class SettingsActivity : ComponentActivity() {
         row.addView(input, LinearLayout.LayoutParams(0, dp(40f), 1f))
         row.addView(Ui.chip(this, "All looks", looksFlat, 36f) { looksFlat = !looksFlat; build() }.apply { contentDescription = "All looks in one list" + if (looksFlat) ", on" else ", off" },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40f)).apply { marginStart = dp(6f) })
-        c0.addView(row, Ui.matchWrap())
+        c0.addView(row, Ui.matchWrap().apply { topMargin = dp(14f) })
         val results = Ui.vstack(this, 2f)
         c0.addView(results, Ui.matchWrap())
         fun fill() {
