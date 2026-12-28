@@ -52,6 +52,7 @@ class PhoneTiles15165Test {
         Luts.finish = Luts.FINISH_PRINT; Look.grainAuto = false
         GlobalLook.set("gGrainPct", 100); GlobalLook.setBleach(50)
         store.minShutter = Store.MIN_SHUTTERS.last().second
+        store.developLater = true
         for (f in Creative.FILTER_IDS) store.setFilter(f, true)
     }
 

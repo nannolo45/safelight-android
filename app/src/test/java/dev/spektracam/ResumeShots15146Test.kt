@@ -208,6 +208,45 @@ class ResumeShots15146Test {
         assertTrue(!d.exists())
     }
 
+    // ---------- 1.5.186: Develop later ----------
+
+    private fun strip() = field("strip").get(a) as DevelopStrip
+
+    @Test fun developLaterKeepsThePhotosUntilDevelopNow() {
+        Store(a).developLater = true
+        try {
+            call("applyDevelopLater")
+            for (n in 1..3) a.onShot(shot(n))
+            waitDone()
+            assertEquals("saved, not developed", 3, ShotStore.list(root).size)
+            assertTrue(ShotStore.list(root).none { ShotStore.tries(it) > 0 || ShotStore.developed(it) })
+            assertEquals("each has its quick picture", 3, gallery.photos().size)
+            assertEquals(3, strip().state.waiting); assertEquals("start", strip().state.action); assertTrue(!strip().state.busy)
+            // Coming back to the shoot screen, or a restart, leaves them alone.
+            call("applyDevelopLater"); waitDone(); assertEquals(3, ShotStore.list(root).size)
+
+            call("developWaiting")
+            assertEquals(3, pending()); assertEquals("pause", strip().state.action); assertEquals(2, strip().state.waiting)
+            waitDone()
+            assertEquals(0, root.listFiles()!!.size); assertEquals(3, gallery.photos().size)
+            assertTrue("later photos wait again", DevelopJobs.hold && !DevelopJobs.running); assertTrue(!strip().state.shown)
+        } finally { DevelopJobs.hold = false; DevelopJobs.running = false }
+    }
+
+    @Test fun pauseLeavesTheRestWaiting() {
+        Store(a).developLater = true
+        try {
+            for (n in 1..4) save(n)
+            call("applyDevelopLater"); assertEquals(0, pending())
+            call("developWaiting"); call("pauseDeveloping"); waitDone()
+            assertTrue("at most the one in hand is finished", ShotStore.list(root).size >= 3)
+            // Switched off: everything waiting is developed.
+            Store(a).developLater = false
+            call("applyDevelopLater"); waitDone()
+            assertEquals(0, root.listFiles()!!.size); assertEquals(4, gallery.photos().size)
+        } finally { DevelopJobs.hold = false; DevelopJobs.running = false }
+    }
+
     // ---------- 1.5.149: the Standard camera look ----------
 
     private fun phoneJob(n: Int, jpeg: ByteArray, ratio: Float): File {

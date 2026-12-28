@@ -37,6 +37,8 @@ object WhatsNew {
         "phoneModes" to 250,
         // 1.5.181: Aerochrome and the other odd films, and the Infrared filter.
         "infrared" to 267,
+        // 1.5.186: the develop strip and Develop later.
+        "developStrip" to 272,
     )
 
     fun since(key: String) = STEPS[key] ?: 0
