@@ -145,6 +145,7 @@ class DevelopActivity : ComponentActivity() {
         renderer.look = r.simLook(0f).let { if (choice == 0) Store(this).withInfrared(it) else it }
         // 1.5.96 (Tom): Settings › Video › "Film grain in video" also holds for developed RAW negatives.
         renderer.noGrain = !Store(this).videoGrain
+        renderer.clipGrain = true
         // 1.5.97 (Tom): the bloom / mist filter as on the shoot screen: the shoot screen's look takes the filters that
         // were on there; another look its own saved filters (strength from the look, size from the filter's setting).
         val st = Store(this)
