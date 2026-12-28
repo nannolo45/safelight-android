@@ -451,6 +451,11 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         thumb.setOnClickListener {
             if (quickShown != 0L) { openWhenReady = android.os.SystemClock.uptimeMillis(); flash("Still developing…") } else lastUri?.let { uri -> openInGallery(uri) }
         }
+        // 1.5.188: hold the last photo to zoom into its grain, when that is switched on (Settings › Photo › Development).
+        thumb.setOnLongClickListener {
+            val uri = lastUri
+            if (!GrainZoomActivity.on(this) || uri == null || quickShown != 0L) false else { GrainZoomActivity.open(this, uri); true }
+        }
 
         orientationListener = object : OrientationEventListener(this) {
             override fun onOrientationChanged(o: Int) {
@@ -677,6 +682,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         steps += ShootTour.Step("Develop strip",
             "A bar under the picture shows the step a photo is at and how many wait. With Develop later (Settings › Photo › Development) they wait until you tap Develop now.",
             target = { findViewById(R.id.thumb) }, part = pLook, key = "developStrip")
+
+        steps += ShootTour.Step("Zoom into the grain",
+            "Go from your photo down to its film crystals, then turn them in 3D. It is heavy work for the phone, so it is off: switch it on in Settings › Photo › Development, then hold your last photo.",
+            target = { findViewById(R.id.thumb) }, part = pLook, key = "grainZoom")
 
         // Part 2: every control, one at a time (Tom: "each element of the lower controls should be addressed individually").
         val pCtl = "The controls"
@@ -6669,7 +6678,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.187"
+        const val VERSION = "1.5.188"
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"

@@ -1,4 +1,4 @@
-Safelight 1.5.187
+Safelight 1.5.188
 
-- Redscale 3900K now changes with the light: lamplight turns the picture red, green light turns it green, daylight stays yellow. It is strongest in the shadows.
-- When an update brings a new film, the short tour opens your looks and shows you where it is.
+- New: zoom into the grain. Go from your photo down to single film crystals, then turn the red, green and blue layers in 3D.
+- It is heavy work for the phone, so it is off. Switch it on in Settings, Photo, Development, then hold your last photo, or tap Grain in Develop.

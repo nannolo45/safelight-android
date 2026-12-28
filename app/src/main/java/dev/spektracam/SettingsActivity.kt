@@ -2191,6 +2191,9 @@ class SettingsActivity : ComponentActivity() {
         // 1.5.186 (Tom, after AaronFilm's app).
         dev.addView(switchRow("Develop later", store.developLater) { store.developLater = it })
         dev.addView(note("New photos wait until you tap Develop now under the picture on the shoot screen, so shooting stays quick and the phone cool. A quick picture of each is in the gallery meanwhile. The live preview doesn't learn from photos that waited. Night, HDR and other merged photos, and Standard camera, are always finished right away."))
+        // 1.5.188 (Tom: anything heavy gets a switch, off by default).
+        dev.addView(switchRow("Zoom into the grain", prefs.getBoolean(GrainZoomActivity.PREF, false)) { prefs.edit().putBoolean(GrainZoomActivity.PREF, it).apply() })
+        dev.addView(note("Hold your last photo on the shoot screen, or tap Grain in Develop, and pinch in from the whole photo to single crystals; past the closest view, the red, green and blue layers turn in 3D. The crystals are simulated from the finished picture. Heavy work for the phone while it is open; it changes nothing in your photos."))
         // 1.5.115 (Tom: don't rely on the phone's own processing): the live picture from the sensor's RAW stream.
         dev.addView(sub("Viewfinder"))
         val rawView = prefs.getString("viewfinder", "raw") != "phone"

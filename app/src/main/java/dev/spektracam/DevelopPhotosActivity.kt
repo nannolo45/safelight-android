@@ -87,6 +87,10 @@ class DevelopPhotosActivity : ComponentActivity() {
         }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         header.addView(Ui.label(this, "Develop", 20f, Ui.PAPER), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        // 1.5.188: the grain zoom, when it is switched on.
+        if (GrainZoomActivity.on(this)) header.addView(Ui.chip(this, "Grain", false, 36f) {
+            current?.jpeg?.let { GrainZoomActivity.open(this, it) } ?: Tr.toast(this, "This photo has no saved picture", android.widget.Toast.LENGTH_SHORT).show()
+        }.apply { contentDescription = Tr.t("Zoom into the grain") }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply { marginEnd = dp(4f) })
         header.addView(TextView(this).apply {
             text = "✕"; textSize = 18f; gravity = Gravity.CENTER; setTextColor(Ui.PAPER)
             contentDescription = Tr.t("Close")
