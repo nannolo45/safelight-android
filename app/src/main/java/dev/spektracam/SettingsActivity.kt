@@ -2791,7 +2791,7 @@ class SettingsActivity : ComponentActivity() {
         updates()
         val c = card("about", "Safelight ${MainActivity.VERSION}")
         c.addView(flow(listOf(Ui.chip(this, "Camera info", false) { startActivity(Intent(this, CapabilitiesActivity::class.java)) }), contentW - dp(24f)))
-        c.addView(note("Film simulation: spektrafilm by Andrea Volpato. LUTs licensed CC BY-SA 4.0.\nType: IBM Plex Sans and Plex Mono, SIL Open Font License. Camera themes use Google Fonts faces under the SIL Open Font License."))
+        c.addView(note("Film simulation: spektrafilm by Andrea Volpato. 12 films from data by Fotufilm (MUAStudio Inc.) and Negs (Noah Haasis). LUTs licensed CC BY-SA 4.0.\nType: IBM Plex Sans and Plex Mono, SIL Open Font License. Camera themes use Google Fonts faces under the SIL Open Font License."))
     }
 
     // ---- 1.5.133 (Tom): updates from GitHub releases, no manual APK download. ----

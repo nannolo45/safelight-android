@@ -12,7 +12,7 @@
 # --- Colour negative ---
 sfl1:Kodak+ColorPlus+200:b=gold200;c=-1;h=1;pu=1;fw=-1;ft=1;g=22;ha=10;wb=0
 sfl1:Kodak+Pro+Image+100:b=portra160;fw=1;g=12;ha=10;wb=0
-sfl1:Fuji+Pro+160NS:b=pro400h;pu=-1;ft=-1;g=12;ha=10;wb=0
+sfl1:Fuji+Pro+160NS:b=pro160s;g=12;ha=10;wb=0
 sfl1:Fuji+Industrial+100:b=c200;ft=-2;g=12;ha=10;wb=0
 sfl1:Fuji+Natura+1600:b=xtra400;g=55;gs=1;ha=10;wb=0
 sfl1:Lomography+800:b=ultramax400;pu=1;fw=1;g=36;gs=1;ha=15;wb=0
@@ -29,19 +29,19 @@ sfl1:Kodak+Verita+200D:b=verita200d;g=16;ha=3;wb=1
 
 # --- Slide (reversal) ---
 sfl1:Kodachrome+64:b=kodachrome64;g=10;ha=6;wb=0
-sfl1:Fuji+Velvia+50:b=velvia100;h=-3;s=-1;g=6;ha=6;wb=0
+sfl1:Fuji+Velvia+50:b=velvia50;g=6;ha=6;wb=0
 sfl1:Fuji+Provia+100F:b=provia100f;g=8;ha=6;wb=0
-sfl1:Fuji+Astia+100F:b=provia100f;c=-2;ft=1;g=8;ha=6;wb=0
+sfl1:Fuji+Astia+100F:b=astia100f;g=8;ha=6;wb=0
 sfl1:Kodak+Ektachrome+E100:b=ektachrome100;g=8;ha=6;wb=0
 
 # --- Black & white (on Double-X) ---
-sfl1:Kodak+Tri-X+400:b=doublex;pu=1;h=1;g=32;gs=1
-sfl1:Kodak+Tri-X+400+push+1600:b=doublex;pu=2;h=1;g=30;gs=1
-sfl1:Ilford+HP5+Plus+400:b=doublex;s=1;g=30;gs=1
-sfl1:Ilford+FP4+Plus+125:b=doublex;s=-2;pu=-2;g=15
-sfl1:Kodak+T-Max+100:b=doublex;c=1;h=1;g=8
+sfl1:Kodak+Tri-X+400:b=trix400;g=32;gs=1
+sfl1:Kodak+Tri-X+400+push+1600:b=trix400;pu=2;g=30;gs=1
+sfl1:Ilford+HP5+Plus+400:b=hp5;g=30;gs=1
+sfl1:Ilford+FP4+Plus+125:b=fp4;g=15
+sfl1:Kodak+T-Max+100:b=tmax100;g=8
 sfl1:Ilford+Pan+F+Plus+50:b=doublex;pu=1;c=1;sh=40;ss=0;g=6
-sfl1:Ilford+Delta+3200:b=doublex;h=-1;s=-2;pu=-1;g=46;gs=2
+sfl1:Ilford+Delta+3200:b=delta3200;g=46;gs=2
 sfl1:Fomapan+100:b=doublex;c=1;g=22;gs=1;ha=30
 sfl1:Ilford+Ortho+Plus+80:b=doublex;c=2;w=-10;t=-4;sh=40;g=10
 sfl1:Kodak+Tri-X+reversal+7266:b=trix;g=24

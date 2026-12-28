@@ -83,7 +83,8 @@ class Film139Test {
             for (c in 0..2) assertTrue("${st.id} black ${f[c]}", f[c] < if (st.id in BW_STOCKS) 0.06f else 0.04f)
             val w = Lut.encodeIn(0.18f * 8f)
             lut.sample(w, w, w, f)
-            assertTrue("${st.id} white at +3 ${f[1]}", f[1] > 0.9f)
+            // 1.5.189: Kodachrome 25 has the longer shoulder of the two (0.896 at +3).
+            assertTrue("${st.id} white at +3 ${f[1]}", f[1] > if (st.id == "kodachrome25") 0.88f else 0.9f)
         }
     }
 

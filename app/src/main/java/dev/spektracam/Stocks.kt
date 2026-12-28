@@ -38,13 +38,31 @@ val STOCKS = listOf(
     // on 2302 (replaces the resampled 0.3.3 bake), and Tri-X 7266 reversal.
     Stock("doublex", "Double-X B&W", "2302 print", 250),
     Stock("trix", "Tri-X B&W reversal", "slide", 200),
+    // 1.5.189: films that were imitated on a neighbouring stock before (tools/lutbake/bake_negs.py): profiles from the
+    // makers' data sheets by Fotufilm (MUAStudio) and Negs (Noah Haasis), CC BY-SA 4.0. B&W negatives on Ilford Multigrade.
+    Stock("pro160s", "Fuji Pro 160S", "Crystal Archive II", 160),
+    Stock("superia1600", "Superia 1600", "Crystal Archive II", 1600),
+    Stock("portra400vc", "Portra 400VC", "Portra Endura", 400),
+    Stock("velvia50", "Velvia 50", "slide", 50),
+    Stock("astia100f", "Astia 100F", "slide", 100),
+    Stock("kodachrome25", "Kodachrome 25", "slide", 25),
+    Stock("trix400", "Tri-X 400 B&W", "Multigrade", 400),
+    Stock("hp5", "HP5 Plus B&W", "Multigrade", 400),
+    Stock("fp4", "FP4 Plus B&W", "Multigrade", 125),
+    Stock("delta3200", "Delta 3200 B&W", "Multigrade", 3200),
+    Stock("tmax100", "T-Max 100 B&W", "Multigrade", 100),
+    Stock("acros100", "Acros 100 B&W", "Multigrade", 100),
 )
 
-/** 1.4.7: the black-and-white stocks (Colour/B&W default, no print filtration). */
-val BW_STOCKS = setOf("doublex", "trix")
+/** 1.5.189: the stocks added with this version. */
+val STOCKS_15189 = setOf("pro160s", "superia1600", "portra400vc", "velvia50", "astia100f", "kodachrome25",
+    "trix400", "hp5", "fp4", "delta3200", "tmax100", "acros100")
 
-/** Stock indices in old (spk1/0.8) recipes were positions in the list as it stood before 1.4.7's additions. */
-val LEGACY_STOCK_IDS: List<String> = STOCKS.map { it.id } - setOf("portra800p1", "portra800p2", "verita200d", "trix")
+/** 1.4.7: the black-and-white stocks (Colour/B&W default, no print filtration). */
+val BW_STOCKS = setOf("doublex", "trix", "trix400", "hp5", "fp4", "delta3200", "tmax100", "acros100")
+
+/** Stock indices in old (spk1/0.8) recipes were positions in the list as it stood before 1.4.7's additions (later ones are left out too). */
+val LEGACY_STOCK_IDS: List<String> = STOCKS.map { it.id } - setOf("portra800p1", "portra800p2", "verita200d", "trix") - STOCKS_15189
 
 /**
  * 1.5.117 (Tom, from the Unspektrawesome comparison: "add all 7 papers"): the print papers spektrafilm models. Each

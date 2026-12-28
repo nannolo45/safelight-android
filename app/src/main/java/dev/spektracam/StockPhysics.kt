@@ -101,6 +101,19 @@ data class StockPhysics(
             "kodachrome64" to StockPhysics(10f, "RMS 10 (Kodak E-55, via cacreeks.com film table)", 43f, 36f, 27f, "$AMC Kodak E-55 (one curve, 36 = green)", 0.587f, false, 1.32f, 1.65f, SLIDE_GRAIN),
             "doublex" to StockPhysics(14f, "RMS 14 (Kodak Double-X 5222 data)", 43f, 43f, 43f, "Kodak 5222 data (one layer)", 1.014f, false, 1f, 1f, "one layer"),
             "trix" to StockPhysics(8f, "≈8 at density 1.0, read off Kodak's 7266 reversal curve", 55f, 55f, 55f, "Kodak 7266 data (one layer)", 0.578f, false, 1f, 1f, "one layer"),
+            // 1.5.189
+            "pro160s" to StockPhysics(3f, "RMS 3 (Fujifilm Professional Data Guide)", 82f, 70f, 45f, "$AMC Fujifilm Pro 160S data sheet (one curve, 70 = green)", 1.562f),
+            "superia1600" to StockPhysics(7f, "RMS 7 (Fujifilm Professional Data Guide)", 61f, 52f, 34f, "$AMC Fujifilm Superia 1600 data sheet (one curve, 52 = green)", 1.446f),
+            "portra400vc" to StockPhysics(4.5f, "RMS 4.5 (Negs' grain table, from Kodak's PGI)", 68f, 44f, 27f, "$AMC Kodak E-190", 1.370f),
+            "velvia50" to StockPhysics(9f, "RMS 9 (Fujifilm Velvia 50 data sheet)", 56f, 47f, 35f, "$AMC Fujifilm Velvia 50 data sheet (one curve, 47 = green)", 0.588f, false, 1.32f, 1.65f, SLIDE_GRAIN),
+            "astia100f" to StockPhysics(7f, "RMS 7 (Fujifilm Astia 100F data sheet)", 44f, 37f, 28f, "$AMC Fujifilm Astia 100F data sheet (one curve, 37 = green)", 0.472f, false, 1.32f, 1.65f, SLIDE_GRAIN),
+            "kodachrome25" to StockPhysics(9f, "RMS 9 (Kodak E-55)", 49f, 41f, 31f, "$AMC Kodak E-55 (one curve, 41 = green)", 0.482f, false, 1.32f, 1.65f, SLIDE_GRAIN),
+            "trix400" to StockPhysics(17f, "RMS 17 (Kodak F-4017)", 53f, 53f, 53f, "$AMC Kodak F-4017 (one layer)", 0.975f, false, 1f, 1f, "one layer"),
+            "hp5" to StockPhysics(16f, "RMS 16 (Negs' grain table; Ilford prints none)", 47f, 47f, 47f, "analog-medium-creator, borrowed curve (Ilford prints none)", 0.973f, true, 1f, 1f, "one layer"),
+            "fp4" to StockPhysics(10f, "RMS 10 (Negs' grain table; Ilford prints none)", 41f, 41f, 41f, "analog-medium-creator, borrowed curve (Ilford prints none)", 0.97f, true, 1f, 1f, "one layer"),
+            "delta3200" to StockPhysics(19f, "RMS 19 (Negs' grain table; Ilford prints none)", 51f, 51f, 51f, "analog-medium-creator, borrowed curve (Ilford prints none)", 0.988f, true, 1f, 1f, "one layer"),
+            "tmax100" to StockPhysics(8f, "RMS 8 (Kodak F-4016)", 126f, 126f, 126f, "$AMC Kodak F-4016 (one layer)", 0.999f, false, 1f, 1f, "one layer"),
+            "acros100" to StockPhysics(7f, "RMS 7 (Fujifilm Acros data sheet)", 80f, 80f, 80f, "analog-medium-creator, borrowed curve", 0.978f, true, 1f, 1f, "one layer"),
         )
 
         fun of(stock: String): StockPhysics? = ALL[stock]

@@ -123,7 +123,8 @@ class FilmHuesFit1555Test {
     @Test fun fit() {
         org.junit.Assume.assumeTrue(System.getenv("FIT_HUES") != null)
         val sb = StringBuilder()
-        for (id in stocks) {
+        val only = System.getenv("FIT_HUES")!!.split(',')   // stock ids, or 1 for all
+        for (id in stocks.filter { only == listOf("1") || it in only }) {
             val l = lut(id)
             val own = render(l, id, null)
             if (own.take(18).map { hypot(it[1], it[2]) }.average() < 5.0) continue   // black and white

@@ -265,7 +265,7 @@ class Emulsion(
         /** The crystal kind of a stock. */
         fun typeFor(stock: String): Type = when (stock) {
             in BW_STOCKS -> CUBIC_BW
-            "kodachrome64" -> CUBIC
+            "kodachrome64", "kodachrome25" -> CUBIC
             else -> TABULAR
         }
 
