@@ -53,3 +53,24 @@ Tri-X 7266 reversal). Check it out in a separate worktree and run bake_bw.py wit
 
 The one density channel is written to all three codes and the print table reads their mean, so grain and filtration
 between the stages stay neutral. doublex.py (the 0.3.3 resample) is no longer used.
+
+## 1.5.189: twelve films from Negs' profiles
+
+Profiles (CC BY-SA 4.0) from https://github.com/noahhaasis/negs (1eeef54, `data/profiles`): Fotufilm / MUAStudio Inc. and
+Noah Haasis. Copy them, `ilford_mgrc_deluxe_grade2`, `data/filters/neutral_print_filters.json` and `data/presets/couplers.toml`
+into the experimental worktree (28bf883) under `src/spektrafilm/data`, then for each finish and colour space:
+
+    PYTHONPATH=<worktree>/src python bake_negs.py OUTDIR/<finish>/<srgb|p3> <scan|print> <srgb|p3> kind:film:paper:id[:minutes] …
+
+    bw    (ilford_mgrc_deluxe_grade2)       kodak_trix400_d76_8min 8, ilford_hp5_plus 6.5, ilford_fp4_plus 8, ilford_delta_3200 9,
+                                            kodak_tmax_100 6, fujifilm_acros_100_ii 7
+    slide (-)                               fujifilm_velvia_50, fujifilm_astia_100f, kodak_kodachrome_25
+    neg   (fujifilm_crystal_archive_typeii) fujifilm_pro_160s, fujifilm_superia_1600
+    neg   (kodak_portra_endura)             kodak_portra_400vc
+
+Negatives also get their tables for the other papers. Baking Double-X this way gives the shipped file exactly. Pro 160NS's own
+profile has a strong colour crossover between shadows and highlights, so the Pro 160NS look uses Pro 160S.
+
+The colour films use the coupler strengths of spektrafilm main (`COUPLERS` in bake_negs.py), like every other shipped stock: the
+experimental branch's own presets are about 1.5× stronger, and the new films came out far more saturated than the rest. With main's
+values, Velvia 100, Kodachrome 64, Provia, Portra 400 and X-TRA 400 baked here land 6–11 levels (mean) from the shipped files.

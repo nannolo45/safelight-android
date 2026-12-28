@@ -518,3 +518,15 @@ licensed material. For the avoidance of doubt, this paragraph does not form
 part of the public licenses.
 
 Creative Commons may be contacted at creativecommons.org.
+
+--------------------------------------------------------------------------------
+Safelight: additional film profiles (since 1.5.189), also CC BY-SA 4.0
+
+  - HP5 Plus, FP4 Plus, Delta 3200, T-Max 100, Acros 100: adapted from Fotufilm
+    (https://fotufilm.com) by MUAStudio Inc., in the form prepared by Negs
+    (https://github.com/noahhaasis/negs) by Noah Haasis.
+  - Tri-X 400, Velvia 50, Astia 100F, Kodachrome 25, Pro 160S, Superia 1600, Portra 400VC and the Ilford
+    Multigrade paper: prepared for Negs from the makers' data
+    sheets with spektrafilm's method.
+  - Changes: rendered with spektrafilm (experimental, 28bf883) into lookup tables
+    (tools/lutbake/bake_negs.py).

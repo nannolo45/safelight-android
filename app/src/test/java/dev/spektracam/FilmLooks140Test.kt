@@ -34,7 +34,7 @@ class FilmLooks140Test {
     @Test fun builtInFilmLooksAreTheFilmItself() {
         for (e in LookLibrary.FILM_LOOKS) {
             val r = e.recipe
-            assertTrue(e.name, r.grain in 6..45 && r.contrast == 0 && r.saturation == 0 && r.fade == 0 && r.mix.all { it == 0 })
+            assertTrue(e.name, r.grain in 6..50 && r.contrast == 0 && r.saturation == 0 && r.fade == 0 && r.mix.all { it == 0 })
         }
         assertTrue(LookLibrary.FILM_LOOKS.any { it.id == "film:velvia100" })
     }

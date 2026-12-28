@@ -106,7 +106,14 @@ class PackUpdate1584Test {
             if (l != null) assertEquals(name, Recipe.decode(new), Recipe.decode(l.second))
             assertEquals(name, now(Recipe.decode(l?.third ?: new)), packs.first { it.first == name }.second)
         }
-        for ((name, _, new) in Store.PACK_UPDATES_1593) assertEquals(name, now(Recipe.decode(new)), packs.first { it.first == name }.second)
+        // 1.5.189: thirteen looks move onto their film's own data, from what 1.5.93 / 1.5.119 left them at.
+        val films = Store.PACK_UPDATES_15189.associate { it.first to it }
+        for ((name, _, new) in Store.PACK_UPDATES_1593) assertEquals(name, now(Recipe.decode(new)), Recipe.decode(films[name]?.second) ?: packs.first { it.first == name }.second)
+        for ((name, _, new) in Store.PACK_UPDATES_15189) {
+            val r = Recipe.decode(new)!!
+            assertEquals(name, r, packs.first { it.first == name }.second)
+            assertTrue(name, r.base in STOCKS_15189)
+        }
         // Daylight film saves Daylight, tungsten film Tungsten, B&W nothing.
         assertEquals(1, packs.first { it.first == "CineStill 50D" }.second.wb)
         assertEquals(4, packs.first { it.first == "Night Alley" }.second.wb)

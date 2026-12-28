@@ -714,7 +714,7 @@ Safelight {0}	Safelight {0}
 Camera info	Сведения о камере
 Reset calibration	Сбросить калибровку
 Calibration reset	Калибровка сброшена
-Film simulation: spektrafilm by Andrea Volpato. LUTs licensed CC BY-SA 4.0.\nType: IBM Plex Sans and Plex Mono, SIL Open Font License. Camera themes use Google Fonts faces under the SIL Open Font License.	Имитация плёнки: spektrafilm, автор Андреа Вольпато. LUT по лицензии CC BY-SA 4.0.\nШрифты: IBM Plex Sans и Plex Mono, SIL Open Font License. Темы камер используют шрифты Google Fonts по лицензии SIL Open Font License.
+Film simulation: spektrafilm by Andrea Volpato. 12 films from data by Fotufilm (MUAStudio Inc.) and Negs (Noah Haasis). LUTs licensed CC BY-SA 4.0.\nType: IBM Plex Sans and Plex Mono, SIL Open Font License. Camera themes use Google Fonts faces under the SIL Open Font License.	Имитация плёнки: spektrafilm, автор Андреа Вольпато. 12 плёнок по данным Fotufilm (MUAStudio Inc.) и Negs (Noah Haasis). LUT по лицензии CC BY-SA 4.0.\nШрифты: IBM Plex Sans и Plex Mono, SIL Open Font License. Темы камер используют шрифты Google Fonts по лицензии SIL Open Font License.
 Appearance	Оформление
 Auto follows the phone's dark mode. The shoot screen always stays dark; it takes the theme's accent.	«Авто» следует тёмному режиму телефона. Экран съёмки всегда остаётся тёмным и берёт акцентный цвет темы.
 Dark	Тёмная
@@ -1930,3 +1930,5 @@ As if the photo were a 24 × 36 mm frame	Как если бы фото было 
 Zoom in	Приблизить
 Zoom out	Отдалить
 This photo has no saved picture	У этого фото нет сохранённого снимка
+12 new films	12 новых плёнок
+Tri-X 400, HP5 Plus, FP4 Plus, Delta 3200, T-Max 100, Acros 100, Velvia 50, Astia 100F, Kodachrome 25, Pro 160S, Superia 1600 and Portra 400VC now use each film's own data.	Tri-X 400, HP5 Plus, FP4 Plus, Delta 3200, T-Max 100, Acros 100, Velvia 50, Astia 100F, Kodachrome 25, Pro 160S, Superia 1600 и Portra 400VC теперь используют собственные данные каждой плёнки.

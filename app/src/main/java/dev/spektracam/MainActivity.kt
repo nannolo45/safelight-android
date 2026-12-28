@@ -679,6 +679,11 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             steps += ShootTour.Step(Tr.t("New film: {0}").replace("{0}", name), line,
                 target = { tray.findViewWithTag<View>("sel") }, onEnter = { showLookInTray(e) }, onLeave = { endLookInTray() }, part = pLook, key = key)
         }
+        // 1.5.189: twelve new stocks, one step for all of them, shown at Tri-X 400.
+        if (onlyNew && WhatsNew.isNew(this, "films15189")) lib.byId("film:trix400")?.let { e ->
+            steps += ShootTour.Step("12 new films", "Tri-X 400, HP5 Plus, FP4 Plus, Delta 3200, T-Max 100, Acros 100, Velvia 50, Astia 100F, Kodachrome 25, Pro 160S, Superia 1600 and Portra 400VC now use each film's own data.",
+                target = { tray.findViewWithTag<View>("sel") }, onEnter = { showLookInTray(e) }, onLeave = { endLookInTray() }, part = pLook, key = "films15189")
+        }
         steps += ShootTour.Step("Develop strip",
             "A bar under the picture shows the step a photo is at and how many wait. With Develop later (Settings › Photo › Development) they wait until you tap Develop now.",
             target = { findViewById(R.id.thumb) }, part = pLook, key = "developStrip")

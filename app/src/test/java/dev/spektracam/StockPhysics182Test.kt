@@ -42,7 +42,7 @@ class StockPhysics182Test {
         assertTrue(g("vision50d") < g("vision250d") && g("vision250d") < g("vision500t"))
         assertTrue(g("ektar100") <= g("portra160"))
         assertTrue(g("doublex") > g("trix"))
-        for (s in STOCKS) assertTrue(s.id, g(s.id) in 8..45)
+        for (s in STOCKS) assertTrue(s.id, g(s.id) in 8..50)   // Delta 3200 (RMS 19): 49
     }
 
     /** Sharpness: the red (bottom) layer is the softest, and the crystal emulsion's light spread follows the stock. */

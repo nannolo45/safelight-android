@@ -52,6 +52,7 @@ class Store(private val context: Context) {
         updateBundledLooks("packUpd1593", PACK_UPDATES_1593)
         editedLooksWb()
         autoWb15119()
+        updateBundledLooks("packUpd15189", PACK_UPDATES_15189)
         for ((pref, file, names) in ADDED_LOOKS) addToPack(pref, file, names)
     }
     /**
@@ -860,6 +861,25 @@ class Store(private val context: Context) {
         )
         /** 1.5.185: looks added to a pack after it shipped: done-once pref, pack file, names. Each also gets its line in [WhatsNew.NEW_LOOKS]. */
         val ADDED_LOOKS = listOf(Triple("packAdd15185", "Safelight-infrared-and-odd-films.txt", listOf("Redscale 3900K")))
+        /**
+         * 1.5.189 (Tom picked "all four, films first"): looks that imitated a film on a neighbouring stock use that film's own
+         * data; their digital corrections go, grain and halation stay. A look you changed keeps your version.
+         */
+        val PACK_UPDATES_15189 = listOf(
+            Triple("Fuji Pro 160NS", "b=pro400h;pu=-1;ft=-1;g=12;ha=10;wb=0", "b=pro160s;g=12;ha=10;wb=0"),
+            Triple("Fuji Velvia 50", "b=velvia100;h=-3;s=-1;g=6;ha=6;wb=0", "b=velvia50;g=6;ha=6;wb=0"),
+            Triple("Fuji Astia 100F", "b=provia100f;c=-2;ft=1;g=8;ha=6;wb=0", "b=astia100f;g=8;ha=6;wb=0"),
+            Triple("Kodak Tri-X 400", "b=doublex;pu=1;h=1;g=32;gs=1", "b=trix400;g=32;gs=1"),
+            Triple("Kodak Tri-X 400 push 1600", "b=doublex;pu=2;h=1;g=30;gs=1", "b=trix400;pu=2;g=30;gs=1"),
+            Triple("Ilford HP5 Plus 400", "b=doublex;s=1;g=30;gs=1", "b=hp5;g=30;gs=1"),
+            Triple("Ilford FP4 Plus 125", "b=doublex;s=-2;pu=-2;g=15", "b=fp4;g=15"),
+            Triple("Kodak T-Max 100", "b=doublex;c=1;h=1;g=8", "b=tmax100;g=8"),
+            Triple("Ilford Delta 3200", "b=doublex;h=-1;s=-2;pu=-1;g=46;gs=2", "b=delta3200;g=46;gs=2"),
+            Triple("Fuji Superia 1600", "b=xtra400;c=-1;h=1;fw=-1;g=40;gs=1;ha=12;wb=0", "b=superia1600;g=40;gs=1;ha=12;wb=0"),
+            Triple("Kodak Portra 400 VC", "b=portra400;fw=-1;g=18;ha=8;wb=0", "b=portra400vc;g=18;ha=8;wb=0"),
+            Triple("Kodachrome 25", "b=kodachrome64;c=1;fw=-1;ft=-2;g=4;ha=4;wb=0", "b=kodachrome25;g=4;ha=4;wb=0"),
+            Triple("Fuji Neopan Acros 100", "b=doublex;h=-1;s=-3;pu=-1;g=8", "b=acros100;g=8"),
+        )
         val PACK_UPDATES_1584 = listOf(
             Triple("L · Bleach", "b=vision250d;c=4;h=-1;s=-1;w=-1;sa=-4;g=15;ts=7.12;tl=7.4", "b=vision250d;c=1;h=-1;w=-1;sa=-3;bb=100;g=15;ts=7.12;tl=7.4"),
             Triple("L · Silver", "b=pro400h;h=1;s=1;w=-2;sa=-3;f=7;ts=7.8;tl=7.5;m=0.0.0.0.0.0.0.1.1.0.0.0", "b=pro400h;h=1;s=1;w=-2;sa=-3;bb=40;f=7;ts=7.8;tl=7.5;m=0.0.0.0.0.0.0.1.1.0.0.0"),

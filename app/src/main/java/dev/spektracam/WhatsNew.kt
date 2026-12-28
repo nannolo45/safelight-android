@@ -53,6 +53,8 @@ object WhatsNew {
         "developStrip" to 272,
         // 1.5.188: from a photo to its crystals (off by default).
         "grainZoom" to 274,
+        // 1.5.189: twelve films with their own data.
+        "films15189" to 275,
     ) + LOOKS_SINCE.map { (name, l) -> LOOK + name to l.first }
 
     fun since(key: String) = STEPS[key] ?: 0
