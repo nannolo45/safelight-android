@@ -1915,3 +1915,18 @@ The phone's storage is almost full: develop the waiting photos first	Der Speiche
 # 1.5.187
 New film: {0}	Neuer Film: {0}
 Film loaded back to front. Lamplight comes out red, green light all green, daylight yellow. Made for neon at night.	Film verkehrt herum eingelegt. Lampenlicht wird rot, grünes Licht ganz grün, Tageslicht gelb. Für Neonlicht bei Nacht gemacht.
+# 1.5.188: grain zoom
+Zoom into the grain	In das Korn zoomen
+Go from your photo down to its film crystals, then turn them in 3D. It is heavy work for the phone, so it is off: switch it on in Settings › Photo › Development, then hold your last photo.	Geh von deinem Foto bis zu den Kristallen des Films und dreh sie in 3D. Das ist schwere Arbeit für das Handy, darum ist es aus: Schalte es unter Einstellungen › Foto › Entwicklung ein und halte dann dein letztes Foto gedrückt.
+Hold your last photo on the shoot screen, or tap Grain in Develop, and pinch in from the whole photo to single crystals; past the closest view, the red, green and blue layers turn in 3D. The crystals are simulated from the finished picture. Heavy work for the phone while it is open; it changes nothing in your photos.	Halte dein letztes Foto auf dem Aufnahmebildschirm gedrückt oder tippe in Entwickeln auf Korn und zieh die Finger auseinander, vom ganzen Foto bis zu einzelnen Kristallen. Nach der nächsten Ansicht lassen sich die rote, grüne und blaue Schicht in 3D drehen. Die Kristalle sind aus dem fertigen Bild simuliert. Schwere Arbeit für das Handy, solange es offen ist; an deinen Fotos ändert sich nichts.
+Opening the photo…	Foto wird geöffnet…
+This photo can't be opened	Dieses Foto lässt sich nicht öffnen
+Standard camera photos have no film, so no grain to zoom into.	Fotos der Standardkamera haben keinen Film, also kein Korn zum Hineinzoomen.
+Zoom	Zoom
+Developed silver	Entwickeltes Silber
+Red	Rot
+Pinch in to reach the crystals	Zieh die Finger auseinander bis zu den Kristallen
+As if the photo were a 24 × 36 mm frame	Als wäre das Foto ein Bild von 24 × 36 mm
+Zoom in	Vergrößern
+Zoom out	Verkleinern
+This photo has no saved picture	Zu diesem Foto gibt es kein gespeichertes Bild

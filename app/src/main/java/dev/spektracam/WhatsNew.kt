@@ -51,6 +51,8 @@ object WhatsNew {
         "infrared" to 267,
         // 1.5.186: the develop strip and Develop later.
         "developStrip" to 272,
+        // 1.5.188: from a photo to its crystals (off by default).
+        "grainZoom" to 274,
     ) + LOOKS_SINCE.map { (name, l) -> LOOK + name to l.first }
 
     fun since(key: String) = STEPS[key] ?: 0

@@ -1915,3 +1915,18 @@ The phone's storage is almost full: develop the waiting photos first	Памят�
 # 1.5.187
 New film: {0}	Новая плёнка: {0}
 Film loaded back to front. Lamplight comes out red, green light all green, daylight yellow. Made for neon at night.	Плёнка, заряженная обратной стороной. Свет ламп выходит красным, зелёный свет целиком зелёным, дневной жёлтым. Для неона ночью.
+# 1.5.188: grain zoom
+Zoom into the grain	Приблизить зерно
+Go from your photo down to its film crystals, then turn them in 3D. It is heavy work for the phone, so it is off: switch it on in Settings › Photo › Development, then hold your last photo.	Перейдите от фото к кристаллам плёнки и поверните их в 3D. Для телефона это тяжёлая работа, поэтому функция выключена: включите её в Настройки › Фото › Проявка, затем удерживайте последнее фото.
+Hold your last photo on the shoot screen, or tap Grain in Develop, and pinch in from the whole photo to single crystals; past the closest view, the red, green and blue layers turn in 3D. The crystals are simulated from the finished picture. Heavy work for the phone while it is open; it changes nothing in your photos.	Удерживайте последнее фото на экране съёмки или нажмите «Зерно» в разделе «Проявка» и разводите пальцы: от всего фото до отдельных кристаллов. За самым близким видом красный, зелёный и синий слои вращаются в 3D. Кристаллы смоделированы по готовому снимку. Пока экран открыт, телефону тяжело; в ваших фото ничего не меняется.
+Opening the photo…	Открытие фото…
+This photo can't be opened	Не удаётся открыть это фото
+Standard camera photos have no film, so no grain to zoom into.	У фото стандартной камеры нет плёнки, поэтому нет и зерна.
+Zoom	Масштаб
+Developed silver	Проявленное серебро
+Red	Красный
+Pinch in to reach the crystals	Разведите пальцы, чтобы дойти до кристаллов
+As if the photo were a 24 × 36 mm frame	Как если бы фото было кадром 24 × 36 мм
+Zoom in	Приблизить
+Zoom out	Отдалить
+This photo has no saved picture	У этого фото нет сохранённого снимка
