@@ -216,6 +216,20 @@ class Emulsion(
         return sqrt(v * (1 + type.clumpW * type.clumpW)).toFloat()
     }
 
+    /** 1.5.192: share of the crystals' own grain (without the clumps) of layer [c] left when [k] × [k] pixels become one, at mid density. */
+    fun shrunk(c: Int, k: Float): Float {
+        val st = exposureStep(c, shareFor(0.5f))
+        var full = 0.0; var small = 0.0
+        for (i in 0 until CLASSES) {
+            val v = (perPx[c][i] * pDev(c, i, st) * dye[c][i] * dye[c][i]).toDouble()
+            val g = kernels[c][i].sumOf { (it * it).toDouble() }
+            val s = PreviewGrain.axisVar(cloudSigma[c][i], k)
+            full += v * g * g
+            small += v * minOf(g * g, (s * s).toDouble())
+        }
+        return if (full <= 0.0) 1f else sqrt(small / full).toFloat()
+    }
+
     /** Small per-row generator; a pixel's draws depend only on (x, y, stream, seed), so strips don't show. */
     private class Rng(y: Int, stream: Int, seed: Int) {
         private val base = y.toLong() * -3335678366873096957L + stream * 0x632BE59BD9B4E019L + seed.toLong() * -4658895280553007687L

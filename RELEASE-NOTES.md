@@ -1,4 +1,3 @@
-Safelight 1.5.191
+Safelight 1.5.192
 
-- Photos developed again from RAW now come out as bright as the original, whatever look you pick. Your exposure compensation isn't lost any more.
-- The Exposure slider goes on top of that. To meter afresh as before, switch off "As bright as the original photo" on the Develop page.
+- The grain in the viewfinder now looks like the grain in the saved photo seen at the same size. It used to be too strong and too sharp. Photos don't change.

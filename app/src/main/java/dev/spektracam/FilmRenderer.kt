@@ -1113,6 +1113,13 @@ class FilmRenderer(
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uSharp"), lk.sharpen * 0.6f)
         GLES30.glUniform2f(GLES30.glGetUniformLocation(program, "uSharpStep"), sharpScale / bufferW, sharpScale / bufferH)
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uGrainCell"), lk.grainSize)
+        // 1.5.192: photo viewfinder: the grain as the shrunk photo shows it. Video keeps one grain per pixel of the clip.
+        val pg2 = if (clipGrain || rec != null) null else previewGrainFor(lk)
+        GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uShrunk"), if (pg2 != null) 1 else 0)
+        if (pg2 != null) {
+            GLES30.glUniform3fv(GLES30.glGetUniformLocation(program, "uGrainCells"), 1, pg2.cells, 0)
+            GLES30.glUniform3fv(GLES30.glGetUniformLocation(program, "uGrainAmps"), 1, pg2.amps, 0)
+        }
         GLES30.glUniform3f(GLES30.glGetUniformLocation(program, "uLayerGrain"), lk.grainLayerR, lk.grainLayerG, lk.grainLayerB)
         val cc = crystalCurveFor(lk)
         GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uCrystal"), if (cc != null) 1 else 0)
@@ -1182,6 +1189,8 @@ class FilmRenderer(
     @Volatile var sceneEv = Float.NaN
     /** Video with "Film grain" off: the look without its grain, in the preview and in the clip alike. */
     @Volatile var noGrain = false
+    /** 1.5.192: the picture is a clip (video mode, Develop), not a photo's viewfinder: grain per pixel, not [PreviewGrain]. */
+    @Volatile var clipGrain = false
     val recording get() = rec != null
 
     /** GL thread (queueEvent): start drawing every new camera frame into [r]'s encoder. */
@@ -1241,6 +1250,23 @@ class FilmRenderer(
     @Volatile var crystalBw = false
     private var ccKey: Any? = null
     private var ccVal: FloatArray? = null
+    private var pgKey: Any? = null
+    private var pgVal: PreviewGrain? = null
+    /** 1.5.192: the photo's grain at the viewfinder's size for [lk], cached until the look, LUT, stock or size change. */
+    private fun previewGrainFor(lk: Look): PreviewGrain? {
+        val side = minOf(previewRect[2], previewRect[3])
+        if (side <= 0 || lk.grain <= 0.001f) return null
+        val l = curLut
+        val stock = crystalStock
+        val key = listOf(lk, l, stock, crystalBw, side, lutTwo)
+        if (key == pgKey) return pgVal
+        val e = if (stock == null || l == null || !lutTwo) null else try {
+            LookProcessor(l, lk, 0, 8, 8, null).emulsion(PreviewGrain.PHOTO_SIDE, crystalBw, Emulsion.typeFor(stock), StockPhysics.of(stock)?.blurUm)
+        } catch (e: Exception) { Log.w(TAG, "preview grain", e); null }
+        pgVal = if (e != null) PreviewGrain.crystals(side, e) else if (lutTwo) PreviewGrain.fast(side, lk.grainSize) else PreviewGrain.single(side, lk.grainSize)
+        pgKey = key
+        return pgVal
+    }
     /** The crystal grain's curve for [lk] with the current LUT, cached until the look, LUT or stock change. */
     private fun crystalCurveFor(lk: Look): FloatArray? {
         val stock = crystalStock ?: return null
@@ -2032,6 +2058,10 @@ uniform vec3 uGndC;
 uniform float uSharp;
 uniform vec2 uSharpStep;
 uniform float uGrainCell;
+// 1.5.192: grain as the shrunk photo shows it (PreviewGrain): sizes and strengths of fine grain, clumps, colour.
+uniform int uShrunk;
+uniform vec3 uGrainCells;
+uniform vec3 uGrainAmps;
 // 1.5.102: grain weight per layer (R, G, B) of the base stock (Look.grainLayerR…; Developer gl0…).
 uniform vec3 uLayerGrain;
 // 1.5.125: crystal grain's strength across density per layer (relative to mid-grey), 32 steps; uCrystal = 0: fast grain.
@@ -2142,17 +2172,26 @@ float vnoise(vec2 p, float s) {
 }
 // 1.3.13: grain in the negative's density (between the two LUTs), sized from the print's local slope so the picture's
 // grain is about even across tones and fades where the print saturates. Same rule as LookProcessor (Look.GRAIN_T).
-// uGrain = grain × GRAIN_T here. One grain cell per screen pixel ≈ one clump on the full photo.
+// uGrain = grain × GRAIN_T here. uShrunk: the photo viewfinder (PreviewGrain); otherwise one grain cell per pixel (clips).
+// The grid moves every frame, so it can't show as a pattern.
+vec2 grainAt() { return gl_FragCoord.xy + vec2(fract(uSeed * 7.31), fract(uSeed * 3.77)) * 32.0; }
+vec3 shrunkGrain(vec2 p) {
+    float n = uGrainAmps.x * vnoise(p / uGrainCells.x, 0.0);
+    if (uGrainAmps.y > 0.0) n += uGrainAmps.y * vnoise(p / uGrainCells.y, 5.0);
+    vec2 q = p / uGrainCells.z;
+    return vec3(n) + uGrainAmps.z * vec3(vnoise(q, 17.0), vnoise(q, 41.0), vnoise(q, 73.0));
+}
 vec3 filmGrain(vec3 d) {
     float y0 = dot(printOf(d), LUM);
     float y1 = dot(printOf(d + 0.01), LUM);
     float slope = max(abs(y1 - y0) / 0.01, 0.5);
     // Unit variance: per-cell hash 0.289, clump octave 0.6 × 0.192, colour 0.35 × 0.289, in quadrature.
+    vec3 k = uCrystal == 1 ? crystalAt(d) : vec3(1.0);
+    if (uShrunk == 1) return d + uGrain / slope * uLayerGrain * k * shrunkGrain(grainAt());
     float sig = uGrain / slope / 0.3266;
     vec2 q = floor(gl_FragCoord.xy / uGrainCell);
     float n = (hash(q) - 0.5) + 0.6 * vnoise(q / 2.3, 5.0);
     vec3 c = vec3(hash(q + 17.0), hash(q + 41.0), hash(q + 73.0)) - 0.5;
-    vec3 k = uCrystal == 1 ? crystalAt(d) : vec3(1.0);
     return d + sig * uLayerGrain * k * (vec3(n) + 0.35 * c);
 }
 // Preview-only aids: focus peaking (Sobel on the camera's luma) and clipping stripes. Never in photos.
@@ -2356,9 +2395,12 @@ void main() {
     if (uGrain > 0.0005 && uTwo == 0) {
         float y = clamp(dot(f, LUM), 0.0, 1.0);
         float w = (0.15 + 3.4 * y * (1.0 - y)) * uGrain;
-        vec2 q = floor(gl_FragCoord.xy / uGrainCell);
-        float n = (hash(q) - 0.5) * 0.8;
-        f += w * (vec3(n) + (vec3(hash(q + 17.0), hash(q + 41.0), hash(q + 73.0)) - 0.5) * 0.35);
+        if (uShrunk == 1) f += w * shrunkGrain(grainAt());
+        else {
+            vec2 q = floor(gl_FragCoord.xy / uGrainCell);
+            float n = (hash(q) - 0.5) * 0.8;
+            f += w * (vec3(n) + (vec3(hash(q + 17.0), hash(q + 41.0), hash(q + 73.0)) - 0.5) * 0.35);
+        }
     }
     // 1.5.149: manual exposure on the phone's own picture (strength 0).
     if (uPhoneGain != 1.0) c = enc(clamp(dec(c) * uPhoneGain, 0.0, 1.0));

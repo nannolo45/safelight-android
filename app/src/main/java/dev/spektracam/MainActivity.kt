@@ -5480,6 +5480,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         if (!::renderer.isInitialized || !::camera.isInitialized) return
         renderer.holdAutoGain = store.videoOn && (camera.isManual || aeLock)
         renderer.noGrain = store.videoOn && !store.videoGrain
+        renderer.clipGrain = store.videoOn
         if (renderer.onMeter == null) renderer.onMeter = { camera.onBrightness(it) }
         if (renderer.onHighlights == null) renderer.onHighlights = { clipped, bright -> camera.onHighlights(clipped, bright) }
         // 1.3.3: per-frame exposure and tone curve, so the film exposure follows the camera without steps and decodes the log stream.
