@@ -689,6 +689,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             steps += ShootTour.Step("Lab scanner looks", "Eight looks finished like a lab scan instead of a paper print. Frontier style: vivid, deep blue-black shadows, golden skin. Noritsu style: softer, open shadows, peach skin. For any colour negative: Lab, Paper or scanner.",
                 target = { tray.findViewWithTag<View>("sel") }, onEnter = { showLookInTray(e) }, onLeave = { endLookInTray() }, part = pLook, key = "labScans")
         }
+        if (onlyNew) steps += ShootTour.Step("As bright as the original",
+            "A RAW photo developed again with another look now comes out as bright as the photo you took, so your exposure setting isn't lost. In Settings › Photo › Files › Develop RAW photos; the switch is under Exposure.",
+            target = { findViewById(R.id.thumb) }, part = pLook, key = "matchBrightness")
         steps += ShootTour.Step("Develop strip",
             "A bar under the picture shows the step a photo is at and how many wait. With Develop later (Settings › Photo › Development) they wait until you tap Develop now.",
             target = { findViewById(R.id.thumb) }, part = pLook, key = "developStrip")

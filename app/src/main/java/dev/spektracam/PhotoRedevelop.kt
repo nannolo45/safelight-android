@@ -4,6 +4,7 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.ColorSpace
 import android.net.Uri
 import android.provider.MediaStore
@@ -122,16 +123,16 @@ object PhotoRedevelop {
     }
 
     /**
-     * Develops [dng] with [recipe] at [evThirds] (⅓ stops) and [wb]. [bin] 1 = full size (saving), 2 or 4 = quick
-     * preview. [ratio] crops to the original photo's shape (long:short), 0 = keep the sensor's 4:3.
+     * Develops [dng] with [recipe] at [ev] (stops on the metered exposure) and [wb]. [bin] 1 = full size (saving), 2 or 4 =
+     * quick preview, 8 = for measuring brightness. [ratio] crops to the original photo's shape (long:short), 0 = keep the sensor's 4:3.
      */
     suspend fun develop(
-        ctx: Context, dng: DngReader.Dng, recipe: Recipe, evThirds: Int, wb: Wb, bin: Int, ratio: Float, p3: Boolean,
+        ctx: Context, dng: DngReader.Dng, recipe: Recipe, ev: Float, wb: Wb, bin: Int, ratio: Float, p3: Boolean,
         bloomSize: Int, mistSize: Int, crystalPref: Boolean, progress: ((Float) -> Unit)? = null,
     ): Bitmap {
         val src = DngReader.binned(dng.frame, bin)
         val frame = dng.withNeutral(neutralFor(dng, src, wb), src)
-        val lk = recipe.simLook(evThirds / 3f)
+        val lk = recipe.simLook(ev)
         val iso = (dng.iso ?: 100).toFloat()
         val dk = lk.copy(grain = lk.grain * Look.isoGrain(iso, lk.filmIso))
         val lut = Luts.get(ctx, recipe.base, p3, recipe.paper)
@@ -156,6 +157,24 @@ object PhotoRedevelop {
         return Bitmap.createBitmap(bm, r[0], r[1], r[2], r[3]).also { if (it !== bm) bm.recycle() }
     }
 
+    /**
+     * 1.5.191: the exposure at which [recipe] comes out as bright as the photo Safelight saved ([BrightnessMatch]), or null
+     * when there is none to compare with, or it shows another part of the picture (zoomed: far fewer pixels than the RAW).
+     */
+    suspend fun matchEv(ctx: Context, item: Item, dng: DngReader.Dng, recipe: Recipe, wb: Wb): Float? {
+        val u = item.jpeg ?: return null
+        if (maxOf(item.jpegW, item.jpegH) < 0.8f * maxOf(dng.frame.w, dng.frame.h)) return null
+        val ref = try {
+            ctx.contentResolver.openInputStream(u)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = 8; inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB) }) }
+        } catch (e: Exception) { null } ?: return null
+        val tones = BrightnessMatch.tones(ref); ref.recycle()
+        val plain = recipe.copy(grain = 0, bloom = 0, mist = 0)
+        return BrightnessMatch.solve(tones) { ev ->
+            val bm = develop(ctx, dng, plain, ev, wb, 8, ratioOf(item), false, 1, 1, false)
+            BrightnessMatch.tones(bm).also { bm.recycle() }
+        }
+    }
+
     /** Long:short of the original photo, so the new one has the same frame (0 = unknown, keep 4:3). */
     fun ratioOf(item: Item): Float =
         if (item.jpegW > 0 && item.jpegH > 0) maxOf(item.jpegW, item.jpegH).toFloat() / minOf(item.jpegW, item.jpegH) else 0f
@@ -164,7 +183,7 @@ object PhotoRedevelop {
     fun slug(name: String): String = name.lowercase(Locale.US).replace(Regex("[^a-z0-9]+"), "").take(24).ifEmpty { "look" }
 
     /** Saves [bm] as SPK_<stamp>_<look>.jpg in Pictures/Safelight, dated like the original. */
-    fun save(ctx: Context, item: Item, dng: DngReader.Dng, bm: Bitmap, lookName: String, recipe: Recipe, wbName: String, evThirds: Int, quality: Int): Uri {
+    fun save(ctx: Context, item: Item, dng: DngReader.Dng, bm: Bitmap, lookName: String, recipe: Recipe, wbName: String, evThirds: Int, quality: Int, matched: Float? = null): Uri {
         val name = "SPK_${item.stamp.ifEmpty { "photo" }}_${slug(lookName)}.jpg"
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, name)
@@ -190,7 +209,7 @@ object PhotoRedevelop {
                     ex.setAttribute(ExifInterface.TAG_SOFTWARE, "Safelight ${MainActivity.VERSION} (spektrafilm 0.3.4 film data)")
                     val base = baseById(recipe.base)
                     ex.setAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION, "$lookName · base ${base.name} · redeveloped from ${item.name} · " +
-                        "EV ${Look.evLabel(evThirds / 3f)} · WB $wbName · ${Recipe.shareCode(lookName, recipe)}" +
+                        "EV ${Look.evLabel(evThirds / 3f)}${matched?.let { " (matched ${Look.evLabel(it)})" } ?: ""} · WB $wbName · ${Recipe.shareCode(lookName, recipe)}" +
                         if (base.film) " — simulated with spektrafilm by Andrea Volpato (CC BY-SA 4.0)" else "")
                     ex.saveAttributes()
                 }

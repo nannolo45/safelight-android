@@ -57,6 +57,8 @@ object WhatsNew {
         "films15189" to 275,
         // 1.5.190: Frontier and Noritsu style scans.
         "labScans" to 276,
+        // 1.5.191: redeveloped photos as bright as the original.
+        "matchBrightness" to 277,
     ) + LOOKS_SINCE.map { (name, l) -> LOOK + name to l.first }
 
     fun since(key: String) = STEPS[key] ?: 0
