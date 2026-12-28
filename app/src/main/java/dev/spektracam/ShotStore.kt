@@ -235,6 +235,18 @@ object DevelopJobs {
     private val claimed = java.util.Collections.synchronizedSet(HashSet<String>())
     fun claim(dir: File) = claimed.add(dir.name)
     fun release(dir: File) { claimed.remove(dir.name) }
+    /** No saved photo is being worked on or queued. */
+    fun idle(): Boolean = claimed.isEmpty()
+    /** Saved photos nobody is working on: the ones Develop later keeps (or whose development failed). */
+    fun waiting(root: File): Int = ShotStore.list(root).count { it.name !in claimed }
+
+    /**
+     * 1.5.186 Develop later: while this is true a saved photo is left in its folder instead of being developed. Nothing
+     * is held in memory; "Develop now" takes the folders up as after a restart (MainActivity.resumeShots).
+     */
+    @Volatile var hold = false
+    /** "Develop now" was tapped: the waiting photos are developed until none is left, then [hold] is back. */
+    @Volatile var running = false
 
     /** True once per process: leftovers of an earlier one may be cleared. */
     private val fresh = java.util.concurrent.atomic.AtomicBoolean(true)

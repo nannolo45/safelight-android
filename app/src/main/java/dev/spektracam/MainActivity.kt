@@ -405,6 +405,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         shutterRing = ShutterRing(this).also { (shutter.parent as FrameLayout).addView(it, (shutter.parent as FrameLayout).indexOfChild(shutter) + 1, FrameLayout.LayoutParams(dp(86f), dp(86f), Gravity.CENTER)) }
         developing = findViewById(R.id.developing)
         thumb = findViewById(R.id.thumb)
+        addStrip()
         hint = findViewById(R.id.hint)
         pad = findViewById(R.id.pad)
         lockBtn = findViewById(R.id.lockBtn)
@@ -509,7 +510,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         lib = store.loadLibrary()
         applyAfSize()
         restoreLastThumb()
-        resumeShots()
+        applyDevelopLater()
         buildPinnedBar()
         buildPad()
         buildModeSwitch()
@@ -642,6 +643,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         steps += ShootTour.Step("Infrared and odd films",
             "Aerochrome turns leaves red, infrared film makes them white, LomoChrome Purple and Redscale go their own way: they are in the Infrared and odd films folder. The Infrared filter in the Creative menu does it on any look.",
             target = { findViewById(R.id.lookBox) }, part = pLook, key = "infrared")
+        steps += ShootTour.Step("Develop strip",
+            "A bar under the picture shows the step a photo is at and how many wait. With Develop later (Settings › Photo › Development) they wait until you tap Develop now.",
+            target = { findViewById(R.id.thumb) }, part = pLook, key = "developStrip")
 
         // Part 2: every control, one at a time (Tom: "each element of the lower controls should be addressed individually").
         val pCtl = "The controls"
@@ -977,14 +981,82 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
      */
     private fun shutterBlock(): String? = when {
         burstLeft == 0 && unsaved + camera.inFlightCount >= DevelopJobs.MAX_UNSAVED -> "Saving the last photos…"
-        noBackupFilesDir.usableSpace.let { it in 1 until DevelopJobs.MIN_FREE } -> "The phone's storage is almost full"
+        noBackupFilesDir.usableSpace.let { it in 1 until DevelopJobs.MIN_FREE } -> if (DevelopJobs.hold && DevelopJobs.waiting(ShotStore.root(this)) > 0) "The phone's storage is almost full: develop the waiting photos first" else "The phone's storage is almost full"
         else -> null
     }
 
+    // ---------- 1.5.186: the develop strip and Develop later ----------
+
+    private var strip: DevelopStrip? = null
+    private var stripCount: TextView? = null
+
+    /** The strip sits in the free height between the picture and the boxes; it takes no height of its own. */
+    private fun addStrip() {
+        val frame = findViewById<View>(R.id.previewFrame); val root = frame.parent as LinearLayout
+        strip = DevelopStrip(this).also { s ->
+            s.visibility = View.GONE
+            s.setOnClickListener { if (s.state.action == "start") developWaiting() else pauseDeveloping() }
+            root.addView(s, root.indexOfChild(frame) + 1, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(DevelopStrip.H)).apply { bottomMargin = -dp(DevelopStrip.H) })
+        }
+        // Where the strip has no room (video, held sideways): the number of waiting photos on the thumbnail.
+        stripCount = TextView(this).also { t ->
+            t.visibility = View.GONE; t.gravity = Gravity.CENTER; t.textSize = 11f; t.typeface = Fonts.sansSemi; t.setTextColor(Ui.PAPER)
+            t.background = Ui.rounded(Ui.CHIP, dp(9f).toFloat(), Ui.ACCENT, dp(1f)); t.minWidth = dp(18f); t.setPadding(dp(4f), 0, dp(4f), 0)
+            (thumb.parent as FrameLayout).addView(t, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(18f), Gravity.START or Gravity.CENTER_VERTICAL).apply { marginStart = dp(36f); bottomMargin = dp(44f) })
+        }
+    }
+
+    /** Free height above the boxes (or above the shutter when there are none). */
+    private fun stripRoom(): Int = if (pinnedBar.visibility == View.VISIBLE && pinnedBar.childCount > 0) pinnedBar.paddingTop else (((shutter.parent as View).height - dp(72f)) / 2)
+
+    private fun updateStrip() {
+        val s = strip
+        val later = store.developLater
+        // Under Develop later a photo that is only being saved doesn't count as developing.
+        val busy = pending > 0 && !(DevelopJobs.hold && DevelopProgress.step == null)
+        val kept = if (later) DevelopJobs.waiting(ShotStore.root(this)) else 0
+        val st = DevelopStrip.State(busy, maxOf(pending - (if (busy) 1 else 0), 0) + kept, later, stopping = busy && DevelopJobs.hold)
+        val room = s != null && !sideways() && stripRoom() >= dp(DevelopStrip.H - 1f)
+        // As high as the free height (up to a finger's 44 dp), so the tap is easy to hit; it overlaps nothing.
+        if (s != null && room) stripRoom().coerceIn(dp(DevelopStrip.H), dp(44f)).let { h ->
+            val lp = s.layoutParams as LinearLayout.LayoutParams
+            if (lp.height != h) { lp.height = h; lp.bottomMargin = -h; s.post { s.requestLayout() } }
+        }
+        s?.let { it.state = st; it.visibility = if (st.shown && room) View.VISIBLE else View.GONE }
+        stripCount?.let {
+            it.text = st.waiting.toString(); it.contentDescription = Tr.t("${st.waiting} waiting"); it.rotation = uiTarget()
+            it.visibility = if (st.shown && st.waiting > 0 && !room) View.VISIBLE else View.GONE
+        }
+        developing.visibility = if ((busy && !room) || (pending > 0 && !st.shown) || burstLeft > 0) View.VISIBLE else View.GONE
+    }
+
+    /** "Develop now": the waiting photos are developed one after another; new ones join them until none is left. */
+    private fun developWaiting() {
+        DevelopJobs.running = true; DevelopJobs.hold = false
+        resumeShots()
+        updateBusy()
+    }
+
+    /** The photo being developed is finished, the others go back to waiting. */
+    private fun pauseDeveloping() {
+        DevelopJobs.running = false; DevelopJobs.hold = store.developLater
+        updateBusy()
+        flash("Paused after this photo")
+    }
+
+    /** Develop later was switched (Settings or Q menu), or the screen is back. */
+    private fun applyDevelopLater() {
+        if (!store.developLater) DevelopJobs.running = false
+        DevelopJobs.hold = store.developLater && !DevelopJobs.running
+        if (!DevelopJobs.hold) resumeShots()
+        updateBusy()
+    }
+
     private fun updateBusy() {
+        if (pending == 0 && DevelopJobs.running && DevelopJobs.idle()) { DevelopJobs.running = false; DevelopJobs.hold = store.developLater }
         // 1.5.149: a look switch that had to wait for a recording or a series.
         if (cameraUp && resumed && lib.working.phone != camera.phoneSession) syncPhoneLook()
-        developing.visibility = if (pending > 0 || burstLeft > 0) View.VISIBLE else View.GONE
+        updateStrip()
         // 1.5.141 (Tom: taps right after a shot went missing): the button stays tappable while busy, so a tap is never
         // swallowed by a disabled view; [shutterPressed] keeps it for when the shutter is free, or says why it can't.
         // Dimmed only when it really can't take more, not for the moment of each shot.
@@ -1113,8 +1185,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 if (d != null) {
                     if (early != null) withContext(Dispatchers.IO) { ShotStore.setEntry(d, early) }
                     // The finished photo comes next anyway unless others are before it: only then is the RAW picture worth its time.
-                    if (early == null || developQueue.isLocked) showInGallery(d, shot.press)
-                    developSaved(d, grab, shot.press, side)
+                    if (early == null || developQueue.isLocked || DevelopJobs.hold) showInGallery(d, shot.press)
+                    developSaved(d, grab, shot.press, side, now = recipe.phone)
                 } else {
                     val (uri, thumbBmp) = developQueue.withLock {
                         withContext(Dispatchers.Default) { developAndSave(shot, recipe, name, lk, saveOrig, keepDng, opts, saveSample,
@@ -1177,11 +1249,16 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
      * Develops the photo saved in [dir] when its turn comes, then clears the folder. If it fails the folder stays and the
      * photo is tried again when the shoot screen comes back; after [ShotStore.MAX_TRIES] starts it is handed over as it is.
      */
-    private suspend fun developSaved(dir: java.io.File, grab: Bitmap?, press: Long, side: Deferred<*>?) {
+    private suspend fun developSaved(dir: java.io.File, grab: Bitmap?, press: Long, side: Deferred<*>?, now: Boolean = false) {
         try {
+            // 1.5.186 Develop later: the photo stays in its folder (its quick picture is in the gallery) until "Develop now".
+            // Standard camera photos ([now]) are the phone's own JPEG: nothing to wait for.
+            if (DevelopJobs.hold && !now) { side?.await(); return }
+            var left = false
             val done = developQueue.withLock {
                 DevelopJobs.awaitCalm()
-                withContext(Dispatchers.Default) {
+                if (DevelopJobs.hold && !now) return@withLock null.also { left = true }
+                try { withContext(Dispatchers.Default) {
                     if (ShotStore.tries(dir) >= ShotStore.MAX_TRIES) { side?.await(); rescue(dir); return@withContext null }
                     ShotStore.addTry(dir)
                     val job = ShotStore.read(dir)
@@ -1202,9 +1279,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     val r = developAndSave(job.shot, job.recipe, job.title, job.look, false, false, optionsOf(job), saveSample = false, into = entry)
                     ShotStore.markDeveloped(dir)
                     Triple(r.first, r.second, job.calKey)
-                }
+                } } finally { DevelopProgress.clear() }
             }
             side?.await()
+            if (left) return
             withContext(Dispatchers.IO) {
                 // A DNG that couldn't be written the first time gets a second chance before its only copy goes.
                 if (dir.exists() && !ShotStore.sideDone(dir)) publishSide(dir, ShotStore.read(dir))
@@ -1559,6 +1637,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         pinnedBar.layoutParams = pinnedBar.layoutParams.apply { height = edge + topBoxesH() }
         // The shutter is centred in its row: the padding leaves it [gap] under the boxes.
         row.setPadding(row.paddingLeft, 0, row.paddingRight, edge - gap)
+        if (strip != null) updateStrip()
     }
 
     /** Width of the boxes beside the shutter, and their distance from it. */
@@ -2027,6 +2106,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             if (animate) v.animate().rotation(target).setDuration(220).start() else v.rotation = target
         }
         overlay.uiRotation = ((target.toInt() % 360) + 360) % 360
+        if (strip != null) updateStrip()
     }
 
     private fun swipe(dir: Char) {
@@ -2730,6 +2810,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             "vslow" -> if (videoMode()?.highSpeed == true) (if (store.videoSlowMo) "×${videoMode()!!.fps / 30}" else "Off") to store.videoSlowMo else "—" to false
             "colour" -> (if (prefs.getString("colorSpace", "srgb") == "p3") "P3" else "sRGB") to false
             "finish" -> (if (Luts.finish == Luts.FINISH_PRINT) "Print" else "Lab scan") to (Luts.finish == Luts.FINISH_PRINT)
+            "later" -> onOff(store.developLater)
             "bleach" -> GlobalLook.bleach().let { b -> if (b < 0) lib.working.bleach.let { o -> (if (o > 0) "$o%" else "Off") to (o > 0) } else (if (b == 0) "Off" else "$b%") to (b > 0) }
             // 1.5.88 (Tom): Auto shows the grain the ISO fade leaves (live), in % of the look's own; manual is fixed.
             "grain" -> GlobalLook.value("gGrainPct").let { g ->
@@ -2827,6 +2908,11 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 prefs.edit().putString("filmFinish", if (Luts.finish == Luts.FINISH_PRINT) Luts.FINISH_SCAN else Luts.FINISH_PRINT).apply()
                 applyProcessingPrefs(prefs); lookChanged(save = false); refreshOverlay()
                 flash(if (Luts.finish == Luts.FINISH_PRINT) "Film finish: Print" else "Film finish: Lab scan")
+            }
+            "later" -> {
+                store.developLater = !store.developLater
+                applyDevelopLater()
+                flash(if (store.developLater) "Photos wait until you tap Develop now" else "Photos are developed right away")
             }
             "grain" -> {
                 // 1.5.88 (Tom): Auto → Off → 25 → 50 → 75 → 100 % of the look's own grain (fixed at every ISO) → Auto.
@@ -6082,7 +6168,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             nrKeep = LumaDenoise.keepForIso(((shot.iso ?: 100) / effective).toFloat()),
             iso = ((shot.iso ?: 100) / effective).toFloat(),
             gnd = shot.gnd, gndRotation = opts.cond?.sensorOrientation ?: camInfo?.sensorOrientation ?: 90, diffuse = shot.diffuse,
-            crystal = crystal, crystalBw = recipe.base in BW_STOCKS, crystalStock = recipe.base)
+            crystal = crystal, crystalBw = recipe.base in BW_STOCKS, crystalStock = recipe.base,
+            progress = DevelopProgress::part, step = DevelopProgress::at)
     }
 
     /** How bright the scene was (from the metered exposure, before any manual change), EV. */
@@ -6152,6 +6239,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val taken = if (night == null) shot.takenAt else System.currentTimeMillis()
         val stamp = night?.stamp ?: shot.stamp ?: SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(taken))
         // 1.5.19: a queued RAW frame may be parked on disk; bring it back.
+        val crystal = opts.cond?.crystal ?: store.crystalGrain(recipe)
+        DevelopProgress.start(crystal && phone == null && merge == null && shot.raw != null && night?.pixels == null)
         shot.raw?.take()
         val jpegSpace = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             .also { if (shot.jpeg.isNotEmpty()) BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, it) }.outColorSpace?.name ?: "unknown"
@@ -6204,7 +6293,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             // 1.5.47: a multiple exposure, composite or HDR merge doesn't look like its first frame's JPEG (Tom: the first
             // frame came out faint): no flare / exposure matching against it.
             val own = night?.suffix in setOf("multi", "composite", "hdr")
-            val res = developRaw(raw, shot, recipe, lk, dk, lut, seed, sceneEv, opts, night?.effective ?: 1f, match = !own, crystal = opts.cond?.crystal ?: store.crystalGrain(recipe))
+            val res = developRaw(raw, shot, recipe, lk, dk, lut, seed, sceneEv, opts, night?.effective ?: 1f, match = !own, crystal = crystal)
             Log.i(TAG, "RAW developed, film exposure ×${res.norm}")
             if (night == null) learnFlashExposure(shot, res.norm)
             prefs.edit().putString("lastRawDiag", raw.diag + "flare offset ${"%.4f".format(raw.flare)}\nfilm exposure gain ×${"%.2f".format(res.norm)}, white balance warmth ${"%+.2f".format(raw.wbShift)}, scene EV ${"%.1f".format(sceneEv)} → ${"%.1f".format(AutoExposure.dimStops(sceneEv))} stops under grey  (look: ${recipe.encode()}, EV ${Look.evLabel(lk.ev)})").apply()
@@ -6225,6 +6314,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             cropToFrame(outBitmap(res.pixels, res.width, res.height, opts.p3), opts.frameRatio) // already upright
         } else {
             source = "JPEG$nightTag"
+            DevelopProgress.at(DevelopStep.FILM)
             // Oppo's JPEGs can be Display P3: convert to sRGB on decode, or the LUT
             // (which expects sRGB) sees wrong, washed-out colours.
             val decoded = night?.pixels?.let { px -> outBitmap(px, night.pw, night.ph, false) }
@@ -6267,6 +6357,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             developed.recycle()
             developed = framed
         } catch (e: Exception) { Log.w(TAG, "film border", e) }
+        DevelopProgress.at(DevelopStep.SAVE)
         val filmName = "SPK_${stamp}_${recipe.base}.jpg"
         fun writePhoto(out: java.io.OutputStream) {
             if (phone != null) out.write(phone.first) else check(developed.compress(Bitmap.CompressFormat.JPEG, opts.quality, out)) { "JPEG not written" }
@@ -6545,7 +6636,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.185"
+        const val VERSION = "1.5.186"
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"

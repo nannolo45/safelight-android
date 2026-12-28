@@ -1895,3 +1895,20 @@ Odd	Особые
 rail|Slide	Слайд
 rail|Styled	Стиль
 Tap to see it in Updates	Нажмите, чтобы открыть «Обновления»
+# 1.5.186: develop strip, Develop later
+Reading the RAW	Чтение RAW
+Measuring the light	Замер света
+Cleaning the noise	Удаление шума
+Developing the film	Проявка плёнки
+Developing the crystals	Проявка кристаллов
+Saving the photo	Сохранение фото
+{0} waiting	{0} в очереди
+Develop now	Проявить сейчас
+Develop later	Проявить позже
+Develop strip	Полоса проявки
+Paused after this photo	Пауза после этого фото
+Photos wait until you tap Develop now	Фото ждут, пока вы не нажмёте «Проявить сейчас»
+Photos are developed right away	Фото проявляются сразу
+New photos wait until you tap Develop now under the picture on the shoot screen, so shooting stays quick and the phone cool. A quick picture of each is in the gallery meanwhile. The live preview doesn't learn from photos that waited. Night, HDR and other merged photos, and Standard camera, are always finished right away.	Новые фото ждут, пока вы не нажмёте «Проявить сейчас» под изображением на экране съёмки: съёмка остаётся быстрой, а телефон не греется. В галерее пока лежит быстрая версия каждого фото. Живой просмотр не учится на фото, которые ждали. Ночные, HDR и другие составные фото, а также стандартная камера всегда обрабатываются сразу.
+A bar under the picture shows the step a photo is at and how many wait. With Develop later (Settings › Photo › Development) they wait until you tap Develop now.	Полоса под изображением показывает, на каком шаге фото и сколько их ждёт. С режимом «Проявить позже» (Настройки › Фото › Проявка) они ждут, пока вы не нажмёте «Проявить сейчас».
+The phone's storage is almost full: develop the waiting photos first	Память телефона почти заполнена: сначала проявите ожидающие фото

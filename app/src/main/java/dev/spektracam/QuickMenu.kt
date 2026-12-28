@@ -20,6 +20,8 @@ object QuickMenu {
         Tile("finish", "Film finish", "Capture"),
         // 1.5.15 (Tom): Global adjustments' Grain, on every film look.
         Tile("grain", "Grain", "Capture", video = false),
+        // 1.5.186: photos wait for "Develop now".
+        Tile("later", "Develop later", "Capture", video = false),
         // 1.5.83 (Tom): bleach bypass, the look's own or 25 % steps / off for every film look (photo and video).
         Tile("bleach", "Bleach bypass", "Capture"),
         Tile("flash", "Flash", "Capture", video = false), Tile("torch", "Light", "Video", photo = false),
@@ -44,7 +46,7 @@ object QuickMenu {
      * tiles that act on Safelight's film or its own exposure and noise reduction. Standard camera uses none of those, so
      * they are unavailable there; their settings are kept for the next film look.
      */
-    val FILM_ONLY = setOf("grain", "finish", "bleach", "colour", "vgrain", "vnr")
+    val FILM_ONLY = setOf("grain", "later", "finish", "bleach", "colour", "vgrain", "vnr")
     fun available(id: String, phoneLook: Boolean) = !phoneLook || id !in FILM_ONLY
 
     fun isTile(id: String?) = TILES.any { it.id == id }
@@ -59,7 +61,7 @@ object QuickMenu {
         "drive" to R.drawable.ic_m_drive, "creative" to R.drawable.ic_m_creative, "c_nd" to R.drawable.ic_cr_nd, "c_multi" to R.drawable.ic_cr_multi, "c_hdr" to R.drawable.ic_cr_hdr, "c_lc" to R.drawable.ic_cr_comp, "c_fs" to R.drawable.ic_cr_stack, "c_gnd" to R.drawable.ic_cr_gnd, "c_bloom" to R.drawable.ic_cr_bloom, "c_mist" to R.drawable.ic_cr_mist, "c_ir" to R.drawable.ic_cr_ir, "timer" to R.drawable.ic_m_timer, "frame" to R.drawable.ic_m_frame, "format" to R.drawable.ic_m_format, "flash" to R.drawable.ic_m_flash, "torch" to R.drawable.ic_m_torch, "video" to R.drawable.ic_m_video, "vformat" to R.drawable.ic_m_video,
         "vsize" to R.drawable.ic_m_vsize, "vfps" to R.drawable.ic_m_fps, "vquality" to R.drawable.ic_m_quality, "vcodec" to R.drawable.ic_m_codec,
         "vsound" to R.drawable.ic_m_sound, "vstab" to R.drawable.ic_m_stab, "vslow" to R.drawable.ic_m_slow, "vnr" to R.drawable.ic_m_nr, "vgrain" to R.drawable.ic_m_grain, "vneg" to R.drawable.ic_m_raw, "grain" to R.drawable.ic_m_grain,
-        "bleach" to R.drawable.ic_m_bleach,
+        "bleach" to R.drawable.ic_m_bleach, "later" to R.drawable.ic_s_develop,
         "colour" to R.drawable.ic_m_p3, "finish" to R.drawable.ic_c_film, "wb" to R.drawable.ic_m_wb, "look" to R.drawable.ic_m_looks, "lab" to R.drawable.ic_s_lab, "grid" to R.drawable.ic_m_thirds,
         "level" to R.drawable.ic_m_level, "histogram" to R.drawable.ic_m_histogram, "clipping" to R.drawable.ic_m_clipping,
         "badges" to R.drawable.ic_m_display, "meter" to R.drawable.ic_m_average, "minss" to R.drawable.ic_m_exp,

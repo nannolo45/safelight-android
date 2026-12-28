@@ -1895,3 +1895,20 @@ Odd	Strane
 rail|Slide	Dia
 rail|Styled	Stile
 Tap to see it in Updates	Tocca per vederla in Aggiornamenti
+# 1.5.186: develop strip, Develop later
+Reading the RAW	Lettura del RAW
+Measuring the light	Misura della luce
+Cleaning the noise	Riduzione del rumore
+Developing the film	Sviluppo della pellicola
+Developing the crystals	Sviluppo dei cristalli
+Saving the photo	Salvataggio della foto
+{0} waiting	{0} in attesa
+Develop now	Sviluppa ora
+Develop later	Sviluppa dopo
+Develop strip	Barra di sviluppo
+Paused after this photo	In pausa dopo questa foto
+Photos wait until you tap Develop now	Le foto aspettano finché tocchi Sviluppa ora
+Photos are developed right away	Le foto vengono sviluppate subito
+New photos wait until you tap Develop now under the picture on the shoot screen, so shooting stays quick and the phone cool. A quick picture of each is in the gallery meanwhile. The live preview doesn't learn from photos that waited. Night, HDR and other merged photos, and Standard camera, are always finished right away.	Le nuove foto aspettano finché tocchi Sviluppa ora sotto l'immagine nella schermata di scatto: così lo scatto resta rapido e il telefono fresco. Intanto nella galleria c'è un'immagine rapida di ognuna. L'anteprima dal vivo non impara dalle foto che hanno aspettato. Le foto notturne, HDR e le altre foto unite, e la Fotocamera standard, vengono sempre finite subito.
+A bar under the picture shows the step a photo is at and how many wait. With Develop later (Settings › Photo › Development) they wait until you tap Develop now.	Una barra sotto l'immagine mostra a che passo è una foto e quante aspettano. Con Sviluppa dopo (Impostazioni › Foto › Sviluppo) aspettano finché tocchi Sviluppa ora.
+The phone's storage is almost full: develop the waiting photos first	La memoria del telefono è quasi piena: sviluppa prima le foto in attesa

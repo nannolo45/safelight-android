@@ -1,5 +1,5 @@
-Safelight 1.5.185
+Safelight 1.5.186
 
-- New look Redscale 3900K, in the Infrared and odd films folder: greys turn yellow, red and green neon keep their colour. Made for signs and city lights at night.
-- It sets the white balance to 3900 K by itself: lamplight comes out red and gold, daylight yellow and green.
-- Redscale neon is also a colour response in the Lab (Develop), so you can put it on any film.
+- A bar under the picture now shows the step a photo is at while it develops, and how many are waiting.
+- New: Develop later (Settings, Photo, Development, or a Quick menu tile). Photos wait until you tap Develop now on that bar; tap again to pause.
+- Waiting photos are safe if you close Safelight, and a quick picture of each is in your gallery meanwhile.

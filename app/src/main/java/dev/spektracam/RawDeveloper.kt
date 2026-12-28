@@ -200,8 +200,10 @@ object RawDeveloper {
         crystalBw: Boolean = false,
         /** 1.5.81: the look's stock, for its kind of crystals ([Emulsion.typeFor]). */
         crystalStock: String = "",
-        /** 1.5.79: progress of a crystal development, 0 … 1 (called from worker threads). */
+        /** 1.5.79: progress of the film step, 0 … 1 (called from worker threads; since 1.5.186 also without crystals). */
         progress: ((Float) -> Unit)? = null,
+        /** 1.5.186: told as each step begins (the shoot screen's develop strip). */
+        step: ((DevelopStep) -> Unit)? = null,
     ): Result {
         val w = frame.w
         val h = frame.h
@@ -210,6 +212,7 @@ object RawDeveloper {
         val hot = suppressHotPixels(cfa, w, h)
         if (hot > 0) android.util.Log.i("RawDeveloper", "hot photosites trimmed: $hot")
 
+        step?.invoke(DevelopStep.LIGHT)
         // Low-res linear image (8×8 blocks) for exposure matching and halation.
         val f = 8
         val mw = (w + f - 1) / f
@@ -267,6 +270,7 @@ object RawDeveloper {
         // 1.1.9: brightness noise is removed by the wavelet denoiser (edge-preserving), driven by the same noise model.
         // 1.5.54: sharpening is a gain on the denoiser's surviving detail (Sharpen.detailBoost), not an unsharp mask after it.
         val boost = if (sharpen > 0f) Sharpen.detailBoost(sharpen, look.sharpenRadius) else null
+        step?.invoke(DevelopStep.NOISE)
         val yDen: FloatArray? = if (nr.active) {
             val scratch = ThreadLocal.withInitial { FloatArray(3) }
             LumaDenoise.run(w, h, look.nr, { x, y ->
@@ -291,6 +295,8 @@ object RawDeveloper {
         val darkT = Look.darkChromaT(iso.toInt())
         val orient = Orient(w, h, rotation, mirror)
         val grain = if (crystal) proc.emulsion(min(w, h), crystalBw, Emulsion.typeFor(crystalStock), StockPhysics.of(crystalStock)?.blurUm) else null
+        step?.invoke(if (grain != null) DevelopStep.CRYSTALS else DevelopStep.FILM)
+        val rowsDone = java.util.concurrent.atomic.AtomicInteger()
         /** Scene light of one pixel (demosaic, colour, noise reduction, exposure) into [px]. */
         fun pixel(x: Int, y: Int, cam: FloatArray, px: FloatArray, cd: FloatArray) {
                     demosaic(cfa, frame.cfaColor, w, h, x, y, cam)
@@ -335,6 +341,8 @@ object RawDeveloper {
                     pixel(x, y, cam, px, cd)
                     out[orient.index(x, y)] = proc.shade(px[0], px[1], px[2], px[0], px[1], px[2], x, y, fv)
                 }
+                val n = rowsDone.incrementAndGet()
+                if (n and 63 == 0) progress?.invoke(n / h.toFloat())
             }
         } else {
             // 1.5.80: strips of rows. Scene light of the strip and a margin (irradiation and dye clouds reach across it),

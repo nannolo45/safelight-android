@@ -501,6 +501,10 @@ class Store(private val context: Context) {
     fun filterFromLook(id: String) = id in lookProc && sessOn[id] == null && sessStrength[id] == null
     /** 1.5.83: Film grain type: the look's own when it saves one ([Recipe.grainType]), else Settings › Photo › Film grain. */
     fun crystalGrain(r: Recipe): Boolean = if (r.grainType >= 0) r.grainType == 1 else prefs.getBoolean("crystalGrain", false)
+    /** 1.5.186: photos wait for "Develop now" on the shoot screen instead of being developed right away. */
+    var developLater: Boolean
+        get() = prefs.getBoolean("developLater", false)
+        set(v) = prefs.edit().putBoolean("developLater", v).apply()
     /** 1.5.49: minimum (slowest) auto shutter speed, ns; 0 = Auto. */
     var minShutter: Long
         get() = prefs.getLong("minShutter", 0L).takeIf { v -> MIN_SHUTTERS.any { it.second == v } } ?: 0L

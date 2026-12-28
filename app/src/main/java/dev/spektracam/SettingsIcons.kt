@@ -18,7 +18,7 @@ object SettingsIcons {
 
     /** Rows, headings and chips, by label. */
     private val ITEM = mapOf(
-        "DNG + XMP" to R.drawable.ic_s_files, "Develop from RAW" to R.drawable.ic_m_raw, "Eye AF" to R.drawable.ic_m_eye,
+        "DNG + XMP" to R.drawable.ic_s_files, "Develop from RAW" to R.drawable.ic_m_raw, "Develop later" to R.drawable.ic_s_develop, "Eye AF" to R.drawable.ic_m_eye,
         "Face AF" to R.drawable.ic_m_face, "Film grain in video" to R.drawable.ic_m_grain, "Focus peaking (manual focus)" to R.drawable.ic_m_peaking,
         "Haptic clicks" to R.drawable.ic_c_haptic, "High-speed clips play slowed down" to R.drawable.ic_m_slow,
         "Keep the single frames" to R.drawable.ic_m_burst, "Learn from new RAW photos" to R.drawable.ic_books,

@@ -2188,6 +2188,9 @@ class SettingsActivity : ComponentActivity() {
         // 1.3.7: regrouped. Development = where the photo comes from; Exposure and colour = how it is placed; Files = what is saved.
         val dev = card("processing", "Development", "RAW: develops the sensor data, as spektrafilm intends; the preview calibrates itself from each RAW photo to match it. Off: develops the phone's processed image, faster, and exactly what the preview shows.")
         dev.addView(switchRow("Develop from RAW", raw) { prefs.edit().putBoolean("useRaw", it).apply(); build() })
+        // 1.5.186 (Tom, after AaronFilm's app).
+        dev.addView(switchRow("Develop later", store.developLater) { store.developLater = it })
+        dev.addView(note("New photos wait until you tap Develop now under the picture on the shoot screen, so shooting stays quick and the phone cool. A quick picture of each is in the gallery meanwhile. The live preview doesn't learn from photos that waited. Night, HDR and other merged photos, and Standard camera, are always finished right away."))
         // 1.5.115 (Tom: don't rely on the phone's own processing): the live picture from the sensor's RAW stream.
         dev.addView(sub("Viewfinder"))
         val rawView = prefs.getString("viewfinder", "raw") != "phone"
