@@ -1,0 +1,14 @@
+# Safelight lab scans - the same films finished like a minilab scanner instead of a paper print (28 Dec 2026)
+# Frontier style: contrasty and vivid, deep blacks that lean blue, golden skin. Noritsu style: flatter, open shadows, peach skin.
+# Our own tuning, not the makers' tables. Any colour negative can use them: Lab > Paper or scanner.
+# Needs Safelight 1.5.190 or later.
+# --- Frontier style ---
+sfl1:Portra+400+Frontier:b=portra400;g=20;ha=10;pp=9;wb=0
+sfl1:Gold+200+Frontier:b=gold200;g=22;ha=10;pp=9;wb=0
+sfl1:Pro+400H+Frontier:b=pro400h;g=18;ha=10;pp=9;wb=0
+sfl1:Superia+400+Frontier:b=xtra400;g=18;ha=10;pp=9;wb=0
+# --- Noritsu style ---
+sfl1:Portra+400+Noritsu:b=portra400;g=20;ha=10;pp=10;wb=0
+sfl1:Portra+160+Noritsu:b=portra160;g=13;ha=10;pp=10;wb=0
+sfl1:Ektar+100+Noritsu:b=ektar100;g=12;ha=10;pp=10;wb=0
+sfl1:Pro+400H+Noritsu:b=pro400h;g=18;ha=10;pp=10;wb=0

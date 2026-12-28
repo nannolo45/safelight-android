@@ -74,3 +74,10 @@ profile has a strong colour crossover between shadows and highlights, so the Pro
 The colour films use the coupler strengths of spektrafilm main (`COUPLERS` in bake_negs.py), like every other shipped stock: the
 experimental branch's own presets are about 1.5× stronger, and the new films came out far more saturated than the rest. With main's
 values, Velvia 100, Kodachrome 64, Provia, Portra 400 and X-TRA 400 baked here land 6–11 levels (mean) from the shipped files.
+
+## 1.5.190: lab scanner looks
+
+    python -I bake_labscan.py ../../app/src/main/assets/film <spektrafilm main profiles>,<negs profiles>
+
+Frontier and Noritsu style tables for every colour negative (SFP1, used like another paper: ids `frontier`, `noritsu`). Needs numpy only.
+Our own model and tuning; see the script's header.

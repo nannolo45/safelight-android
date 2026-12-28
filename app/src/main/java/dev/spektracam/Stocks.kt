@@ -80,7 +80,14 @@ val PAPERS = listOf(
     Paper("crystal", "Crystal Archive II", "Fujifilm's paper: cooler greens and blues, crisp whites."),
     Paper("p2383", "2383 cinema print", "Kodak's cinema release print: deep blacks, warm highlights, the film-theatre look."),
     Paper("p2393", "2393 cinema print", "Kodak's premier cinema print: richer blacks and more saturation than 2383."),
+    // 1.5.190: not papers but a minilab scanner reading the negative itself (tools/lutbake/bake_labscan.py). Our own tuning
+    // from how labs describe the machines. New entries go at the end: [Recipe.paper] is an index.
+    Paper("frontier", "Frontier style scan", "Like a Fujifilm Frontier lab scan: contrasty and vivid, deep blacks that lean blue, golden skin."),
+    Paper("noritsu", "Noritsu style scan", "Like a Noritsu lab scan: flatter and softer, open shadows, warm mid-tones, peach skin."),
 )
+
+/** 1.5.190: the entries of [PAPERS] that are lab scanners, not papers. */
+val SCANNERS = setOf("frontier", "noritsu")
 
 /** The paper a stock is baked with (its own), or null: slides and B&W have none to change. */
 fun ownPaper(stockId: String): Paper? {

@@ -25,7 +25,7 @@ class Polish1553Test {
         store.seedBundledPacks()
         val lib = store.loadLibrary()
         val names = lib.looks.map { it.name }
-        assertTrue("about 80 looks added (9 infrared and odd films since 1.5.181): ${lib.looks.size - before}", lib.looks.size - before in 65..85)
+        assertTrue("about 80 looks added (9 infrared and odd films since 1.5.181, 8 lab scans since 1.5.190): ${lib.looks.size - before}", lib.looks.size - before in 65..95)
         assertEquals("no look doubled", names.size, names.distinct().size)
         assertTrue(lib.visibleFolders().any { it.name == "Film pack 4" })
         store.seedBundledPacks()

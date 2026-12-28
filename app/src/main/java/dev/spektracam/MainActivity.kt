@@ -684,6 +684,11 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             steps += ShootTour.Step("12 new films", "Tri-X 400, HP5 Plus, FP4 Plus, Delta 3200, T-Max 100, Acros 100, Velvia 50, Astia 100F, Kodachrome 25, Pro 160S, Superia 1600 and Portra 400VC now use each film's own data.",
                 target = { tray.findViewWithTag<View>("sel") }, onEnter = { showLookInTray(e) }, onLeave = { endLookInTray() }, part = pLook, key = "films15189")
         }
+        // 1.5.190: lab scanner looks, shown at one of them.
+        if (onlyNew && WhatsNew.isNew(this, "labScans")) lib.byName("Portra 400 Frontier")?.let { e ->
+            steps += ShootTour.Step("Lab scanner looks", "Eight looks finished like a lab scan instead of a paper print. Frontier style: vivid, deep blue-black shadows, golden skin. Noritsu style: softer, open shadows, peach skin. For any colour negative: Lab, Paper or scanner.",
+                target = { tray.findViewWithTag<View>("sel") }, onEnter = { showLookInTray(e) }, onLeave = { endLookInTray() }, part = pLook, key = "labScans")
+        }
         steps += ShootTour.Step("Develop strip",
             "A bar under the picture shows the step a photo is at and how many wait. With Develop later (Settings › Photo › Development) they wait until you tap Develop now.",
             target = { findViewById(R.id.thumb) }, part = pLook, key = "developStrip")
