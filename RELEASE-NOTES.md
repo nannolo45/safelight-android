@@ -1,5 +1,4 @@
-Safelight 1.5.190
+Safelight 1.5.191
 
-- New: lab scanner looks. Finish a colour negative like a Frontier scan (contrasty, vivid, deep blue-black shadows, golden skin) or a Noritsu scan (softer, open shadows, peach skin).
-- Eight ready looks in the Lab scans folder.
-- For any other colour negative: open it in the Lab and pick the scan under Paper or scanner.
+- Photos developed again from RAW now come out as bright as the original, whatever look you pick. Your exposure compensation isn't lost any more.
+- The Exposure slider goes on top of that. To meter afresh as before, switch off "As bright as the original photo" on the Develop page.

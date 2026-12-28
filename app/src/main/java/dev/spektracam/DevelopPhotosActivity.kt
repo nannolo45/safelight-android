@@ -16,6 +16,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
@@ -59,6 +60,11 @@ class DevelopPhotosActivity : ComponentActivity() {
     private var wbIndex = 0
     private var kelvin = 5500
     private var evThirds = 0
+    /** 1.5.191: as bright as the original photo ([PhotoRedevelop.matchEv]); [evThirds] comes on top. */
+    private var match = true
+    private lateinit var matchRow: Switch
+    /** The matched exposures found so far (null = no match), for the photo, look and white balance they belong to. */
+    private val matches = java.util.concurrent.ConcurrentHashMap<Triple<PhotoRedevelop.Item, Recipe, PhotoRedevelop.Wb>, java.util.Optional<Float>>()
     private var current: PhotoRedevelop.Item? = null
     private val picked = LinkedHashSet<PhotoRedevelop.Item>()
     private val done = HashSet<PhotoRedevelop.Item>()
@@ -126,6 +132,15 @@ class DevelopPhotosActivity : ComponentActivity() {
         col.addView(kelvinBox, Ui.matchWrap())
         col.addView(Ui.slider(this, "Exposure", -6, 6, 0, 0, fmt = { Look.evLabel(it / 3f) }, step = 1, onDone = { refreshPreview() }) { evThirds = it },
             Ui.matchWrap().apply { topMargin = dp(2f); bottomMargin = dp(6f) })
+        match = prefs.getBoolean("developMatch", true)
+        matchRow = Switch(this).apply {
+            text = Tr.t("As bright as the original photo"); setTextColor(Ui.PAPER); textSize = 14f; isChecked = match
+            val st = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+            thumbTintList = android.content.res.ColorStateList(st, intArrayOf(Ui.ACCENT, Ui.SOFT))
+            trackTintList = android.content.res.ColorStateList(st, intArrayOf((Ui.ACCENT and 0x00FFFFFF) or 0x88000000.toInt(), Ui.C3))
+            setOnCheckedChangeListener { _, on -> match = on; prefs.edit().putBoolean("developMatch", on).apply(); refreshPreview() }
+        }
+        col.addView(matchRow, rowLp())
 
         val gridHead = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         gridHead.addView(Ui.caps(this, "RAW photos · tick to develop several"), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -354,6 +369,16 @@ class DevelopPhotosActivity : ComponentActivity() {
         contentResolver.openInputStream(u)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = s }) }
     } catch (e: Exception) { null }
 
+    /** The exposure that matches the original's brightness, or null (off, no original, or no match). Remembered. */
+    private suspend fun matched(item: PhotoRedevelop.Item, dng: DngReader.Dng, r: Recipe, wb: PhotoRedevelop.Wb): Float? {
+        if (!match) return null
+        val key = Triple(item, r, wb)
+        matches[key]?.let { return it.orElse(null) }
+        val ev = PhotoRedevelop.matchEv(this, item, dng, r, wb)
+        matches[key] = java.util.Optional.ofNullable(ev)
+        return ev
+    }
+
     /** A quick development (RAW binned to half size) of the photo shown big, with the current settings. */
     private fun refreshPreview() {
         val item = current ?: return
@@ -368,8 +393,11 @@ class DevelopPhotosActivity : ComponentActivity() {
                 if (!isActive) return@launch
                 info.text = describe(item, dng)
                 updateRows()
+                val m = withContext(Dispatchers.Default) { matched(item, dng, ch.recipe, wb) }
+                if (!isActive) return@launch
+                if (match) info.text = describe(item, dng) + " · " + (m?.let { Tr.t("matched") + " ${Look.evLabel(it)}" } ?: Tr.t("no match"))
                 val bm = withContext(Dispatchers.Default) {
-                    PhotoRedevelop.develop(this@DevelopPhotosActivity, dng, ch.recipe, ev, wb, 2, PhotoRedevelop.ratioOf(item),
+                    PhotoRedevelop.develop(this@DevelopPhotosActivity, dng, ch.recipe, ev / 3f + (m ?: 0f), wb, 2, PhotoRedevelop.ratioOf(item),
                         false, prefs.getInt("bloomSize", 1).coerceIn(0, 2), prefs.getInt("mistSize", 1).coerceIn(0, 2), false)
                 }
                 if (isActive && current == item) split.after = bm
@@ -415,11 +443,12 @@ class DevelopPhotosActivity : ComponentActivity() {
                 try {
                     withContext(Dispatchers.Default) {
                         val dng = currentDng?.takeIf { it.first == item }?.second ?: PhotoRedevelop.readDng(this@DevelopPhotosActivity, item)
-                        val bm = PhotoRedevelop.develop(this@DevelopPhotosActivity, dng, ch.recipe, ev, wb, 1, PhotoRedevelop.ratioOf(item), p3,
+                        val m = matched(item, dng, ch.recipe, wb)
+                        val bm = PhotoRedevelop.develop(this@DevelopPhotosActivity, dng, ch.recipe, ev / 3f + (m ?: 0f), wb, 1, PhotoRedevelop.ratioOf(item), p3,
                             prefs.getInt("bloomSize", 1).coerceIn(0, 2), prefs.getInt("mistSize", 1).coerceIn(0, 2), crystal) { f ->
                             runOnUiThread { progress.progress = (1000 * (i + f) / list.size).toInt() }
                         }
-                        try { PhotoRedevelop.save(this@DevelopPhotosActivity, item, dng, bm, lookName, ch.recipe, wbName, ev, quality) } finally { bm.recycle() }
+                        try { PhotoRedevelop.save(this@DevelopPhotosActivity, item, dng, bm, lookName, ch.recipe, wbName, ev, quality, m) } finally { bm.recycle() }
                     }
                     done += item
                     buildGrid()
