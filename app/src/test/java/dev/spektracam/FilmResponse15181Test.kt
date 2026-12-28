@@ -23,7 +23,7 @@ class FilmResponse15181Test {
     @Test fun greyStaysWhereItIs() {
         for (i in FilmResponse.KINDS.indices) for (v in listOf(0.01f, 0.18f, 1f, 3f)) {
             val c = mix(i, v, v, v)
-            assertEquals("kind $i at $v", v, lum(c), v * 0.01f)
+            assertEquals("kind $i at $v", v, lum(c), v * (if (i == FilmResponse.REDSCALE_NEON) 0.03f else 0.01f))
             if (i != FilmResponse.REDSCALE && i != FilmResponse.REDSCALE_NEON) for (k in 0..2) assertEquals("kind $i neutral", v, c[k], v * 1e-3f)
         }
     }

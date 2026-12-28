@@ -558,6 +558,28 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         else WhatsNew.maybeNotify(this)
     }
 
+    /** 1.5.187: the look the walk points at: the looks menu opens on it, marked, while the look in use stays as it is. */
+    private var tourLook: String? = null
+    private var tourStrip: List<String>? = null
+    private val markedLook get() = tourLook ?: lib.activeId
+
+    private fun showLookInTray(e: LookEntry) {
+        endLookInTray()
+        tourLook = e.id
+        tourStrip = listOf(store.stripSet, store.stripLight, store.stripChroma)
+        store.stripSet = LookTypes.subSet(LookTypes.kind(e)) ?: LookTypes.ANY; store.stripLight = LookTypes.ANY; store.stripChroma = LookTypes.ANY
+        looksTop = false; looksQuery = null; stripDeck = false
+        openMenu("looks", 'u')
+    }
+
+    private fun endLookInTray() {
+        if (tourLook == null) return
+        tourLook = null
+        tourStrip?.let { (set, light, chroma) -> store.stripSet = set; store.stripLight = light; store.stripChroma = chroma }
+        tourStrip = null
+        closeMenu()
+    }
+
     /** What one box does, in a line, for the walk. */
     private fun boxLine(id: String): String? = when (id) {
         "none" -> null
@@ -643,6 +665,15 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         steps += ShootTour.Step("Infrared and odd films",
             "Aerochrome turns leaves red, infrared film makes them white, LomoChrome Purple and Redscale go their own way: they are in the Infrared and odd films folder. The Infrared filter in the Creative menu does it on any look.",
             target = { findViewById(R.id.lookBox) }, part = pLook, key = "infrared")
+        // 1.5.187 (Tom): new films, each shown at its place in the looks. Only in the walk of new steps.
+        if (onlyNew) for ((name, line) in WhatsNew.NEW_LOOKS) {
+            val key = WhatsNew.LOOK + name
+            if (!WhatsNew.isNew(this, key)) continue
+            val e = lib.looks.firstOrNull { it.name == name }
+            if (e == null) { WhatsNew.markSeen(this, key); continue }   // deleted since
+            steps += ShootTour.Step(Tr.t("New film: {0}").replace("{0}", name), line,
+                target = { tray.findViewWithTag<View>("sel") }, onEnter = { showLookInTray(e) }, onLeave = { endLookInTray() }, part = pLook, key = key)
+        }
         steps += ShootTour.Step("Develop strip",
             "A bar under the picture shows the step a photo is at and how many wait. With Develop later (Settings › Photo › Development) they wait until you tap Develop now.",
             target = { findViewById(R.id.thumb) }, part = pLook, key = "developStrip")
@@ -4272,7 +4303,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val cur = lib.folderById(looksFolderSel)
         if (cur == null || !lib.shown(cur) || folders.none { it.id == lib.topOf(cur).id }) {
             looksFolderSel = folders[LooksPaging.initialFolder(folders.map { it.id }) { id ->
-                val a = lib.activeId; a != null && lib.subtreeLooks(lib.folderById(id)!!).any { it.id == a }
+                val a = markedLook; a != null && lib.subtreeLooks(lib.folderById(id)!!).any { it.id == a }
             }].id
         }
         // 1.5.90 (Tom: "no subfolders", not no folders): unless subfolders are asked for, a folder is one set of looks
@@ -4332,7 +4363,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(listH, View.MeasureSpec.AT_MOST))
                 }.apply { addView(list) }
                 sv.setOnScrollChangeListener { _, _, y, _, _ -> stripScroll["looks.list"] = y }
-                stripScroll["looks.list"]?.let { y -> sv.post { sv.scrollTo(0, y) } }
+                if (tourLook != null) sv.post { list.findViewWithTag<View>("sel")?.let { sv.scrollTo(0, it.top) } }
+                else stripScroll["looks.list"]?.let { y -> sv.post { sv.scrollTo(0, y) } }
                 col.addView(sv)
             }
             else -> {
@@ -4583,7 +4615,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     }
 
     private fun lookCard(id: String?, name: String, recipe: Recipe, folderId: String, big: Boolean = false): View {
-        val on = lib.activeId == id
+        val on = markedLook == id
         // Card width: the tray's width shared by the number of looks that should fit across.
         val gap = dp(6f)
         val cols = store.looksGridCols
@@ -4618,7 +4650,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     }
 
     private fun listRow(id: String?, name: String, stock: String, recipe: Recipe, folderId: String): View {
-        val on = lib.activeId == id
+        val on = markedLook == id
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             background = Ui.rounded(Ui.CARD, dp(Ui.R_CONTROL).toFloat(), if (on) Ui.ACCENT else Ui.CARD, dp(2f))
@@ -4707,7 +4739,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private fun stripViews(): List<String> = store.viewItems(lib).filter { it.on }.map { it.id }.ifEmpty { listOf(LookTypes.VIEW_TYPES) }
     private fun stripViewName(v: String): String = StripViews.name(v, lib, store.smartViews)
     /** The stored view, or the first one on when it is gone or switched off. */
-    private fun currentStripView(): String = stripViews().let { vs -> store.stripView.takeIf { it in vs } ?: vs.first() }
+    private fun currentStripView(): String = if (tourLook != null) LookTypes.VIEW_TYPES else stripViews().let { vs -> store.stripView.takeIf { it in vs } ?: vs.first() }
 
     /** The looks the strip shows for a view (StripViews.looks), with its type, light and colour. */
     private fun stripLooks(set: String = store.stripSet, light: String = store.stripLight, view: String = currentStripView(), chroma: String = store.stripChroma): List<LookEntry> =
@@ -4809,7 +4841,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     /** In the film-types view the tray shows the type of the look in use when it opens. */
     private fun syncStripSet() {
-        if (currentStripView() != LookTypes.VIEW_TYPES) return
+        if (tourLook != null || currentStripView() != LookTypes.VIEW_TYPES) return
         val a = lib.active ?: return
         if (stripLooks().any { it.id == a.id }) return
         val k = LookTypes.kind(a)
@@ -5000,13 +5032,14 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             col.addView(rail, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctlH)) // the menu column already spaces rows by 6 dp
         }
 
-        val i = ls.indexOfFirst { it.id == lib.activeId }
+        val i = ls.indexOfFirst { it.id == markedLook }
         val avail = trayWidth() - dp(32f)
         val gap = dp(4f)
         val cards = ArrayList<Pair<String, View>>()
-        fun paint() { cards.forEach { (id, v) -> paintStripCard(v, id == lib.activeId) }; count() }
+        fun paint() { cards.forEach { (id, v) -> paintStripCard(v, id == markedLook) }; count() }
         fun pick(j: Int) {
             val e = ls.getOrNull(j) ?: return
+            if (tourLook != null) return
             if (e.id != lib.activeId) { lib.activate(e.id); lookChanged(); paint() }
         }
         if (ls.isEmpty()) col.addView(Ui.label(this, if (view == LookTypes.VIEW_FAV && light == LookTypes.ANY) "No favourites yet. Hold a look in the strip to add it here." else "No looks here.", 12f, Ui.MUTED).apply { setPadding(0, dp(12f), 0, dp(12f)) })
@@ -5020,7 +5053,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     orientation = LinearLayout.HORIZONTAL
                     chunk.forEachIndexed { c, e ->
                         val j = r * across + c
-                        addView(stripCard(e, cw, e.id == lib.activeId, 0, compact = true).apply { setOnClickListener { pick(j) }; setOnLongClickListener { toggleFavourite(e); true } }.also { cards += e.id to it },
+                        addView(stripCard(e, cw, e.id == markedLook, 0, compact = true).apply { setOnClickListener { pick(j) }; setOnLongClickListener { toggleFavourite(e); true } }.also { cards += e.id to it },
                             LinearLayout.LayoutParams(cw, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = gap; marginEnd = gap })
                     }
                 })
@@ -5042,7 +5075,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             row.addView(View(this), LinearLayout.LayoutParams(pad, 1))
             val scroller = StripScroller(this)
             ls.forEachIndexed { j, e ->
-                row.addView(stripCard(e, cw, e.id == lib.activeId, 0).apply {
+                row.addView(stripCard(e, cw, e.id == markedLook, 0).apply {
                     setOnClickListener { scroller.smoothScrollTo(j * pitch, 0); pick(j) }
                     setOnLongClickListener { toggleFavourite(e); true }
                 }.also { cards += e.id to it }, LinearLayout.LayoutParams(cw, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = gap; marginEnd = gap })
@@ -6636,7 +6669,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.186"
+        const val VERSION = "1.5.187"
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"

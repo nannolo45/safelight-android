@@ -52,7 +52,7 @@ class Store(private val context: Context) {
         updateBundledLooks("packUpd1593", PACK_UPDATES_1593)
         editedLooksWb()
         autoWb15119()
-        addToPack("packAdd15185", "Safelight-infrared-and-odd-films.txt", listOf("Redscale 3900K"))
+        for ((pref, file, names) in ADDED_LOOKS) addToPack(pref, file, names)
     }
     /**
      * 1.5.185: looks added to a bundled pack [file] after it was seeded join its folder (and section subfolder) once. If
@@ -858,6 +858,8 @@ class Store(private val context: Context) {
             Triple("Impossible 800", "b=portra800;g=30;ha=45;hi=1;gt=1", "b=portra800;g=30;ha=45;hi=1;gt=1;wb=1"),
             Triple("Night Alley", "b=vision500t;c=1;h=-4;p=1;sa=-2;f=10;ts=5.25;tl=1.15;m=0.0.0.-2.-2.1.1.0.-1.-2.-2.-1;g=14;ha=15;fb=30", "b=vision500t;c=1;h=-4;p=1;sa=-2;f=10;ts=5.25;tl=1.15;m=0.0.0.-2.-2.1.1.0.-1.-2.-2.-1;g=14;ha=15;fb=30;wb=4"),
         )
+        /** 1.5.185: looks added to a pack after it shipped: done-once pref, pack file, names. Each also gets its line in [WhatsNew.NEW_LOOKS]. */
+        val ADDED_LOOKS = listOf(Triple("packAdd15185", "Safelight-infrared-and-odd-films.txt", listOf("Redscale 3900K")))
         val PACK_UPDATES_1584 = listOf(
             Triple("L · Bleach", "b=vision250d;c=4;h=-1;s=-1;w=-1;sa=-4;g=15;ts=7.12;tl=7.4", "b=vision250d;c=1;h=-1;w=-1;sa=-3;bb=100;g=15;ts=7.12;tl=7.4"),
             Triple("L · Silver", "b=pro400h;h=1;s=1;w=-2;sa=-3;f=7;ts=7.8;tl=7.5;m=0.0.0.0.0.0.0.1.1.0.0.0", "b=pro400h;h=1;s=1;w=-2;sa=-3;bb=40;f=7;ts=7.8;tl=7.5;m=0.0.0.0.0.0.0.1.1.0.0.0"),

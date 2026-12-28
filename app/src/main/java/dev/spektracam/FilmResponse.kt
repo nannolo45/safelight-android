@@ -1,5 +1,9 @@
 package dev.spektracam
 
+import kotlin.math.log2
+import kotlin.math.pow
+import kotlin.math.sqrt
+
 /**
  * 1.5.181 (Tom: "crazy stocks like Aero and maybe ir mode"): films whose layers don't see red, green and blue the usual
  * way. The scene light is re-mixed into the three layers before the film, so everything after it (the stock's own
@@ -61,15 +65,36 @@ object FilmResponse {
         return maxOf(1.25f * r - 0.25f * b, 0.1f * r) + leaf * t * t * (3f - 2f * t) * g
     }
 
+    /**
+     * 1.5.187 (Tom: "Didn't he say the stock gave unpredictable results? They seem pretty consistent"): how far Redscale
+     * neon leans to the side the light is on already, in stops per stop between the red and the green layer. Lamplight
+     * takes the whole picture to red, green and cool light to green; most in the shadows, while highlights stay yellow.
+     * It only follows the scene (no chance in it), so the viewfinder shows what the photo will be.
+     */
+    fun swing(kind: Int): Float = if (kind == REDSCALE_NEON) 2f else 0f
+    // Mirrored in the shader (respMix): the balance it turns around (a 3900 K grey, stops), and where it levels off.
+    const val SWING_MID = 0.25f
+    const val SWING_RANGE = 1.2f
+    /** This much more swing in the deep shadows (4 stops and more under mid-grey) than in the highlights (from +1 stop). */
+    const val SWING_DEEP = 0.5f
+
+    private fun lean(c: FloatArray, amount: Float) {
+        val d = (log2((c[0] + DARK) / (c[1] + DARK)) - SWING_MID) / SWING_RANGE
+        val t = ((log2((0.2126f * c[0] + 0.7152f * c[1] + DARK) / 0.18f) + 4f) / 5f).coerceIn(0f, 1f)
+        val half = 0.5f * amount * (1f + SWING_DEEP * (1f - t * t * (3f - 2f * t))) * SWING_RANGE * d / sqrt(1f + d * d)
+        val k = 2f.pow(half)
+        c[0] *= k; c[1] /= k
+    }
+
     /** Re-mixes scene light [c] in place; [amount] 0 … 1 blends from the normal film. */
     fun apply(kind: Int, amount: Float, c: FloatArray) {
         val k = KINDS.getOrNull(kind) ?: return
         if (kind == NORMAL || amount <= 0f) return
         val r = maxOf(c[0], 0f); val g = maxOf(c[1], 0f); val b = maxOf(c[2], 0f)
         val ir = infrared(r, g, b, k.leaf)
-        for (i in 0..2) {
-            val v = k.m[i * 4] * r + k.m[i * 4 + 1] * g + k.m[i * 4 + 2] * b + k.m[i * 4 + 3] * ir
-            c[i] += (v - c[i]) * amount
-        }
+        val o0 = c[0]; val o1 = c[1]; val o2 = c[2]
+        for (i in 0..2) c[i] = k.m[i * 4] * r + k.m[i * 4 + 1] * g + k.m[i * 4 + 2] * b + k.m[i * 4 + 3] * ir
+        swing(kind).let { if (it > 0f) lean(c, it) }
+        c[0] = o0 + (c[0] - o0) * amount; c[1] = o1 + (c[1] - o1) * amount; c[2] = o2 + (c[2] - o2) * amount
     }
 }

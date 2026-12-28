@@ -28,6 +28,18 @@ object WhatsNew {
     private const val FIRST_WALK = 221
     private const val NOTE_ID = 7110
 
+    /** Prefix of a new look's step key ("look:<name>"). */
+    const val LOOK = "look:"
+    /**
+     * 1.5.187 (Tom: "when new stocks are added they should be shown in the looks tab in the viewfinder during the short
+     * onboarding"): look name → the versionCode it came with and one line about it. The walk of new steps opens the looks
+     * and points at its tile. EVERY look added to a bundled pack ([Store.ADDED_LOOKS]) needs its line here.
+     */
+    private val LOOKS_SINCE: Map<String, Pair<Int, String>> = mapOf(
+        "Redscale 3900K" to (273 to "Film loaded back to front. Lamplight comes out red, green light all green, daylight yellow. Made for neon at night."),
+    )
+    val NEW_LOOKS: Map<String, String> = LOOKS_SINCE.mapValues { it.value.second }
+
     /** Step key → the versionCode from which the step is in the walk. Keys not listed count as part of the first walk. */
     val STEPS: Map<String, Int> = mapOf(
         "favourites" to 244, "standard" to 244,
@@ -39,7 +51,7 @@ object WhatsNew {
         "infrared" to 267,
         // 1.5.186: the develop strip and Develop later.
         "developStrip" to 272,
-    )
+    ) + LOOKS_SINCE.map { (name, l) -> LOOK + name to l.first }
 
     fun since(key: String) = STEPS[key] ?: 0
 

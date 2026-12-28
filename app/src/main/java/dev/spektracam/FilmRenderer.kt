@@ -1071,6 +1071,7 @@ class FilmRenderer(
         lk.halTint.let { t -> GLES30.glUniform3f(GLES30.glGetUniformLocation(program, "uHalTint"), t[0], t[1], t[2]) }
         // 1.5.181: the film's colour response.
         val rk = if (lk.responseOn) FilmResponse.KINDS[lk.response] else null
+        GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uRespSwing"), FilmResponse.swing(lk.response))
         GLES30.glUniform2f(GLES30.glGetUniformLocation(program, "uResp"), if (rk != null) lk.responseAmt else 0f, rk?.leaf ?: 0f)
         if (rk != null) {
             val m = rk.m
@@ -2002,6 +2003,7 @@ uniform int uDiffEnc;
 uniform vec2 uResp;
 uniform mat3 uRespM;
 uniform vec3 uRespIr;
+uniform float uRespSwing;
 uniform float uSeed;
 uniform float uAspect;
 uniform int uBypass;
@@ -2192,7 +2194,15 @@ vec3 respMix(vec3 l) {
     vec3 x = max(l, vec3(0.0));
     float leaf = smoothstep(0.08, 0.42, min(x.g - 0.88 * x.r, 0.8 * (x.g - x.b)) / (x.g + 0.004));
     float ir = max(1.25 * x.r - 0.25 * x.b, 0.1 * x.r) + uResp.y * leaf * x.g;
-    return mix(l, uRespM * x + uRespIr * ir, uResp.x);
+    vec3 m = uRespM * x + uRespIr * ir;
+    // 1.5.187: FilmResponse.lean.
+    if (uRespSwing > 0.0) {
+        float d = (log2((m.r + 0.004) / (m.g + 0.004)) - 0.25) / 1.2;
+        float t = smoothstep(-4.0, 1.0, log2((0.2126 * m.r + 0.7152 * m.g + 0.004) / 0.18));
+        float k = exp2(0.5 * uRespSwing * (1.0 + 0.5 * (1.0 - t)) * 1.2 * d / sqrt(1.0 + d * d));
+        m.r *= k; m.g /= k;
+    }
+    return mix(l, m, uResp.x);
 }
 // 1.5.167: the filters on the phone's own picture (PhoneFilters: expand, filter, compress).
 vec3 phoneFx(vec3 x) {
