@@ -11,14 +11,14 @@ package dev.spektracam
  * A green car therefore lights up as a tree does, which real infrared film would not do.
  *
  * Each layer's share of (red, green, blue, infrared) adds up to 1, so a neutral grey stays neutral and the metering
- * doesn't move; redscale alone is meant to be red, and keeps grey's luminance. The preview shader (FilmRenderer respMix)
+ * doesn't move; the redscales alone are meant to colour it, and keep grey's luminance. The preview shader (FilmRenderer respMix)
  * does the same with the same numbers.
  */
 object FilmResponse {
     /** [m]: rows = the red-, green- and blue-recording layer, columns = red, green, blue, infrared. [leaf]: infrared of leaves × their green. */
     class Kind(val name: String, val note: String, val leaf: Float, vararg val m: Float) { val usesIr get() = m[3] + m[7] + m[11] > 0f }
 
-    const val NORMAL = 0; const val AERO = 1; const val BW_IR = 2; const val GOLD = 3; const val PURPLE = 4; const val TURQUOISE = 5; const val REDSCALE = 6
+    const val NORMAL = 0; const val AERO = 1; const val BW_IR = 2; const val GOLD = 3; const val PURPLE = 4; const val TURQUOISE = 5; const val REDSCALE = 6; const val REDSCALE_NEON = 7
 
     /** Index = [Recipe.response]; append only (share codes hold the index). */
     val KINDS: List<Kind> = listOf(
@@ -35,6 +35,11 @@ object FilmResponse {
             0f, 0.2f, 0.8f, 0f, 0f, 0.9f, 0.1f, 0f, 0.85f, 0.15f, 0f, 0f),
         Kind("Redscale", "Film loaded back to front: everything in reds and oranges.", 0f,
             2.1f, 0f, 0f, 0f, 0.15f, 0.6f, 0f, 0f, 0f, 0.05f, 0.05f, 0f),
+        // 1.5.185 (after AaronFilm's Redscale 3900K): behind the film base the red layer comes first and also takes the blue
+        // light its yellow filter would have stopped, the green layer second, and next to nothing is left for the blue one.
+        // Greys turn yellow (redder by lamplight, greener by daylight); red and green signs keep their own colour.
+        Kind("Redscale neon", "Film loaded back to front: greys turn yellow, red and green lights keep their colour.", 0f,
+            1.10f, 0.03f, 0.11f, 0f, 0.04f, 0.88f, 0.105f, 0f, 0f, 0.005f, 0.01f, 0f),
     )
     /** The kinds the Infrared filter of the Creative modes offers, with their short chip names. */
     val FILTER_KINDS = listOf(AERO to "Aerochrome", BW_IR to "B&W", GOLD to "Gold")
@@ -43,6 +48,12 @@ object FilmResponse {
     const val LEAF_LO = 0.08f
     const val LEAF_HI = 0.42f
     const val DARK = 0.004f
+
+    /**
+     * Grain of the blue-recording layer under this response: loaded back to front, that layer lies behind the red and
+     * green ones and hardly any of its crystals catch light, so it has next to no grain (it showed as blue specks in the blacks).
+     */
+    fun blueGrain(kind: Int, amount: Float): Float = if (kind == REDSCALE_NEON) 1f - 0.9f * amount.coerceIn(0f, 1f) else 1f
 
     /** Estimated infrared of scene-linear light, in the same units (a neutral grey's infrared is its own level). */
     fun infrared(r: Float, g: Float, b: Float, leaf: Float): Float {

@@ -116,7 +116,7 @@ data class Recipe(
         // 1.5.102: the stock's own share of grain between its layers (blue grainiest in colour film).
         grainLayerR = StockPhysics.of(base)?.layerGrain?.get(0) ?: 1f,
         grainLayerG = StockPhysics.of(base)?.layerGrain?.get(1) ?: 1f,
-        grainLayerB = StockPhysics.of(base)?.layerGrain?.get(2) ?: 1f,
+        grainLayerB = (StockPhysics.of(base)?.layerGrain?.get(2) ?: 1f) * FilmResponse.blueGrain(response, responseAmount / 100f),
     )
 
     /** Compact text form, used for storage and share codes: "b=rich;c=1;m=0.2.0…". Defaults are omitted. */

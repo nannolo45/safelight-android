@@ -52,6 +52,33 @@ class Store(private val context: Context) {
         updateBundledLooks("packUpd1593", PACK_UPDATES_1593)
         editedLooksWb()
         autoWb15119()
+        addToPack("packAdd15185", "Safelight-infrared-and-odd-films.txt", listOf("Redscale 3900K"))
+    }
+    /**
+     * 1.5.185: looks added to a bundled pack [file] after it was seeded join its folder (and section subfolder) once. If
+     * the folder is gone they go in the library only; a look of that name stays as it is. A pack not seeded yet
+     * brings them itself.
+     */
+    private fun addToPack(pref: String, file: String, names: List<String>) {
+        if (prefs.getBoolean(pref, false)) return
+        try {
+            if (file in prefs.getString("packsSeeded", null).orEmpty().split(',')) {
+                val res = Recipe.parseShareCodes(context.assets.open("packs/$file").bufferedReader().use { it.readText() })
+                val lib = loadLibrary()
+                val have = lib.names().map { it.lowercase() }.toHashSet()
+                var changed = false
+                res.looks.forEachIndexed { i, (name, r) ->
+                    if (name !in names || name.lowercase() in have) return@forEachIndexed
+                    val e = lib.add(name, r)
+                    val top = lib.folders.firstOrNull { it.name == importFolderName(file) }
+                    val sub = top?.let { t -> lib.children(t.id).firstOrNull { it.name == res.sections.getOrNull(i) } }
+                    (sub ?: top)?.let { lib.addToFolder(it.id, e.id) }
+                    changed = true
+                }
+                if (changed) saveLibrary(lib)
+            }
+        } catch (e: Exception) { android.util.Log.w("Store", "pack additions", e) }
+        prefs.edit().putBoolean(pref, true).apply()
     }
     /**
      * 1.5.119 (Tom): "back to auto WB as default for stocks not explicitly daylight or night balanced". Built-in film
