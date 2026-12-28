@@ -1444,13 +1444,13 @@ class LabActivity : ComponentActivity() {
         // 1.5.117: print paper (PAPERS): the same negative printed on another paper.
         val own = ownPaper(r.base)
         if (own != null) {
-            panel.addView(Ui.caps(this, "Paper").apply { setPadding(0, dp(8f), 0, dp(6f)) })
+            panel.addView(Ui.caps(this, "Paper or scanner").apply { setPadding(0, dp(8f), 0, dp(6f)) })
             val cur = PAPERS.getOrNull(r.paper - 1) ?: own
             panel.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                 background = Ui.rounded(Ui.CHIP, dp(Ui.R_CONTROL).toFloat(), Ui.LINE, dp(1f)); setPadding(dp(12f), dp(6f), dp(12f), dp(6f))
                 addView(Ui.vstack(this@LabActivity).apply {
-                    addView(Ui.label(this@LabActivity, "Printed on", 11f, Ui.MUTED))
+                    addView(Ui.label(this@LabActivity, if (cur.id in SCANNERS) "Scanned like a lab does" else "Printed on", 11f, Ui.MUTED))
                     addView(TextView(this@LabActivity).apply { text = Tr.t(cur.name) + if (cur.id == own.id) "  ·  " + Tr.t("the film's own") else ""; textSize = 15f; setTextColor(Ui.PAPER); maxLines = 1 })
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 addView(TextView(this@LabActivity).apply { text = "▾"; textSize = 16f; setTextColor(Ui.ACCENT_TEXT) })

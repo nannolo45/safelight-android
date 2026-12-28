@@ -37,6 +37,33 @@ class Papers15117Test {
         }
     }
 
+    /** 1.5.190: the lab scanner tables: greys stay grey, Frontier has the deeper blacks and harder contrast. */
+    @Test fun scannersKeepGreysAndTheirCharacter() {
+        for (st in STOCKS) { if (ownPaper(st.id) == null) continue
+            for (fin in listOf(Luts.FINISH_SCAN, Luts.FINISH_PRINT)) {
+                val neg = own(st.id, fin)
+                fun at(scanner: String, stops: Float): FloatArray {
+                    val pr = File("src/main/assets/" + Luts.paperPath(st.id, scanner, false, fin)).inputStream().use { Lut.parsePaper(it) }
+                    val g = Lut.encodeIn(0.18f * Math.pow(2.0, stops.toDouble()).toFloat()); val d = FloatArray(3); neg.sampleOwn(g, g, g, d)
+                    return FloatArray(3).also { pr.sample(d[0], d[1], d[2], it) }
+                }
+                for (s in SCANNERS) {
+                    var prev = -1f
+                    for (i in -5..5) { val o = at(s, i.toFloat()); assertTrue("$s ${st.id} $i ${o.toList()}", o.max() - o.min() < 0.055f); assertTrue(o[1] > prev); prev = o[1] }
+                    assertEquals("$s ${st.id} mid", 0.49f, at(s, 0f)[1], 0.03f)
+                }
+                assertTrue(at("frontier", -4f)[1] < at("noritsu", -4f)[1] - 0.04f)
+                assertTrue(at("frontier", 1f)[1] - at("frontier", -1f)[1] > at("noritsu", 1f)[1] - at("noritsu", -1f)[1] + 0.08f)
+            }
+        }
+    }
+
+    @Test fun labScanPack() {
+        val p = Recipe.parseShareCodes(File("src/main/assets/packs/Safelight-lab-scans.txt").readText())
+        assertEquals(8, p.looks.size); assertEquals(0, p.skipped)
+        for ((n, r) in p.looks) assertEquals(n, if ("Frontier" in n) "frontier" else "noritsu", paperFor(r.base, r.paper))
+    }
+
     @Test fun recipeKeyAndLookup() {
         assertEquals(0, Recipe.decode("b=portra400")!!.paper)
         val r = Recipe(base = "portra400", paper = 7)
