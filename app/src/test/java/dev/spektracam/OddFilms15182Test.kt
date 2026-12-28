@@ -28,7 +28,7 @@ class OddFilms15182Test {
     @Test fun smartViewOfOddFilmsOnly() {
         val (_, lib) = library()
         val odd = StripViews.allLooks(lib).filter { it.recipe.response > 0 }.map { it.id }.toSet()
-        assertEquals(9, odd.size)
+        assertEquals(10, odd.size)
         fun ids(type: String) = StripViews.smartLooks(lib, SmartView("1", "Weird", StripViews.SRC_ALL, type, LookTypes.ANY, LookTypes.ANY)).map { it.id }.toSet()
         assertEquals(odd, ids(LookTypes.ODD))
         assertTrue(ids(LookTypes.STYLED).isNotEmpty() && ids(LookTypes.STYLED).none { it in odd })
@@ -40,7 +40,7 @@ class OddFilms15182Test {
         val views = StripViews.effective(emptyList(), lib, store.smartViews)
         val v = views.single { StripViews.name(it.id, lib, store.smartViews) == "Infrared and odd films" }
         assertTrue(v.on)
-        assertEquals(9, StripViews.source(lib, v.id).size)
+        assertEquals(10, StripViews.source(lib, v.id).size)
     }
 
     /** Six cells: no word may be cut, in any language (build/filmstrip/odd-*.png). */

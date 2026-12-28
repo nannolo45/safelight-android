@@ -15,3 +15,5 @@ sfl1:Infrared+Gold:b=portra400;g=17;ha=10;wb=0;ir=3
 sfl1:LomoChrome+Purple+400:b=portra400;g=30;gs=1;ha=10;wb=0;ir=4
 sfl1:LomoChrome+Turquoise+400:b=portra400;g=30;gs=1;ha=10;wb=0;ir=5
 sfl1:Redscale+200:b=gold200;g=25;ha=20;wb=0;ir=6
+# 1.5.185: exposed two stops under and lifted in the scan (p=2), white balance fixed at 3900 K.
+sfl1:Redscale+3900K:b=portra400;p=2;c=2;sa=2;g=32;ha=6;wb=6;wk=3900;ir=7

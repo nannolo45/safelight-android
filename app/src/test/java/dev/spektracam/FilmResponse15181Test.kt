@@ -24,7 +24,7 @@ class FilmResponse15181Test {
         for (i in FilmResponse.KINDS.indices) for (v in listOf(0.01f, 0.18f, 1f, 3f)) {
             val c = mix(i, v, v, v)
             assertEquals("kind $i at $v", v, lum(c), v * 0.01f)
-            if (i != FilmResponse.REDSCALE) for (k in 0..2) assertEquals("kind $i neutral", v, c[k], v * 1e-3f)
+            if (i != FilmResponse.REDSCALE && i != FilmResponse.REDSCALE_NEON) for (k in 0..2) assertEquals("kind $i neutral", v, c[k], v * 1e-3f)
         }
     }
 
@@ -46,7 +46,7 @@ class FilmResponse15181Test {
         assertFalse(Recipe(base = "portra400").encode().contains("ir="))
         assertEquals("an unknown response from a newer version falls back inside the list", FilmResponse.KINDS.lastIndex, Recipe.decode("b=portra400;ir=99")!!.response)
         val p = Recipe.parseShareCodes(ctx.assets.open("packs/Safelight-infrared-and-odd-films.txt").bufferedReader().readText())
-        assertEquals(9, p.looks.size); assertEquals(0, p.skipped)
+        assertEquals(10, p.looks.size); assertEquals(0, p.skipped)
         assertTrue(p.looks.all { it.second.response > 0 && LookTypes.odd(it.second) })
         assertEquals("Infrared and odd films", importFolderName("Safelight-infrared-and-odd-films.txt"))
     }
