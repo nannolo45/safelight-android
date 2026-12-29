@@ -647,7 +647,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         steps += ShootTour.Step("The look in use", "The film look on the picture now. Tap its name to open your looks.",
             target = { findViewById(R.id.lookBox) }, next = "Open the looks", onNext = { toggleMenu("looks", 'u') }, part = pLook)
         steps += if (store.looksLayout == "strip") ShootTour.Step("The film strip",
-            "Swipe sideways through your looks; the one in the middle is on. Swipe up or down for the next view.",
+            "Swipe sideways through your looks and tap one to use it. Swipe up or down for the next view.",
             target = { tray }, onEnter = { if (openMenu != "looks") openMenu("looks", 'u') }, part = pLook)
             else ShootTour.Step("Your looks", "Tap a look to use it. Settings › Looks chooses film strip, grid, row or list.", target = { tray }, onLeave = { closeMenu() }, part = pLook)
         // 1.5.157 (Tom: "a little explainer about each [starting favourite] in the tutorial (also regarding favorites in general)").
@@ -5088,8 +5088,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             if (i >= 0) sv.post { sv.scrollTo(0, ((i / across) - 1).coerceAtLeast(0) * rowH) }
             col.addView(sv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         } else {
-            // 1.5.104 (Tom: momentum swipe): every look of the set in one carousel; a fling runs on, and where it comes
-            // to rest it snaps to the look in the middle and puts it on.
+            // 1.5.104 (Tom: momentum swipe): every look of the set in one carousel; a fling runs on. 1.5.193 (Tom):
+            // scrolling only moves the strip; a look goes on with a tap, which also brings it to the middle.
             val cw = minOf(dp(96f), (avail / 4.6f).toInt()) - gap * 2
             val pitch = cw + gap * 2
             val pad = (avail - pitch) / 2
@@ -5104,14 +5104,16 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             }
             row.addView(View(this), LinearLayout.LayoutParams(pad, 1))
             scroller.addView(row)
-            scroller.onSettle = { x ->
-                val j = ((x + pitch / 2) / pitch).coerceIn(0, ls.size - 1)
-                if (x != j * pitch) scroller.smoothScrollTo(j * pitch, 0)
-                pick(j)
-            }
             scroller.onType = { dy -> stepStripView(dy) }
             val start = if (i < 0) 0 else i
-            scroller.post { scroller.scrollTo(start * pitch, 0) }
+            // The strip can now rest away from the look in use, so a rebuild (a favourite taken out, the phone turned) keeps
+            // its place. Opening the menu or changing look, view or filter starts at the look in use.
+            fun place() = "film|$view|$set|$light|$chroma|$markedLook"
+            val at = stripScroll[place()] ?: (start * pitch)
+            scroller.post {
+                scroller.scrollTo(at, 0)
+                scroller.setOnScrollChangeListener { _, x, _, _, _ -> stripScroll[place()] = x }
+            }
             col.addView(scroller, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
     }

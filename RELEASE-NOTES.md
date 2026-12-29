@@ -1,3 +1,3 @@
-Safelight 1.5.192
+Safelight 1.5.193
 
-- The grain in the viewfinder now looks like the grain in the saved photo seen at the same size. It used to be too strong and too sharp. Photos don't change.
+- Scrolling the looks strip no longer switches the look. It only moves the strip, and a look goes on when you tap it.

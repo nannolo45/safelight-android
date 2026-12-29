@@ -21,47 +21,30 @@ object StripPanel {
 
 /**
  * 1.5.104 (Tom: "a more fluid swipe… momentum"): the film strip as a carousel. It flings with momentum like any
- * sideways list; when it comes to rest (finger up, no movement) [onSettle] gets the scroll position so the caller
- * can snap to the nearest look and put it on. A mostly vertical swipe is not scrolled: it goes to [onType]
- * (+1 = up = next film type).
+ * sideways list. 1.5.193 (Tom: "it switches without me tapping on one"): scrolling only moves the strip, a look goes on
+ * with a tap. A mostly vertical swipe is not scrolled: it goes to [onType] (+1 = up = next film type); a swipe that
+ * started sideways stays sideways, so a finger drifting up or down doesn't change the view.
  */
 class StripScroller(c: Context) : HorizontalScrollView(c) {
-    var onSettle: ((Int) -> Unit)? = null
     var onType: ((Int) -> Unit)? = null
     private val slop = ViewConfiguration.get(c).scaledTouchSlop
     private val minSwipe = 36 * c.resources.displayMetrics.density
     private var x0 = 0f; private var y0 = 0f
     private var vertical = false
-    private var touching = false
-    private var lastX = -1
-    private val check = object : Runnable {
-        override fun run() {
-            if (touching) return
-            if (scrollX == lastX) onSettle?.invoke(scrollX) else { lastX = scrollX; postDelayed(this, 60) }
-        }
-    }
+    private var sideways = false
 
     init { isHorizontalScrollBarEnabled = false; overScrollMode = OVER_SCROLL_NEVER }
 
-    private fun armSettle() { removeCallbacks(check); lastX = -1; postDelayed(check, 60) }
-
-    override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
-        super.onScrollChanged(l, t, oldl, oldt)
-        if (!touching) armSettle()
-    }
-
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        when (ev.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { touching = true; vertical = false; x0 = ev.x; y0 = ev.y; removeCallbacks(check) }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { touching = false; armSettle() }
-        }
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) { vertical = false; sideways = false; x0 = ev.x; y0 = ev.y }
         return super.dispatchTouchEvent(ev)
     }
 
     private fun isVertical(ev: MotionEvent): Boolean {
-        if (!vertical && ev.actionMasked == MotionEvent.ACTION_MOVE) {
+        if (!vertical && !sideways && ev.actionMasked == MotionEvent.ACTION_MOVE) {
             val dx = abs(ev.x - x0); val dy = abs(ev.y - y0)
             if (dy > slop && dy > dx * 1.3f) { vertical = true; parent?.requestDisallowInterceptTouchEvent(true) }
+            else if (dx > slop) sideways = true
         }
         return vertical
     }
