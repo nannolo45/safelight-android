@@ -12,8 +12,8 @@ android {
         applicationId = "dev.spektracam"
         minSdk = 30
         targetSdk = 35
-        versionCode = 278
-        versionName = "1.5.192"
+        versionCode = 279
+        versionName = "1.5.193"
     }
 
     // One permanent key for every build, whichever machine builds it, so a new version always
