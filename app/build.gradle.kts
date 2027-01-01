@@ -5,6 +5,7 @@ plugins {
 
 android {
     namespace = "dev.spektracam"
+    buildFeatures { buildConfig = true }
     compileSdk = 35
 
     defaultConfig {
@@ -12,8 +13,8 @@ android {
         applicationId = "dev.spektracam"
         minSdk = 30
         targetSdk = 35
-        versionCode = 288
-        versionName = "1.5.202"
+        versionCode = 289
+        versionName = "1.5.203"
     }
 
     // One permanent key for every build, whichever machine builds it, so a new version always

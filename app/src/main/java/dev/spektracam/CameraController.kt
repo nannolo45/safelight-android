@@ -1441,20 +1441,18 @@ class CameraController(private val context: Context, private val listener: Liste
 
     /**
      * 1.5.195 (Tom: a cheaper live picture after some time unused): every second frame is used, so copying
-     * it and drawing the film on it halve (1.5.202: left out in [RawViewfinder], as the camera keeps giving 30). The exposure stays the same. Photo mode only.
+     * it and drawing the film on it halve (left out in [RawViewfinder]; 1.5.203: the sensor itself slows where it can). The exposure stays the same. Photo mode only.
      */
     @Volatile var viewFps = 30
         private set
-    /** 1.5.199: frames a second of the live picture ([ViewRate]). */
-    fun setViewFps(fps: Int) {
-        if (viewFps == fps) return
-        viewFps = fps; rawView?.fps = fps
+    @Volatile private var slowSensor = false
+    /** 1.5.199: frames a second of the live picture ([ViewRate]); [sensor]: the sensor may slow down with it. */
+    fun setViewFps(fps: Int, sensor: Boolean = false) {
+        if (viewFps == fps && slowSensor == sensor) return
+        slowSensor = sensor; viewFps = fps; rawView?.fps = fps
         handler?.post { if (session != null && video == null) updateRepeating() }
     }
     private fun viewFrameNs() = if (video == null) 1_000_000_000L / viewFps else 33_333_333L
-    /** 1.5.202, battery test: the slow rate asked of the camera's own auto-exposure range too, as it ignores the frame length. */
-    private var askSensor = false
-    fun slowSensor(on: Boolean) { handler?.post { if (askSensor != on) { askSensor = on; updateRepeating() } } }
     /** 1.5.201, battery test: the live picture without asking for the phone's own preview stream at all. */
     private var skipIdle = false
     fun withoutIdle(on: Boolean) { handler?.post { if (skipIdle != on) { skipIdle = on; updateRepeating() } } }
@@ -1764,8 +1762,11 @@ class CameraController(private val context: Context, private val listener: Liste
             applyCommon(b, preview = true)
             applyExposure(b, preview = true)
             if (vs != null) applyVideo(b, vs)
-            else if (askSensor) chars?.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)?.filter { it.upper == ViewRate.SLOW }?.maxByOrNull { it.lower }
-                ?.let { b.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it) }
+            // 1.5.203 (Tom's battery test: 79 mA less): the sensor slows too. Only with our own exposure: the phone's would
+            // take the longer frames for longer shutter times, and the photo with them.
+            else if (slowSensor && viewFps <= ViewRate.SLOW && b.get(CaptureRequest.CONTROL_AE_MODE) == CaptureRequest.CONTROL_AE_MODE_OFF)
+                ViewRate.sensorRange(chars?.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES).orEmpty().map { it.lower..it.upper })
+                    ?.let { b.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, android.util.Range(it.first, it.last)) }
             addNegative(b)
             applyFlashPreview(b)
             if (faceWanted && faceMode > 0 && !highSpeed) b.set(CaptureRequest.STATISTICS_FACE_DETECT_MODE, faceMode)

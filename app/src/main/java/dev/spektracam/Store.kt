@@ -506,6 +506,19 @@ class Store(private val context: Context) {
     var developLater: Boolean
         get() = prefs.getBoolean("developLater", false)
         set(v) = prefs.edit().putBoolean("developLater", v).apply()
+    // 1.5.203 (Tom: "a new section somewhere that holds a few battery saving measures", off by default): Settings › App.
+    /** The live picture drops to 15 frames a second while the phone reports severe heat. */
+    var slowWhenHot: Boolean
+        get() = prefs.getBoolean("slowWhenHot", false)
+        set(v) = prefs.edit().putBoolean("slowWhenHot", v).apply()
+    /** The live picture isn't cleaned of noise. */
+    var viewNoNr: Boolean
+        get() = prefs.getBoolean("viewNoNr", false)
+        set(v) = prefs.edit().putBoolean("viewNoNr", v).apply()
+    /** Seconds without use until the camera pauses. */
+    var restAfter: Int
+        get() = prefs.getInt("restAfter", 120).takeIf { it in RESTS } ?: 120
+        set(v) = prefs.edit().putInt("restAfter", v).apply()
     /** 1.5.49: minimum (slowest) auto shutter speed, ns; 0 = Auto. */
     var minShutter: Long
         get() = prefs.getLong("minShutter", 0L).takeIf { v -> MIN_SHUTTERS.any { it.second == v } } ?: 0L
@@ -908,6 +921,7 @@ class Store(private val context: Context) {
         /** The packs bundled since 1.5.53 (seeded under the old single flag). */
         val PACKS_1553 = listOf("Safelight-Leica-looks-v3.txt", "Safelight-film-pack-3.txt", "Safelight-film-pack-4.txt")
 
+        val RESTS = listOf(30, 60, 120, 300)
         /** 1.5.49: minimum shutter choices (label, ns); 0 = Auto (the app's own program: 1/60 s, then 1/30 s). */
         val MIN_SHUTTERS: List<Pair<String, Long>> = listOf("Auto" to 0L, "1/1000" to 1_000_000L, "1/500" to 2_000_000L, "1/250" to 4_000_000L,
             "1/125" to 8_000_000L, "1/60" to 16_666_667L, "1/30" to 33_333_333L, "1/15" to 66_666_667L)

@@ -309,11 +309,11 @@ class FilmRenderer(
     /** It ran on the last frame (false if its render target failed: the camera keeps its own NR). */
     @Volatile var nrWorking = false
         private set
-    /** 1.5.199, battery test: the live picture without its noise cleaning. */
-    @Volatile var testNoNr = false
+    /** The live picture without its noise cleaning: the battery test (1.5.199) and Settings › App › Battery saving (1.5.203). */
+    @Volatile var noNr = false
 
     /** Range sigma (camera codes) for [nrFs]: grows with the square root of ISO; 0 = off. */
-    private fun nrSigma(): Float = if (!ownNr || testNoNr) 0f else nrSigmaFor(frameIso) * (if (rawInput) maxOf(nrBoost, RAW_NR_BOOST) else nrBoost)
+    private fun nrSigma(): Float = if (!ownNr || noNr) 0f else nrSigmaFor(frameIso) * (if (rawInput) maxOf(nrBoost, RAW_NR_BOOST) else nrBoost)
     /**
      * 1.5.116 (Tom's 1.5.115 viewfinder next to Unspektrawesome's: ours ~1.5× noisier on the flat ceiling and wall):
      * the RAW viewfinder's log negative carries the same doubled noise as RAW video (see [nrBoost]).

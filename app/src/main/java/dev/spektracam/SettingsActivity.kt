@@ -331,6 +331,7 @@ class SettingsActivity : ComponentActivity() {
         steps += at("Video", "Format, frame rate, codec, film video from RAW, sound, stabilisation.", "video", "video", pD)
         val pA = "The app"
         steps += at("Tutorial", "This tour, What's new after an update, and the first setup again.", "more", "tutorial", pA)
+        steps += at("Battery saving", "A slower live picture when the phone is very hot, and more ways to save battery. All of it is your choice.", "more", "battery", pA)
         steps += at("Updates", "Safelight updates itself from GitHub: check here, or it checks when Settings opens.", "more", "updates", pA)
         steps += at("Safelight", "The version, Camera info and credits.", "more", "about", pA)
         steps += ShootTour.Step("That's it", "The tour is in Settings › App & Tutorial whenever you want it again.", next = "Back to the camera",
@@ -2788,10 +2789,23 @@ class SettingsActivity : ComponentActivity() {
     private fun more() {
         tutorial()
         appearance()
+        battery()
         updates()
         val c = card("about", "Safelight ${MainActivity.VERSION}")
         c.addView(flow(listOf(Ui.chip(this, "Camera info", false) { startActivity(Intent(this, CapabilitiesActivity::class.java)) }), contentW - dp(24f)))
         c.addView(note("Film simulation: spektrafilm by Andrea Volpato. 12 films from data by Fotufilm (MUAStudio Inc.) and Negs (Noah Haasis). LUTs licensed CC BY-SA 4.0.\nType: IBM Plex Sans and Plex Mono, SIL Open Font License. Camera themes use Google Fonts faces under the SIL Open Font License."))
+    }
+
+    /** 1.5.203 (Tom): measures against battery use, all off (or as before) until chosen. The figures are Tom's battery test. */
+    private fun battery() {
+        val c = card("battery", "Battery saving", "These change only the live picture, never your photos and videos. Safelight already slows the live picture when nobody touches or moves the phone.")
+        c.addView(switchRow("Slower live picture when very hot", store.slowWhenHot) { store.slowWhenHot = it })
+        c.addView(note("15 instead of 30 frames a second while the phone reports severe heat, in photo mode. Framing looks choppier, the phone uses about a third less and cools down sooner."))
+        c.addView(switchRow("Live picture without noise cleaning", store.viewNoNr) { store.viewNoNr = it })
+        c.addView(note("Saves about a tenth. The live picture looks noisier in low light."))
+        c.addView(sub("Pause the camera when unused for"))
+        c.addView(Ui.segmented(this, listOf("30 s", "1 min", "2 min", "5 min"), Store.RESTS.indexOf(store.restAfter)) { store.restAfter = Store.RESTS[it]; build() }, Ui.matchWrap())
+        c.addView(note("A tap starts it again. Two more things save battery, both in Photo › Development: Develop later, and Phone stream as the viewfinder."))
     }
 
     // ---- 1.5.133 (Tom): updates from GitHub releases, no manual APK download. ----

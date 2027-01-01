@@ -1958,3 +1958,15 @@ Battery test {1} of {2}: don't touch the phone	Тест батареи {1} из 
 The battery test starts when the photos are developed	Тест батареи начнётся, когда фото будут проявлены
 Tap here to stop	Нажмите здесь, чтобы остановить
 Battery test done. Tap to copy the result.	Тест батареи завершён. Нажмите, чтобы скопировать результат.
+Battery saving	Экономия батареи
+These change only the live picture, never your photos and videos. Safelight already slows the live picture when nobody touches or moves the phone.	Это меняет только живую картинку, но не фото и видео. Safelight и так замедляет её, когда телефон никто не трогает и не двигает.
+Slower live picture when very hot	Медленнее живая картинка при сильном нагреве
+15 instead of 30 frames a second while the phone reports severe heat, in photo mode. Framing looks choppier, the phone uses about a third less and cools down sooner.	15 кадров в секунду вместо 30, пока телефон сообщает о сильном нагреве, в режиме фото. Картинка менее плавная, телефон тратит примерно на треть меньше и быстрее остывает.
+Live picture without noise cleaning	Живая картинка без подавления шума
+Saves about a tenth. The live picture looks noisier in low light.	Экономит около десятой части. При слабом свете живая картинка шумнее.
+Pause the camera when unused for	Приостанавливать камеру без использования через
+1 min	1 мин
+2 min	2 мин
+5 min	5 мин
+A tap starts it again. Two more things save battery, both in Photo › Development: Develop later, and Phone stream as the viewfinder.	Касание запускает её снова. Батарею экономят ещё две настройки в разделе Фото › Проявка: «Проявить позже» и поток телефона как видоискатель.
+A slower live picture when the phone is very hot, and more ways to save battery. All of it is your choice.	Более медленная живая картинка, когда телефон сильно нагрет, и другие способы сберечь батарею. Всё на ваш выбор.

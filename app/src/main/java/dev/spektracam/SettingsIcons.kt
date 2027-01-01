@@ -12,7 +12,7 @@ object SettingsIcons {
         "focusaids" to R.drawable.ic_m_single, "lab" to R.drawable.ic_s_lab, "global" to R.drawable.ic_s_controls,
         "library" to R.drawable.ic_folder, "swipeviews" to R.drawable.ic_m_looks, "processing" to R.drawable.ic_m_raw, "training" to R.drawable.ic_books,
         "exposure" to R.drawable.ic_m_exp, "files" to R.drawable.ic_s_files, "video" to R.drawable.ic_m_video,
-        "creative" to R.drawable.ic_m_creative, "night" to R.drawable.ic_m_night, "about" to R.drawable.ic_info, "updates" to R.drawable.ic_update, "tutorial" to R.drawable.ic_info,
+        "creative" to R.drawable.ic_m_creative, "night" to R.drawable.ic_m_night, "about" to R.drawable.ic_info, "updates" to R.drawable.ic_update, "battery" to R.drawable.ic_c_battery, "tutorial" to R.drawable.ic_info,
         "appearance" to R.drawable.ic_c_palette, "develop" to R.drawable.ic_s_develop,
     )
 
@@ -39,6 +39,7 @@ object SettingsIcons {
 
     /** Labels that start with these words (they carry values or extra words after them). */
     private val PREFIX = listOf(
+        "Slower live picture" to R.drawable.ic_c_heat, "Live picture without noise" to R.drawable.ic_m_nr, "Pause the camera" to R.drawable.ic_m_slow,
         "Pre-flash" to R.drawable.ic_m_flash, "Stop recording" to R.drawable.ic_c_heat, "Min shutter" to R.drawable.ic_m_exp,
         "Mains lights" to R.drawable.ic_m_torch, "Noise reduction" to R.drawable.ic_m_nr, "Focus stack" to R.drawable.ic_cr_stack,
         "HDR bracket" to R.drawable.ic_cr_hdr, "Graduated ND" to R.drawable.ic_cr_gnd, "Bloom filter" to R.drawable.ic_cr_bloom, "Mist filter" to R.drawable.ic_cr_mist, "Live ND" to R.drawable.ic_cr_nd,
