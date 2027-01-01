@@ -97,7 +97,7 @@ class LabActivity : ComponentActivity() {
 
     private val cal by lazy {
         val neutral = true // 1.3.7: no longer a setting
-        Calibration.parse(store.prefs.getString((if (neutral) "caln7_" else "cal7_") + "back", null))
+        Calibration.parse(store.prefs.getString((if (neutral) "caln8_" else "cal7_") + "back", null))
     }
 
     /** A sample file plus how to turn it upright (rotation and mirror are in the file name). */

@@ -35,6 +35,9 @@ class CamDecode private constructor(val lin: Array<FloatArray>, val key: String)
         /** 1.5.27: the video negative's log curve ([NegLog]) as a decode table. */
         val NEGATIVE: CamDecode by lazy { CamDecode(Array(3) { FloatArray(256) { k -> NegLog.lin(k / 255f) } }, "neglog1") }
 
+        /** 1.5.206: a table worked out elsewhere ([ViewMatch.decode]). */
+        fun of(lin: Array<FloatArray>, key: String) = CamDecode(lin, key)
+
         fun parse(s: String): CamDecode? = try {
             val parts = s.trim().split(";")
             if (parts.size != 4 || parts[0] != "dec1") null

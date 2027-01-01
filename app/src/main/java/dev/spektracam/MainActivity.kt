@@ -827,7 +827,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 appendLine("camera: ${camera.diagInfo()}")
                 appendLine("neutral pipeline: $neutral · ${prefs.getString("neutralStatus", "?")}")
                 appendLine("calibration key $calKey")
-                for (k in listOf("caln7_back", "cal7_back", "caln7_front", "cal7_front")) appendLine("$k = ${prefs.getString(k, "none")}")
+                for (k in listOf("caln8_back", "caln8_front", "vmatch1_back", "vmatch1_front")) appendLine("$k = ${prefs.getString(k, "none")}")
                 appendLine("look: ${lib.active?.name ?: "none"} · ${lib.working}")
                 appendLine("now: " + camera.diagLast + " | " + renderer.diagLine())
                 appendLine("white balance: " + camera.wbDiag + " · look AutoWb ${"%.2f".format(renderer.autoWarm)}")
@@ -1048,6 +1048,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         stopEyeLoop()
         clearTracking()
         orientationListener?.disable()
+        matcher.save()
         camera.close()
         glView.onPause()
         super.onPause()
@@ -1056,6 +1057,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     override fun onDestroy() {
         shutterSound?.release(); shutterSound = null
         eyeDetector?.close()
+        matcher.release()
         camera.release()
         renderer.release()
         super.onDestroy()
@@ -1082,7 +1084,13 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     // ---------- CameraController.Listener ----------
 
     override fun onPreviewSize(width: Int, height: Int) = renderer.setBufferSize(width, height)
-    override fun onRawViewfinder(on: Boolean) { renderer.rawInput = on; renderer.look = look() }
+    override fun onRawViewfinder(on: Boolean) {
+        renderer.rawInput = on
+        // 1.5.206: the phone's stream is shown as the RAW would be; without RAW photos it stays like the phone's own pictures.
+        matcher.open(!on && !camera.phoneSession && (camera.matching || camera.inVideo), camera.matching, front, lens?.takeIf { !it.isMain }?.key)
+        renderer.look = look()
+    }
+    private val matcher by lazy { ViewMatcher(prefs, renderer, camera) }
     override fun onReopen() { reopenCamera() }
     /** Share cut from each end of the 4:3 RAW frame's short side for a video of [m]'s shape (16:9 → 0.125). */
     private fun rawVideoCrop(m: VideoMode): Float {
@@ -1097,8 +1105,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     // 1.3.16: caln6_. The caln5_ data was learned partly from 1.3.11–1.3.12 RAW photos, whose development subtracted
     // a bogus "flare" in dark scenes (yellow, too bright): the preview was being trained towards that.
     // 1.5.20: caln7_. Learned from the live preview (CalibrationSet), not from the phone's still JPEG.
+    // 1.5.206: caln8_. Since 1.5.115 the preview picture was often the RAW viewfinder's, in its log curve, read as the phone's.
     // 1.5.71: each lens learns its own (another lens has another sensor); the main cameras keep their old keys.
-    private val calKey get() = (if (neutral) "caln7_" else "cal7_") + (if (front) "front" else "back") +
+    private val calKey get() = (if (neutral) "caln8_" else "cal7_") + (if (front) "front" else "back") +
         (lens?.takeIf { !it.isMain }?.let { "_" + it.key } ?: "")
     private fun loadCalibration() = Calibration.parse(prefs.getString(calKey, null))
 
@@ -2603,7 +2612,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val go = Runnable { if (!done) { done = true; grabbing = false; super.startActivity(intent) } }
         val ev = renderer.sceneEv
         renderer.grabCamera = { bmp ->
-            try { store.saveViewfinder(bmp, ev) } catch (e: Exception) { }
+            try { store.saveViewfinder(renderer.plain(bmp), ev) } catch (e: Exception) { }
             runOnUiThread(go)
         }
         glView.postDelayed({ renderer.grabCamera = null; go.run() }, 500)
@@ -6072,7 +6081,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private val previewGrabs = java.util.concurrent.ConcurrentLinkedDeque<PreviewGrab>()
 
     private fun grabPreviewForCalibration() {
-        if (renderer.grabCamera != null) return
+        // 1.5.206: only the phone's stream can teach what the phone's stream needs.
+        if (renderer.grabCamera != null || renderer.rawInput) return
         val g = PreviewGrab(System.currentTimeMillis())
         previewGrabs.addLast(g)
         renderer.grabCamera = { bmp ->
@@ -6894,6 +6904,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             // 1.5.53 (Tom): Natural is the auto white balance by default; once, move anyone left on another choice to it.
             if (!p.getBoolean("awbNatural1553", false)) p.edit().putString("autoWb", "natural").putBoolean("awbNatural1553", true).apply()
             AutoExposure.protectHighlights = true
+            // 1.5.206 (Tom, 1 Jan: the viewfinder shouldn't rely on the RAW): Light for everyone, once; RAW sensor can be chosen again.
+            if (!p.getBoolean("lightView15206", false)) p.edit().putString("viewfinder", "phone").putBoolean("lightView15206", true).apply()
             AutoWb.strength = AutoWb.STRENGTHS.firstOrNull { it.first == p.getString("autoWb", "natural") }?.second ?: 0.6f
             RawDeveloper.shadingLumaOnly = p.getString("lensColour", "camera") == "luma"
             Luts.finish = Luts.finishFrom(p)

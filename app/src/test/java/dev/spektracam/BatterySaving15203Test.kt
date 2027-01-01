@@ -48,7 +48,7 @@ class BatterySaving15203Test {
         assertTrue(store.slowWhenHot); assertTrue(store.viewNoNr)
         // 1.5.204 (Tom): Develop later and the viewfinder live here too, the same settings as in Photo › Development.
         switch("Develop later").performClick(); assertTrue(store.developLater)
-        all(root).filterIsInstance<android.widget.TextView>().first { it.text.toString() == "Phone stream" }.performClick()
+        all(root).filterIsInstance<android.widget.TextView>().first { it.text.toString() == "Lightweight" }.performClick()
         assertEquals("phone", ctx.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getString("viewfinder", "raw"))
         a.pause().stop().destroy()
     }
