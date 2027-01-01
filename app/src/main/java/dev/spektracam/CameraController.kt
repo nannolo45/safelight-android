@@ -777,7 +777,8 @@ class CameraController(private val context: Context, private val listener: Liste
             rawView = rv
             stillTs.clear(); stillAwaiting = 0; heldRaw.clear()
             if (rv != null) {
-                idleReader = ImageReader.newInstance(previewSize.width, previewSize.height, ImageFormat.PRIVATE, 3,
+                val idle = if (smallIdle) pick43(map.getOutputSizes(SurfaceTexture::class.java), 640) else previewSize
+                idleReader = ImageReader.newInstance(idle.width, idle.height, ImageFormat.PRIVATE, 3,
                     android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE).also { ir ->
                     ir.setOnImageAvailableListener({ r -> while (true) { val img = try { r.acquireNextImage() } catch (e: Exception) { null } ?: break; img.close() } }, handler)
                 }
@@ -1441,14 +1442,17 @@ class CameraController(private val context: Context, private val listener: Liste
      * 1.5.195 (Tom: a cheaper live picture after some time unused): the sensor gives every second frame, so reading it,
      * copying it and drawing the film on it all halve. The exposure stays the same. Photo mode only.
      */
-    @Volatile var slowView = false
+    @Volatile var viewFps = 30
         private set
-    fun setSlowView(on: Boolean) {
-        if (slowView == on) return
-        slowView = on
+    /** 1.5.199: frames a second of the live picture ([ViewRate]). */
+    fun setViewFps(fps: Int) {
+        if (viewFps == fps) return
+        viewFps = fps
         handler?.post { if (session != null && video == null) updateRepeating() }
     }
-    private fun viewFrameNs() = if (slowView && video == null) 66_666_666L else 33_333_333L
+    private fun viewFrameNs() = if (video == null) 1_000_000_000L / viewFps else 33_333_333L
+    /** 1.5.199, battery test: the phone's own preview stream, which nobody looks at, at its smallest useful size. */
+    @Volatile var smallIdle = false
 
     val isManual get() = manualSensor && (manualExposureNs != null || manualIso != null)
 

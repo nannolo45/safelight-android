@@ -305,9 +305,11 @@ class FilmRenderer(
         private set
     /** 1.5.198: nobody is moving the phone: the noise cleaning takes every second sample (a little more noise left). */
     @Volatile var sparse = false
+    /** 1.5.199, battery test: the live picture without its noise cleaning. */
+    @Volatile var testNoNr = false
 
     /** Range sigma (camera codes) for [NR_FS]: grows with the square root of ISO; 0 = off. */
-    private fun nrSigma(): Float = if (!ownNr) 0f else nrSigmaFor(frameIso) * (if (rawInput) maxOf(nrBoost, RAW_NR_BOOST) else nrBoost)
+    private fun nrSigma(): Float = if (!ownNr || testNoNr) 0f else nrSigmaFor(frameIso) * (if (rawInput) maxOf(nrBoost, RAW_NR_BOOST) else nrBoost)
     /**
      * 1.5.116 (Tom's 1.5.115 viewfinder next to Unspektrawesome's: ours ~1.5× noisier on the flat ceiling and wall):
      * the RAW viewfinder's log negative carries the same doubled noise as RAW video (see [nrBoost]).
