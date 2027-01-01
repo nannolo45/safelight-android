@@ -379,7 +379,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         SystemBars.apply(this) { if (::pinnedBar.isInitialized) sizePreview() }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        store.seedBundledPacks(); store.updateBundledLooks(); lib = store.loadLibrary()
+        store.seedBundledPacks(); store.updateBundledLooks(); store.defaultViews15205(); store.twoFingers15205(); lib = store.loadLibrary()
         store.migrateFlashTiles()
         evThirds = prefs.getInt("ev3", 0).coerceIn(-9, 9)
         awbIndex = prefs.getInt("awb2", prefs.getInt("p_awb", 0)).coerceIn(0, AWB_MODES.lastIndex)
@@ -726,7 +726,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             target = { lensBtn?.takeIf { it.visibility == View.VISIBLE } }, part = pCtl)
         steps += ShootTour.Step("Photo or video", "Photo and video each keep their own boxes and quick menus.",
             target = { modeSwitchTop }, part = pCtl)
-        steps += ShootTour.Step("Flip", "Front or back camera. A two-finger sideways swipe does the same.", target = { findViewById(R.id.flip) }, part = pCtl)
+        steps += ShootTour.Step("Flip", "Front or back camera. A two-finger swipe up or down does the same.", target = { findViewById(R.id.flip) }, part = pCtl)
         steps += ShootTour.Step("Settings", "Everything else, including how to change all of the above. The last part of this tour goes there.", target = { findViewById(R.id.info) }, part = pCtl)
 
         // Part 3: gestures.
@@ -740,7 +740,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             ShootTour.Gesture('2', 1, Tr.t("Double-tap: {0}").replace("{0}", Tr.t(Controls.menuName(store.doubleTap)))),
             ShootTour.Gesture('r', 2, Tr.t("Two fingers sideways: {0}").replace("{0}", Tr.t(Controls.menuName(store.two('r'))))),
             ShootTour.Gesture('u', 2, Tr.t("Two fingers up or down: {0}").replace("{0}", Tr.t(Controls.menuName(store.two('u'))))),
-        ))
+        ), key = "twoFingers")
 
         // Part 4: exposure.
         steps += ShootTour.Step("Exposure and creative modes",
@@ -2264,7 +2264,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         fun cy(ev: MotionEvent) = (0 until ev.pointerCount).sumOf { ev.getY(it).toDouble() }.toFloat() / ev.pointerCount
         glView.setOnTouchListener { _, ev ->
             if (gndTouch(ev)) return@setOnTouchListener true
-            // 1.5.41 (Tom): two-finger swipes, as the phone is held: sideways = flip camera, up/down = photo / video.
+            // 1.5.41 (Tom): two-finger swipes, as the phone is held (since 1.5.205 by default up/down = flip camera, sideways = photo / video).
             if (ev.pointerCount > 1 || fingers > 1) {
                 when (ev.actionMasked) {
                     MotionEvent.ACTION_POINTER_DOWN -> if (fingers == 1) {

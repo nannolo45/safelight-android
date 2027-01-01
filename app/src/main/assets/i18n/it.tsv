@@ -556,7 +556,7 @@ swaps with {0}	si scambia con {0}
 Photo / Video switch in the top bar	Selettore Foto / Video nella barra in alto
 Shrink the live view above open menus	Rimpicciolisci l'anteprima sopra i menu aperti
 Gestures	Gesti
-Swipe on the preview in a direction to run that key's action; the centre is double tap. Long press is a hold on the preview. Tap a key, double-tap it to change it, hold and drag one key onto another to swap them. “Hold to compare” shows the photo without the look while you hold. Two fingers: each direction has its own action (sideways flips the camera and up / down switches photo / video unless you change them).	Scorri sull'anteprima in una direzione per eseguire l'azione di quel tasto; il centro è il doppio tocco. La pressione prolungata è tenere premuto sull'anteprima. Tocca un tasto, doppio tocco per cambiarlo, tieni premuto e trascina un tasto su un altro per scambiarli. “Tieni premuto per confrontare” mostra la foto senza il look finché tieni premuto. Due dita: ogni direzione ha la sua azione (di lato gira la fotocamera, su / giù passa da foto a video, se non le cambi).
+Swipe on the preview in a direction to run that key's action; the centre is double tap. Long press is a hold on the preview. Tap a key, double-tap it to change it, hold and drag one key onto another to swap them. “Hold to compare” shows the photo without the look while you hold. Two fingers: each direction has its own action (up / down flips the camera and sideways switches photo / video unless you change them).	Scorri sull'anteprima in una direzione per eseguire l'azione di quel tasto; il centro è il doppio tocco. La pressione prolungata è tenere premuto sull'anteprima. Tocca un tasto, doppio tocco per cambiarlo, tieni premuto e trascina un tasto su un altro per scambiarli. “Tieni premuto per confrontare” mostra la foto senza il look finché tieni premuto. Due dita: ogni direzione ha la sua azione (su / giù gira la fotocamera, di lato passa da foto a video, se non le cambi).
 HOLD	TIENI
 Long press	Pressione prolungata
 {0} runs	{0} esegue
@@ -1186,7 +1186,7 @@ Kept for the phone's own camera app	Riservate all'app fotocamera del telefono
 This phone doesn't let other apps open these lenses.	Questo telefono non lascia aprire questi obiettivi ad altre app.
 Allow the camera on the page before to also look for lenses the phone doesn't list.	Consenti la fotocamera nella pagina precedente per cercare anche gli obiettivi che il telefono non elenca.
 What this phone lets Safelight use. On the shoot screen, tap the 1× button next to the flip button for the next lens, or hold it to pick one. RAW, manual exposure, focus and flash follow each lens.	Ciò che questo telefono lascia usare a Safelight. Nella schermata di scatto tocca il pulsante 1× accanto a quello per girare la fotocamera per passare all'obiettivo successivo, o tienilo premuto per sceglierne uno. RAW, esposizione manuale, messa a fuoco e flash seguono ogni obiettivo.
-This phone lets apps use one camera on each side, so there is no lens button. Flip between back and front with the button at the top or a two-finger sideways swipe.	Questo telefono lascia usare alle app una fotocamera per lato, quindi non c'è il pulsante degli obiettivi. Passa tra posteriore e anteriore con il pulsante in alto o scorrendo di lato con due dita.
+This phone lets apps use one camera on each side, so there is no lens button. Flip between back and front with the button at the top or a two-finger swipe up or down.	Questo telefono lascia usare alle app una fotocamera per lato, quindi non c'è il pulsante degli obiettivi. Passa tra posteriore e anteriore con il pulsante in alto o scorrendo in su o in giù con due dita.
 Next lens	Obiettivo successivo
 Lens	Obiettivo
 This lens keeps its own auto exposure	Questo obiettivo mantiene la sua esposizione automatica
@@ -1683,7 +1683,7 @@ Right of the shutter	A destra dello scatto
 Far right	All'estrema destra
 Photo or video	Foto o video
 Flip	Gira
-Front or back camera. A two-finger sideways swipe does the same.	Fotocamera anteriore o posteriore. Uno scorrimento di lato con due dita fa lo stesso.
+Front or back camera. A two-finger swipe up or down does the same.	Fotocamera anteriore o posteriore. Uno scorrimento in su o in giù con due dita fa lo stesso.
 Everything else, including how to change all of the above. The last part of this tour goes there.	Tutto il resto, anche come cambiare tutto quanto sopra. L'ultima parte di questo giro va lì.
 Change them in Settings › Controls › Gestures.	Cambiali in Impostazioni › Comandi › Gesti.
 Open Settings	Apri le Impostazioni

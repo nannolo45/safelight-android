@@ -32,6 +32,8 @@ object LookTypes {
     fun viewName(v: String) = when (v) { VIEW_BASE -> "Base stocks"; VIEW_FAV -> "Favourites"; VIEW_RECENT -> "Recent"; VIEW_PHONE -> "Phone"; else -> "Film types" }
     /** 1.5.107 (Tom): each visible top-level folder of yours is a view too, after Recent ("folder:<id>"). */
     const val VIEW_FOLDER = "folder:"
+    /** 1.5.205 (Tom): the smart views every install starts with (StripViews.DEFAULT_SMARTS), by id. */
+    const val D_COLOUR = "dcol"; const val D_SLIDE = "dslide"; const val D_BW = "dbw"; const val D_CINE = "dcine"
     /** 1.5.107 (Tom): colour / black-and-white filter (ANY = both). */
     const val CHROMA_COLOUR = "col"; const val CHROMA_BW = "bw"
     fun chromaOk(k: Kind, chroma: String) = when (chroma) { CHROMA_COLOUR -> k.type != null && k.type != BW && k.type != PHONE; CHROMA_BW -> k.type == BW; else -> true }

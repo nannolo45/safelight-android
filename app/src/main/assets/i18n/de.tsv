@@ -556,7 +556,7 @@ swaps with {0}	tauscht mit {0}
 Photo / Video switch in the top bar	Umschalter Foto / Video in der oberen Leiste
 Shrink the live view above open menus	Livebild über offenen Menüs verkleinern
 Gestures	Gesten
-Swipe on the preview in a direction to run that key's action; the centre is double tap. Long press is a hold on the preview. Tap a key, double-tap it to change it, hold and drag one key onto another to swap them. “Hold to compare” shows the photo without the look while you hold. Two fingers: each direction has its own action (sideways flips the camera and up / down switches photo / video unless you change them).	Wische in eine Richtung über das Bild, um die Aktion dieser Taste auszuführen; die Mitte ist Doppeltippen. Langes Drücken ist ein Halten auf dem Bild. Tippe auf eine Taste, doppeltippe zum Ändern, halte und zieh eine auf eine andere, um sie zu tauschen. „Halten zum Vergleichen“ zeigt das Foto ohne Look, solange du hältst. Zwei Finger: Jede Richtung hat eine eigene Aktion (seitlich wechselt die Kamera, hoch / runter schaltet Foto / Video um, solange du nichts änderst).
+Swipe on the preview in a direction to run that key's action; the centre is double tap. Long press is a hold on the preview. Tap a key, double-tap it to change it, hold and drag one key onto another to swap them. “Hold to compare” shows the photo without the look while you hold. Two fingers: each direction has its own action (up / down flips the camera and sideways switches photo / video unless you change them).	Wische in eine Richtung über das Bild, um die Aktion dieser Taste auszuführen; die Mitte ist Doppeltippen. Langes Drücken ist ein Halten auf dem Bild. Tippe auf eine Taste, doppeltippe zum Ändern, halte und zieh eine auf eine andere, um sie zu tauschen. „Halten zum Vergleichen“ zeigt das Foto ohne Look, solange du hältst. Zwei Finger: Jede Richtung hat eine eigene Aktion (hoch / runter wechselt die Kamera, seitlich schaltet Foto / Video um, solange du nichts änderst).
 HOLD	HALTEN
 Long press	Lange drücken
 {0} runs	{0} löst aus
@@ -1186,7 +1186,7 @@ Kept for the phone's own camera app	Der eigenen Kamera-App des Telefons vorbehal
 This phone doesn't let other apps open these lenses.	Dieses Telefon lässt andere Apps diese Objektive nicht öffnen.
 Allow the camera on the page before to also look for lenses the phone doesn't list.	Erlaube auf der vorigen Seite die Kamera, um auch nach Objektiven zu suchen, die das Telefon nicht auflistet.
 What this phone lets Safelight use. On the shoot screen, tap the 1× button next to the flip button for the next lens, or hold it to pick one. RAW, manual exposure, focus and flash follow each lens.	Was dieses Telefon Safelight nutzen lässt. Tippe auf dem Aufnahmebildschirm auf die 1×-Taste neben der Wechseltaste für das nächste Objektiv, oder halte sie, um eins zu wählen. RAW, manuelle Belichtung, Fokus und Blitz folgen dem jeweiligen Objektiv.
-This phone lets apps use one camera on each side, so there is no lens button. Flip between back and front with the button at the top or a two-finger sideways swipe.	Dieses Telefon gibt Apps eine Kamera pro Seite, daher gibt es keine Objektivtaste. Wechsle zwischen Rück- und Frontkamera mit der Taste oben oder durch seitliches Wischen mit zwei Fingern.
+This phone lets apps use one camera on each side, so there is no lens button. Flip between back and front with the button at the top or a two-finger swipe up or down.	Dieses Telefon gibt Apps eine Kamera pro Seite, daher gibt es keine Objektivtaste. Wechsle zwischen Rück- und Frontkamera mit der Taste oben oder durch Wischen nach oben oder unten mit zwei Fingern.
 Next lens	Nächstes Objektiv
 Lens	Objektiv
 This lens keeps its own auto exposure	Dieses Objektiv behält seine eigene Belichtungsautomatik
@@ -1683,7 +1683,7 @@ Right of the shutter	Rechts vom Auslöser
 Far right	Ganz rechts
 Photo or video	Foto oder Video
 Flip	Wechseln
-Front or back camera. A two-finger sideways swipe does the same.	Front- oder Rückkamera. Seitliches Wischen mit zwei Fingern tut dasselbe.
+Front or back camera. A two-finger swipe up or down does the same.	Front- oder Rückkamera. Wischen nach oben oder unten mit zwei Fingern tut dasselbe.
 Everything else, including how to change all of the above. The last part of this tour goes there.	Alles andere, auch wie du all das oben änderst. Der letzte Teil dieses Rundgangs führt dorthin.
 Change them in Settings › Controls › Gestures.	Ändere sie in Einstellungen › Bedienung › Gesten.
 Open Settings	Einstellungen öffnen

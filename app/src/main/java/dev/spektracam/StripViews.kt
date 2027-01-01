@@ -41,6 +41,34 @@ object StripViews {
     fun all(lib: LookLibrary, smarts: List<SmartView>): List<String> =
         LookTypes.VIEWS + lib.visibleFolders().filter { !it.builtIn }.map { LookTypes.VIEW_FOLDER + it.id } + smarts.map { SMART + it.id }
 
+    /** 1.5.205 (Tom's own set, now everyone's): film looks by kind. */
+    val DEFAULT_SMARTS = listOf(
+        SmartView(LookTypes.D_COLOUR, "Colour", SRC_ALL, LookTypes.ANY, LookTypes.ANY, LookTypes.CHROMA_COLOUR, 0xFF7FC8A0.toInt()),
+        SmartView(LookTypes.D_SLIDE, "Slide", SRC_ALL, LookTypes.SLIDE, LookTypes.ANY, LookTypes.ANY, 0xFF5FC4C9.toInt()),
+        SmartView(LookTypes.D_BW, "B&W", SRC_ALL, LookTypes.ANY, LookTypes.ANY, LookTypes.CHROMA_BW, 0xFFD9D4C7.toInt()),
+        SmartView(LookTypes.D_CINE, "Cine", SRC_ALL, LookTypes.CINE, LookTypes.ANY, LookTypes.ANY, 0xFFA58BE0.toInt()))
+
+    /** Folders that are on as views from the start; every other folder starts switched off. */
+    private fun defaultFolders(lib: LookLibrary) = Store.VIEW_PACKS.mapNotNull { f ->
+        lib.visibleFolders().firstOrNull { !it.builtIn && it.name == importFolderName(f) }?.let { LookTypes.VIEW_FOLDER + it.id }
+    }
+
+    /**
+     * 1.5.205 (Tom): the views an install starts with, for photo and video alike: Favourites, Recent, Phone, Colour,
+     * Slide, B&W, Cine, Infrared and odd films, Lab scans, Base stocks. Film types and the other folders wait, off.
+     */
+    fun defaults(lib: LookLibrary, smarts: List<SmartView>): List<Item> {
+        val on = listOf(LookTypes.VIEW_FAV, LookTypes.VIEW_RECENT, LookTypes.VIEW_PHONE) + smarts.map { SMART + it.id } + defaultFolders(lib) + LookTypes.VIEW_BASE
+        return on.map { Item(it, true) } + all(lib, smarts).filter { it !in on }.map { Item(it, false) }
+    }
+
+    /** A list someone arranged, kept as it is, with the folders that aren't on by default switched off. */
+    fun foldersOff(items: List<Item>, lib: LookLibrary): List<Item> {
+        val keep = defaultFolders(lib)
+        val out = items.map { if (it.id.startsWith(LookTypes.VIEW_FOLDER) && it.id !in keep) it.copy(on = false) else it }
+        return if (out.any { it.on }) out else items
+    }
+
     /** The stored list brought up to date: gone views out, new ones added at the end, switched on. */
     fun effective(stored: List<Item>, lib: LookLibrary, smarts: List<SmartView>): List<Item> {
         val all = all(lib, smarts)
@@ -52,7 +80,8 @@ object StripViews {
 
     fun name(id: String, lib: LookLibrary, smarts: List<SmartView>): String = when {
         id.startsWith(LookTypes.VIEW_FOLDER) -> lib.folderById(id.removePrefix(LookTypes.VIEW_FOLDER))?.name ?: ""
-        id.startsWith(SMART) -> smartOf(id, smarts)?.name ?: ""
+        // 1.5.205: the built-in smart views follow the app's language until renamed.
+        id.startsWith(SMART) -> smartOf(id, smarts)?.let { v -> if (DEFAULT_SMARTS.any { it.id == v.id && it.name == v.name }) Tr.t(v.name) else v.name } ?: ""
         else -> Tr.t(LookTypes.viewName(id))
     }
 

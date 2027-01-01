@@ -913,7 +913,7 @@ class SettingsActivity : ComponentActivity() {
 
         // Gestures: the swipes as a d-pad, double tap in the middle, and long press.
         quick()
-        val g = card("gestures", "Gestures", "Swipe on the preview in a direction to run that key's action; the centre is double tap. Long press is a hold on the preview. Tap a key, double-tap it to change it, hold and drag one key onto another to swap them. “Hold to compare” shows the photo without the look while you hold. Two fingers: each direction has its own action (sideways flips the camera and up / down switches photo / video unless you change them).")
+        val g = card("gestures", "Gestures", "Swipe on the preview in a direction to run that key's action; the centre is double tap. Long press is a hold on the preview. Tap a key, double-tap it to change it, hold and drag one key onto another to swap them. “Hold to compare” shows the photo without the look while you hold. Two fingers: each direction has its own action (up / down flips the camera and sideways switches photo / video unless you change them).")
         val actions = { mapOf('u' to store.dpad('u'), 'r' to store.dpad('r'), 'd' to store.dpad('d'), 'l' to store.dpad('l'), 'c' to store.doubleTap) }
         fun keyAction(k: Char) = when (k) { 'c' -> store.doubleTap; 'h' -> store.longPress; in "URDL" -> store.two(k.lowercaseChar()); else -> store.dpad(k) }
         fun setKey(k: Char, id: String) = when (k) { 'c' -> store.doubleTap = id; 'h' -> store.longPress = id; in "URDL" -> store.setTwo(k.lowercaseChar(), id); else -> store.setDpad(k, id) }
