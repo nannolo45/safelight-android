@@ -1,6 +1,6 @@
-Safelight 1.5.194
+Safelight 1.5.195
 
-- Several photos in quick succession no longer run the phone out of memory and close the app while they are developed.
-- If the next photo has to wait for memory, your tap is kept and taken a moment later.
-- Photos waiting in a series are developed once. They used to be developed a second time at a smaller size just for the gallery preview.
-- After 2 minutes without a touch the camera pauses and the screen may go dark. Tap, or press a volume key, to continue.
+- Taking photos comes first: in a fast series development stops at once and carries on by itself when you pause. The photos wait in storage, each with the look and settings it was shot with.
+- Quick shots no longer wait for a photo that is being developed.
+- If photos are still undeveloped half an hour after you leave the camera, a reminder appears. Tap it to develop them as they were shot.
+- The live picture runs at half the frames after 15 seconds without a touch or moving the phone, to save battery.

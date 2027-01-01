@@ -506,7 +506,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         }
         super.onResume()
         resumed = true
-        endRest()
+        endRest(); touched()
         Themes.apply(this, shoot = true)
         // 1.2.9: the language was changed in Settings: build the screen again in it.
         if (Tr.lang != trLang || themeAtCreate != Themes.current.id + "|" + Fonts.chosen + "|" + Themes.current.accent) { recreate(); return }
@@ -539,6 +539,11 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         glView.postDelayed(watchTick, ViewfinderWatch.TICK_MS)
         applyFaceAf()
         setupDiag()
+        watchMotion(true)
+        // 1.5.195: the waiting photos go on by themselves here ([applyDevelopLater]), each with the look and settings it was
+        // shot with; under Develop later a tap on the reminder starts them.
+        DevelopReminder.cancel(this)
+        if (intent?.getBooleanExtra(DevelopReminder.EXTRA, false) == true) { intent.removeExtra(DevelopReminder.EXTRA); if (store.developLater) developWaiting() }
     }
 
     // ---------- 1.5.134 (Tom: "guides the user after the setup to show them around the app"): the walk ----------
@@ -549,6 +554,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(WhatsNew.EXTRA, false)) { setIntent(intent); WhatsNew.request(this) }
+        if (intent.getBooleanExtra(DevelopReminder.EXTRA, false)) setIntent(intent)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -860,12 +866,38 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private fun inUse() = capturing || burstLeft > 0 || recorder != null || night != null || composite != null || timerJob != null ||
         camera.inFlightCount > 0 || unsaved > 0 || (pending > 0 && !DevelopJobs.hold) || tour != null || screenTorchView != null
 
+    // 1.5.195 (Tom: approximate the live picture more after a time without use): half the frames while nobody touches the
+    // phone and it is held still or lies there; a touch or turning it brings them back at once.
+    private var lastTouch = android.os.SystemClock.uptimeMillis()
+    private var lastTurn = 0L
+    private val motion = object : android.hardware.SensorEventListener {
+        override fun onSensorChanged(e: android.hardware.SensorEvent) {
+            val w = e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]
+            if (w > TURN * TURN) { lastTurn = android.os.SystemClock.uptimeMillis(); camera.setSlowView(false) }
+        }
+        override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) {}
+    }
+    private var motionOn = false
+    private fun watchMotion(on: Boolean) {
+        if (motionOn == on) return
+        val sm = getSystemService(SENSOR_SERVICE) as? android.hardware.SensorManager ?: return
+        motionOn = if (on) sm.getDefaultSensor(android.hardware.Sensor.TYPE_GYROSCOPE)?.let { sm.registerListener(motion, it, android.hardware.SensorManager.SENSOR_DELAY_NORMAL) } ?: false
+            else { sm.unregisterListener(motion); false }
+    }
+    private fun touched() {
+        lastUse = android.os.SystemClock.uptimeMillis(); lastTouch = lastUse
+        if (::camera.isInitialized) camera.setSlowView(false)
+    }
+    private fun viewIdle(now: Long) = now - maxOf(lastTouch, lastTurn) > SLOW_VIEW_MS && !store.videoOn && store.creative == "off" &&
+        !capturing && burstLeft == 0 && night == null && composite == null && timerJob == null && tour == null
+
     /** Camera off; the screen may go dark after the phone's own time. */
     private fun rest() {
         if (resting) return
         resting = true
         stopEyeLoop(); cameraUp = false; syncQr(); viewWatch.disarm()
         overlay.resumed = false
+        watchMotion(false)
         camera.close()
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val t = TextView(this).apply {
@@ -887,6 +919,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     private fun wake() {
         endRest()
+        watchMotion(resumed)
         overlay.resumed = resumed
         maybeStartCamera()
         applyFaceAf()
@@ -895,13 +928,15 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     /** The touch that wakes the camera does nothing else. */
     private var wakeTouch = false
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        lastUse = android.os.SystemClock.uptimeMillis()
+        touched()
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) { wakeTouch = resting; if (resting) wake() }
         return if (wakeTouch) true else super.dispatchTouchEvent(ev)
     }
 
     override fun onPause() {
         endScreenFlash()
+        watchMotion(false)
+        if (unsaved > 0 || ShotStore.list(ShotStore.root(this)).isNotEmpty()) DevelopReminder.schedule(this)
         resumed = false; syncScreenTorch()
         cameraUp = false; phoneSwitching = false; syncQr()
         viewWatch.disarm(); viewRepair = false; glView.removeCallbacks(watchTick)
@@ -928,7 +963,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        lastUse = android.os.SystemClock.uptimeMillis()
+        touched()
         if (resting && (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP)) { wake(); return true }
         if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
             if (event?.repeatCount == 0) shutterPressed()
@@ -1090,7 +1125,13 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     /** Bytes of the last RAW taken (a 12.6 MP frame until there is one). */
     private var rawBytes = 25L shl 20
     /** 1.5.194: shots that fit in memory now ([DevelopJobs.maxUnsaved]). */
-    private fun roomForShots() = DevelopJobs.maxUnsaved(Runtime.getRuntime().maxMemory(), rawBytes, DevelopProgress.step != null, DevelopProgress.crystal)
+    private fun roomForShots(beside: Boolean = DevelopProgress.step != null && !DevelopJobs.stoppable) =
+        DevelopJobs.maxUnsaved(Runtime.getRuntime().maxMemory(), rawBytes, beside, DevelopProgress.crystal)
+
+    /** 1.5.195 (Tom: no delay in a series): a development in the way of this shot gives its memory back and starts again later. */
+    private fun makeRoom() {
+        if (DevelopJobs.stoppable && DevelopProgress.step != null && unsaved + camera.inFlightCount + 1 > roomForShots(beside = true)) DevelopJobs.stop = true
+    }
 
     private fun shutterBlock(): String? = when {
         savingFull() -> "Saving the last photos…"
@@ -1265,6 +1306,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         if (shot.stamp == null) shot.stamp = uniqueStamp(shot.takenAt)
         if (shot.raw != null && shot.previewGrab == null && !shot.flashLit) shot.previewGrab = takePreviewGrab(shot.takenAt)
         shot.raw?.let { if (it.data.isNotEmpty()) rawBytes = it.data.size * 2L }
+        // 1.5.195: only the first photos of the queue keep the viewfinder copy that trains the preview.
+        if (pending >= DevelopJobs.PIPELINE) { shot.previewGrab?.recycle(); shot.previewGrab = null }
         pending++
         updateBusy()
         // 1.5.125 (Tom: "Development failed: job was cancelled"): development ran in the screen's own scope, so anything
@@ -1276,6 +1319,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val grab = shot.previewGrab
         unsaved++
         val side = DevelopJobs.scope.async(Dispatchers.Main) {
+            var kept: java.io.File? = null
             try {
                 DevelopJobs.saving.withLock {
                     withContext(Dispatchers.IO) {
@@ -1283,13 +1327,20 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                             catch (t: Throwable) { Log.e(TAG, "photo not saved first, developing from memory", t); null }
                         if (dir != null) shot.release()  // not held in memory while it waits its turn
                         saved.complete(dir)
-                        if (dir != null) publishSide(dir, ShotStore.read(dir), again = false)
+                        kept = dir
                     }
                 }
-            } catch (t: Throwable) { Log.w(TAG, "side files", t) } finally {
+            } catch (t: Throwable) { Log.w(TAG, "saving", t) } finally {
                 saved.complete(null)
                 unsaved--
                 updateBusy()
+            }
+            // 1.5.195: the copies for the user's folders are made after the series, so they don't slow the next shots' saving.
+            kept?.let { dir ->
+                try {
+                    DevelopJobs.awaitCalm()
+                    DevelopJobs.publishing.withLock { withContext(Dispatchers.IO) { publishSide(dir, ShotStore.read(dir), again = false) } }
+                } catch (t: Throwable) { Log.w(TAG, "side files", t) }
             }
         }
         DevelopJobs.scope.launch(Dispatchers.Main) {
@@ -1374,11 +1425,13 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             if (DevelopJobs.hold && !now) { side?.await(); return }
             var left = false
             val done = developQueue.withLock {
+                while (true) {
                 DevelopJobs.awaitCalm()
                 // 1.5.194: shots still in memory go to storage first if they wouldn't fit beside a development.
                 while (unsaved > DevelopJobs.maxUnsaved(Runtime.getRuntime().maxMemory(), rawBytes, developing = true, crystal = true)) withContext(Dispatchers.Default) { delay(50) }
                 if (DevelopJobs.hold && !now) return@withLock null.also { left = true }
-                try { withContext(Dispatchers.Default) {
+                DevelopJobs.stop = false; DevelopJobs.stoppable = true
+                try { return@withLock withContext(Dispatchers.Default) {
                     if (ShotStore.tries(dir) >= ShotStore.MAX_TRIES) { side?.await(); rescue(dir); return@withContext null }
                     ShotStore.addTry(dir)
                     val job = ShotStore.read(dir)
@@ -1399,7 +1452,13 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     val r = developAndSave(job.shot, job.recipe, job.title, job.look, false, false, optionsOf(job), saveSample = false, into = entry)
                     ShotStore.markDeveloped(dir)
                     Triple(r.first, r.second, job.calKey)
-                } } finally { DevelopProgress.clear() }
+                } } catch (m: MakeRoom) {
+                    // 1.5.195: its memory went to new shots; it starts again after the series.
+                    Log.i(TAG, "development of ${dir.name} stopped for new shots")
+                    withContext(Dispatchers.IO) { ShotStore.undoTry(dir) }
+                } finally { DevelopJobs.stoppable = false; DevelopJobs.stop = false; DevelopProgress.clear() }
+                }
+                @Suppress("UNREACHABLE_CODE") null
             }
             side?.await()
             if (left) return
@@ -5814,6 +5873,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             glView.postDelayed(this, ViewfinderWatch.TICK_MS)
             if (resting) return
             val t = android.os.SystemClock.uptimeMillis()
+            camera.setSlowView(viewIdle(t))
             if (inUse()) lastUse = t else if (t - lastUse > REST_MS) { rest(); return }
             val busy = capturing || burstLeft > 0 || recorder != null || night != null || composite != null || camera.inFlightCount > 0
             if (!viewWatch.stalled(android.os.SystemClock.uptimeMillis(), renderer.lastFrameAt, busy)) return
@@ -5873,6 +5933,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         heldTapAt = 0L
         val press = android.os.SystemClock.uptimeMillis()
         DevelopJobs.pressed(press)
+        makeRoom()
         shutterFeedback()
         if (front && !screenFlashWillFire()) screenFlashDiag = "not fired at ${SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())}: mode ${store.screenFlash}, drive ${store.drive}, video ${store.videoOn}, scene EV ${"%.1f".format(Locale.US, renderer.sceneEv)}"
         glView.animate().alpha(0.2f).setDuration(60).withEndAction { glView.animate().alpha(1f).setDuration(160).start() }.start()
@@ -6298,7 +6359,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             iso = ((shot.iso ?: 100) / effective).toFloat(),
             gnd = shot.gnd, gndRotation = opts.cond?.sensorOrientation ?: camInfo?.sensorOrientation ?: 90, diffuse = shot.diffuse,
             crystal = crystal, crystalBw = recipe.base in BW_STOCKS, crystalStock = recipe.base,
-            progress = if (report) DevelopProgress::part else null, step = if (report) DevelopProgress::at else null, dropSamples = drop)
+            progress = if (report) DevelopProgress::part else null, step = if (report) DevelopProgress::at else null, dropSamples = drop,
+            check = if (drop && report) DevelopJobs::checkStop else null)
     }
 
     /** How bright the scene was (from the metered exposure, before any manual change), EV. */
@@ -6789,6 +6851,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         private const val HELD_TAP_MS = 2500L
         /** 1.5.194: no touch, key or photo for this long: the camera rests. */
         private const val REST_MS = 120_000L
+        /** 1.5.195: no touch and no turning of the phone for this long: half the viewfinder frames. */
+        private const val SLOW_VIEW_MS = 15_000L
+        /** Turning faster than this (rad/s, ~12°/s) is framing, not hand shake. */
+        private const val TURN = 0.2f
         /** 1.5.45 Live ND: frames waiting to be merged before further ones are dropped (each ~24 MB). */
         private const val MAX_BACKLOG = 8
         /** A control the picked look has no use for. */

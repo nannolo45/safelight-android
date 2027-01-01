@@ -75,6 +75,8 @@ object ShotStore {
 
     fun tries(dir: File): Int = File(dir, "tries").length().toInt()
     fun addTry(dir: File) = File(dir, "tries").appendBytes(byteArrayOf(1))
+    /** 1.5.195: a start that was stopped to make room for new shots ([MakeRoom]) doesn't count. */
+    fun undoTry(dir: File) { val n = tries(dir); if (n > 0) File(dir, "tries").writeBytes(ByteArray(n - 1) { 1 }) }
 
     /**
      * Saves [job] under [root] and returns its folder; throws (leaving nothing behind) if it can't.
@@ -220,6 +222,9 @@ object ShotStore {
     private fun DataInputStream.floats() = FloatArray(readInt()).also { for (k in it.indices) it[k] = readFloat() }
 }
 
+/** 1.5.195: thrown inside a development that gives its memory back to a running series; it starts again afterwards. */
+class MakeRoom : RuntimeException("stopped for new shots")
+
 /** 1.5.125: photo development outlives the shoot screen (one queue for the whole app). */
 object DevelopJobs {
     val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob())
@@ -227,6 +232,9 @@ object DevelopJobs {
     val queue = kotlinx.coroutines.sync.Mutex()
     /** 1.5.146: photos are saved one at a time, independent of [queue]. */
     val saving = kotlinx.coroutines.sync.Mutex()
+
+    /** 1.5.195: copies for the user's folders (DNG, phone JPEG) are made one photo at a time. */
+    val publishing = kotlinx.coroutines.sync.Mutex()
 
     /** 1.5.147: quick gallery pictures are made one at a time, also while a photo develops. */
     val previews = kotlinx.coroutines.sync.Mutex()
@@ -248,13 +256,28 @@ object DevelopJobs {
     /** "Develop now" was tapped: the waiting photos are developed until none is left, then [hold] is back. */
     @Volatile var running = false
 
+    /**
+     * 1.5.195 (Tom: "no more than 3 photos at once in the pipeline"): one photo develops and at most two more have
+     * anything in memory for it; the others are only files until their turn.
+     */
+    const val PIPELINE = 3
+
+    /** A development that can be stopped and started again is running / was asked to stop. */
+    @Volatile var stoppable = false
+    @Volatile var stop = false
+    fun checkStop() { if (stop) throw MakeRoom() }
+
     /** True once per process: leftovers of an earlier one may be cleared. */
     private val fresh = java.util.concurrent.atomic.AtomicBoolean(true)
     fun firstStart() = fresh.compareAndSet(true, false)
 
     @Volatile private var lastPress = 0L
     @Volatile private var pressBefore = 0L
-    fun pressed(now: Long) { pressBefore = lastPress; lastPress = now }
+    fun pressed(now: Long) {
+        pressBefore = lastPress; lastPress = now
+        // 1.5.195 (Tom: capturing comes first, development can be resumed later): a series stops the one that is running.
+        if (stoppable && waitMs(now) > 0L) stop = true
+    }
 
     /**
      * How long development should still wait at [now]: during a series (presses under [SERIES_MS] apart) the next photo
@@ -272,9 +295,9 @@ object DevelopJobs {
     }
 
     const val SERIES_MS = 3000L
-    const val CALM_MS = 1500L
-    /** Shots that may be waiting to be written at once (each holds its RAW in memory). */
-    const val MAX_UNSAVED = 4
+    const val CALM_MS = 3000L
+    /** Shots that may be waiting to be written at once (each holds its RAW in memory), however much memory there is. */
+    const val MAX_UNSAVED = 12
 
     /**
      * 1.5.194 (Tom: closed after five photos in a row, while they were queued): how many shots fit in memory at once

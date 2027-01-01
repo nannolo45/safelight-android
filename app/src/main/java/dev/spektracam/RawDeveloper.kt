@@ -206,6 +206,8 @@ object RawDeveloper {
         step: ((DevelopStep) -> Unit)? = null,
         /** 1.5.194: the samples are safe on disk: free them as soon as they have been read. */
         dropSamples: Boolean = false,
+        /** 1.5.195: called often from the working threads; throws to give the development up ([MakeRoom]). */
+        check: (() -> Unit)? = null,
     ): Result {
         val w = frame.w
         val h = frame.h
@@ -215,6 +217,7 @@ object RawDeveloper {
         val hot = suppressHotPixels(cfa, w, h)
         if (hot > 0) android.util.Log.i("RawDeveloper", "hot photosites trimmed: $hot")
 
+        check?.invoke()
         step?.invoke(DevelopStep.LIGHT)
         // Low-res linear image (8×8 blocks) for exposure matching and halation.
         val f = 8
@@ -281,7 +284,7 @@ object RawDeveloper {
                 demosaic(cfa, frame.cfaColor, w, h, x, y, c)
                 0.2126f * (m[0] * c[0] + m[1] * c[1] + m[2] * c[2]) + 0.7152f * (m[3] * c[0] + m[4] * c[1] + m[5] * c[2]) +
                     0.0722f * (m[6] * c[0] + m[7] * c[1] + m[8] * c[2]) - flare
-            }, { x, y, lum -> nr.lumaSigma(x, y, lum) }, boost, nrKeep)
+            }, { x, y, lum -> nr.lumaSigma(x, y, lum) }, boost, nrKeep, check)
         } else null
         // 1.2.8: colour noise by wavelets too (half resolution), replacing the 8×8-block colour pull.
         val chroma: ChromaDenoise.Planes? = if (nr.active) {
@@ -292,8 +295,9 @@ object RawDeveloper {
                 c[0] = m[0] * cam[0] + m[1] * cam[1] + m[2] * cam[2] - flare
                 c[1] = m[3] * cam[0] + m[4] * cam[1] + m[5] * cam[2] - flare
                 c[2] = m[6] * cam[0] + m[7] * cam[1] + m[8] * cam[2] - flare
-            }, { x, y, lum -> nr.lumaSigma(x, y, lum) }, ChromaDenoise.boostForIso(chromaCalibration(frame, nr.lumaUnit), iso))
+            }, { x, y, lum -> nr.lumaSigma(x, y, lum) }, ChromaDenoise.boostForIso(chromaCalibration(frame, nr.lumaUnit), iso), check)
         } else null
+        check?.invoke()
         val out = IntArray(w * h)
         val darkT = Look.darkChromaT(iso.toInt())
         val orient = Orient(w, h, rotation, mirror)
@@ -340,6 +344,7 @@ object RawDeveloper {
             val px = FloatArray(3)
             val cd = FloatArray(2)
             for (y in y0 until y1) {
+                if (y and 15 == 0) check?.invoke()
                 for (x in 0 until w) {
                     pixel(x, y, cam, px, cd)
                     out[orient.index(x, y)] = proc.shade(px[0], px[1], px[2], px[0], px[1], px[2], x, y, fv)
@@ -363,6 +368,7 @@ object RawDeveloper {
                 val dev = FloatArray(strip * w * 3)
                 var a = y0
                 while (a < y1) {
+                    check?.invoke()
                     val b = min(y1, a + strip)
                     val ly0 = max(0, a - cm - sm); val ly1 = min(h, b + cm + sm)
                     for (y in ly0 until ly1) for (x in 0 until w) {

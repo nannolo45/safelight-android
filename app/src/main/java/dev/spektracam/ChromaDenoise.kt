@@ -105,13 +105,13 @@ object ChromaDenoise {
      * [pixelAt] fills (R, G, B) of full-resolution pixel (x, y) (linear, after the colour matrix); [shapeAt] gives the
      * noise std at (x, y) for brightness lum in the units [calib] was measured in ([calibrate]).
      */
-    suspend fun run(w: Int, h: Int, strength: Float, pixelAt: (Int, Int, FloatArray) -> Unit, shapeAt: (Int, Int, Float) -> Float, calib: Array<FloatArray>): Planes {
+    suspend fun run(w: Int, h: Int, strength: Float, pixelAt: (Int, Int, FloatArray) -> Unit, shapeAt: (Int, Int, Float) -> Float, calib: Array<FloatArray>, check: (() -> Unit)? = null): Planes {
         val hw = (w + 1) / 2; val hh = (h + 1) / 2
         val dr = FloatArray(hw * hh); val db = FloatArray(hw * hh); val sig = FloatArray(hw * hh)
         // Bin 2×2 into colour differences and brightness.
         Developer.parallelRows(hh) { r0, r1 ->
             val c = FloatArray(3)
-            for (yy in r0 until r1) for (xx in 0 until hw) {
+            for (yy in r0 until r1) { if (yy and 15 == 0) check?.invoke(); for (xx in 0 until hw) {
                 var r = 0f; var g = 0f; var b = 0f; var n = 0
                 for (dy in 0..1) for (dx in 0..1) {
                     val x = 2 * xx + dx; val y = 2 * yy + dy
@@ -123,21 +123,22 @@ object ChromaDenoise {
                 val i = yy * hw + xx
                 dr[i] = r - lum; db[i] = b - lum
                 sig[i] = max(shapeAt(min(2 * xx, w - 1), min(2 * yy, h - 1), lum), 1e-9f)
-            }
+            } }
         }
         LumaDenoise.smoothSigma(sig, hw, hh)
         if (strength * SCALE > 0f) {
-            denoisePlane(dr, sig, hw, hh, strength * SCALE, calib[0])
-            denoisePlane(db, sig, hw, hh, strength * SCALE, calib[1])
+            denoisePlane(dr, sig, hw, hh, strength * SCALE, calib[0], check)
+            denoisePlane(db, sig, hw, hh, strength * SCALE, calib[1], check)
         }
         return Planes(dr, db, hw, hh)
     }
 
-    private suspend fun denoisePlane(p: FloatArray, sig: FloatArray, w: Int, h: Int, strength: Float, scale: FloatArray) {
+    private suspend fun denoisePlane(p: FloatArray, sig: FloatArray, w: Int, h: Int, strength: Float, scale: FloatArray, check: (() -> Unit)?) {
         val res = FloatArray(w * h)
         val tx = (w + TILE - 1) / TILE; val ty = (h + TILE - 1) / TILE
         Developer.parallelRows(tx * ty) { t0, t1 ->
             for (t in t0 until t1) {
+                check?.invoke()
                 val x0 = (t % tx) * TILE; val y0 = (t / tx) * TILE
                 val x1 = min(w, x0 + TILE); val y1 = min(h, y0 + TILE)
                 val ex0 = max(0, x0 - MARGIN); val ey0 = max(0, y0 - MARGIN)

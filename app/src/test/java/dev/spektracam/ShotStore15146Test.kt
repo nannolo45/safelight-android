@@ -129,7 +129,7 @@ class ShotStore15146Test {
     @Test fun developmentWaitsOnlyDuringASeries() {
         DevelopJobs.pressed(100_000); assertEquals(0L, DevelopJobs.waitMs(100_010))   // one photo: at once
         DevelopJobs.pressed(101_000)
-        assertEquals(DevelopJobs.CALM_MS, DevelopJobs.waitMs(101_000)); assertEquals(0L, DevelopJobs.waitMs(103_000))
+        assertEquals(DevelopJobs.CALM_MS, DevelopJobs.waitMs(101_000)); assertEquals(0L, DevelopJobs.waitMs(104_000))
         DevelopJobs.pressed(110_000); assertEquals(0L, DevelopJobs.waitMs(110_000))
     }
 
