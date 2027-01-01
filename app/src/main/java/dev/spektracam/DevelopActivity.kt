@@ -88,7 +88,7 @@ class DevelopActivity : ComponentActivity() {
             setPadding(dp(16f), dp(8f), dp(16f), dp(12f))
         }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(Ui.label(this, "Develop", 20f, Ui.PAPER), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(Ui.label(this, "Lab", 20f, Ui.PAPER), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(TextView(this).apply {
             text = "✕"; textSize = 18f; gravity = Gravity.CENTER; setTextColor(Ui.PAPER)
             contentDescription = "Close"
@@ -96,8 +96,8 @@ class DevelopActivity : ComponentActivity() {
         }, LinearLayout.LayoutParams(dp(44f), dp(44f)))
         root.addView(header)
         // 1.5.101: one Develop page, Photos | Videos (Tom picked mockup C).
-        root.addView(Ui.segmented(this, listOf("Photos", "Videos"), 1) {
-            if (it == 0) { startActivity(android.content.Intent(this, DevelopPhotosActivity::class.java)); overridePendingTransition(0, 0); finish() }
+        root.addView(Ui.segmented(this, DevelopPhotosActivity.TABS, 2) {
+            if (it < 2) { startActivity(android.content.Intent(this, DevelopPhotosActivity::class.java).putExtra(DevelopPhotosActivity.EXTRA_TAB, it)); overridePendingTransition(0, 0); finish() }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8f) })
         root.addView(view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.3f))
         status = Ui.label(this, "", 12f, Ui.SOFT).apply { typeface = Ui.mono; setPadding(0, dp(6f), 0, dp(6f)) }

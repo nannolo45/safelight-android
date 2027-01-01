@@ -32,6 +32,8 @@ object PhotoRedevelop {
     ) {
         /** Look the photo was taken with (from the sidecar), read on demand. */
         @Volatile var shotLook: String? = null
+        /** 1.5.206: that look's settings. */
+        @Volatile var shotRecipe: Recipe? = null
     }
 
     /** White balance for the new development. [kelvin] only for [KELVIN]. */
@@ -106,7 +108,7 @@ object PhotoRedevelop {
             val text = ctx.contentResolver.openInputStream(u)?.use { String(it.readBytes(), Charsets.UTF_8) } ?: return null
             Regex("spk:LookName=\"([^\"]*)\"").find(text)?.groupValues?.get(1)
                 ?.replace("&quot;", "\"")?.replace("&lt;", "<")?.replace("&gt;", ">")?.replace("&apos;", "'")?.replace("&amp;", "&")
-                ?.also { item.shotLook = it }
+                ?.also { item.shotLook = it; item.shotRecipe = Recipe.decode(Regex("spk:Recipe=\"([^\"]*)\"").find(text)?.groupValues?.get(1)) }
         } catch (e: Exception) { null }
     }
 

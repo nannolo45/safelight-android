@@ -288,6 +288,31 @@ class ResumeShots15146Test {
         } finally { DevelopJobs.hold = false; DevelopJobs.running = false }
     }
 
+    /** 1.5.207: the lab sends off some of the waiting photos, each with its own settings; the others go on waiting. */
+    @Test fun theLabDevelopsOnlyWhatItSendsOff() {
+        Store(a).developLater = true
+        try {
+            call("applyDevelopLater")
+            val dirs = (1..3).map { save(it) }
+            LabPlan.set(dirs[0], LabPlan(Recipe(base = "portra400"), "Portra 400", ev = 2)); LabPlan.set(dirs[2], LabPlan(Recipe(base = "ektar100"), "Ektar 100"))
+            ShotStore.order(dirs[0], true); ShotStore.order(dirs[1], true)
+            DevelopJobs.takeOrders!!.invoke()
+            assertEquals(2, pending()); waitDone()
+            assertEquals(listOf(dirs[2]), ShotStore.list(root))
+            assertEquals("the look kept for the next time", "Ektar 100", LabPlan.of(dirs[2])!!.title)
+            val names = gallery.photos().map { it.v.getAsString("_display_name") }.toSet()
+            assertEquals(setOf("SPK_20261221_235501_portra400.jpg", "SPK_20261221_235502_neutral.jpg"), names)
+            assertTrue("later photos still wait", DevelopJobs.hold)
+        } finally { DevelopJobs.hold = false; DevelopJobs.running = false }
+    }
+
+    @Test fun anotherFilmRenamesTheGalleryEntry() {
+        val d = save(5); quickOnly(d)
+        LabPlan.set(d, LabPlan(Recipe(base = "gold200"), "Gold 200"))
+        call("resumeShots"); waitDone()
+        assertEquals(listOf("SPK_20261221_235505_gold200.jpg"), gallery.photos().map { it.v.getAsString("_display_name") })
+    }
+
     @Test fun pauseLeavesTheRestWaiting() {
         Store(a).developLater = true
         try {

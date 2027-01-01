@@ -48,7 +48,14 @@ object DngReader {
 
     private class Entry(val tag: Int, val type: Int, val count: Int, val valueAt: Int)
 
-    fun read(bytes: ByteArray): Dng {
+    /** 1.5.206: everything but the samples of a DNG whose last [w] × [h] samples are the picture ([ShotStore]); its frame is empty. */
+    fun header(f: java.io.File, w: Int, h: Int): Dng {
+        val n = f.length() - w * h * 2L
+        if (n !in 16L..(32L shl 20)) throw Unsupported("Not a DNG")
+        return read(ByteArray(n.toInt()).also { b -> java.io.DataInputStream(f.inputStream()).use { it.readFully(b) } }, samples = false)
+    }
+
+    fun read(bytes: ByteArray, samples: Boolean = true): Dng {
         if (bytes.size < 16) throw Unsupported("Not a DNG")
         val order = when {
             bytes[0] == 'I'.code.toByte() && bytes[1] == 'I'.code.toByte() -> ByteOrder.LITTLE_ENDIAN
@@ -114,9 +121,9 @@ object DngReader {
         // Samples, strip by strip, row-contiguous.
         val offs = image[TAG_STRIP_OFFSETS]!!
         val counts = image[TAG_STRIP_COUNTS] ?: throw Unsupported("No strip sizes")
-        val data = ShortArray(w * h)
+        val data = ShortArray(if (samples) w * h else 0)
         var k = 0
-        for (s in 0 until offs.count) {
+        if (samples) for (s in 0 until offs.count) {
             val at = num(offs, s).toLong().toInt()
             val n = (num(counts, s).toLong() / 2).toInt()
             if (at < 0 || at + n * 2L > bytes.size) throw Unsupported("The DNG is cut short")

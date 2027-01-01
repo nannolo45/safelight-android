@@ -96,7 +96,7 @@ class CameraThemes15127Test {
             val looks = Robolectric.buildActivity(SettingsActivity::class.java, Intent(ctx, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_SECTION, "looks")).setup().get()
             draw(looks.window.decorView, "looks.png")
             val text = all(looks.window.decorView).filterIsInstance<TextView>().map { it.text.toString() }
-            assertTrue(text.toString(), "RAW photos" in text && "RAW videos" in text)
+            assertTrue(text.toString(), "Photos in the lab" in text && "RAW videos" in text)
             assertTrue(text.toString(), "Open in Look editor" in text)
         } finally { SettingsActivity.unfoldAllForTest = false }
     }

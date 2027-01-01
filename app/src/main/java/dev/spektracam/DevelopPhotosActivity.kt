@@ -25,6 +25,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -35,10 +36,33 @@ import java.util.Locale
  * the Develop page's Photos side. A grid of the RAW photos Safelight kept (newest first); tick one or many, pick a
  * look, white balance and exposure, and Develop saves a new JPEG for each next to the original. Tapping a photo shows
  * it big: as shot on the left, the new development on the right (drag the divider). Videos → [DevelopActivity].
+ *
+ * 1.5.206 (Tom: "developing as a separate process, like film"): this is the lab. To develop = the photos that wait in
+ * [ShotStore] (Develop later); Developed = the ones with a kept RAW, as before. Every photo has its own settings
+ * ([LabPlan]: look, paper, push, white balance, exposure): a change goes to all ticked photos at once, or to the one
+ * shown big when none is ticked, so a roll is set group by group and then developed in one go.
  */
 class DevelopPhotosActivity : ComponentActivity() {
 
     private class Choice(val name: String, val recipe: Recipe)
+
+    /** A photo in the grid: a waiting one ([dir]) or one with a kept RAW ([item]). */
+    private class Pic(val dir: java.io.File?, val item: PhotoRedevelop.Item?) {
+        val key: String get() = dir?.name ?: item!!.dng.toString()
+        val name: String get() = item?.name ?: dir!!.name
+        /** How it was shot. */
+        var shot: LabPlan? = null
+        /** How it is to be developed; null = as it was shot. */
+        var plan: LabPlan? = null
+        var takenAt = item?.takenAt ?: 0L
+        var iso: Int? = null; var exposureNs: Long? = null
+        var hasDng = true
+        /** Its picture in the gallery. */
+        var picture: android.net.Uri? = item?.jpeg
+        var loaded = false
+        override fun equals(other: Any?) = other is Pic && other.key == key
+        override fun hashCode() = key.hashCode()
+    }
 
     private val prefs by lazy { getSharedPreferences("spektracam", MODE_PRIVATE) }
     private val store by lazy { Store(this) }
@@ -54,22 +78,31 @@ class DevelopPhotosActivity : ComponentActivity() {
     private lateinit var devBtn: TextView
     private lateinit var allBtn: TextView
 
-    private var items = listOf<PhotoRedevelop.Item>()
+    private lateinit var paperRow: TextView
+    private lateinit var paperList: LinearLayout
+    private lateinit var tuneBox: LinearLayout
+    private lateinit var gridHead: TextView
+    private lateinit var sheet: LinearLayout
+    private lateinit var lists: ScrollView
+    private var tab = WAITING
+    private var items = listOf<Pic>()
     private var choices = listOf<Choice>()
-    private var choice = 0
-    private var wbIndex = 0
-    private var kelvin = 5500
-    private var evThirds = 0
-    /** 1.5.191: as bright as the original photo ([PhotoRedevelop.matchEv]); [evThirds] comes on top. */
+    /** 1.5.191: as bright as the original photo ([PhotoRedevelop.matchEv]); the exposure set for it comes on top. */
     private var match = true
     private lateinit var matchRow: Switch
     /** The matched exposures found so far (null = no match), for the photo, look and white balance they belong to. */
     private val matches = java.util.concurrent.ConcurrentHashMap<Triple<PhotoRedevelop.Item, Recipe, PhotoRedevelop.Wb>, java.util.Optional<Float>>()
-    private var current: PhotoRedevelop.Item? = null
-    private val picked = LinkedHashSet<PhotoRedevelop.Item>()
-    private val done = HashSet<PhotoRedevelop.Item>()
+    private var current: Pic? = null
+    private val picked = LinkedHashSet<Pic>()
+    private val done = HashSet<Pic>()
     private var shown = PAGE
-    private val thumbs = HashMap<android.net.Uri, Bitmap?>()
+    private val thumbs = HashMap<String, Bitmap?>()
+    /** Waiting photos' small pictures with their chosen settings. */
+    private val proofs = HashMap<String, Pair<LabPlan, Bitmap>>()
+    private var proofJob: Job? = null
+    /** Photos sent off in this visit, for the progress line. */
+    private var sent = 0
+    private var wasBusy = false
 
     /** The DNG of the photo shown big (kept while it stays shown). */
     private var currentDng: Pair<PhotoRedevelop.Item, DngReader.Dng>? = null
@@ -83,8 +116,11 @@ class DevelopPhotosActivity : ComponentActivity() {
         Themes.apply(this)
         MainActivity.applyProcessingPrefs(prefs)
         val lib = store.loadLibrary()
-        choices = listOf(Choice(Tr.t("Shoot screen's look") + (lib.active?.name?.let { " ($it)" } ?: ""), lib.working)) +
-            lib.looks.map { Choice(it.name, it.recipe) } + LookLibrary.FILM_LOOKS.mapNotNull { f -> lib.byId(f.id)?.let { Choice(it.name, it.recipe) } }
+        // Standard camera is the phone's own picture: nothing to develop with.
+        choices = (listOf(Choice(lib.active?.name ?: Tr.t("Shoot screen's look"), lib.working)) + lib.looks.map { Choice(it.name, it.recipe) } +
+            LookLibrary.FILM_LOOKS.mapNotNull { f -> lib.byId(f.id)?.let { Choice(it.name, it.recipe) } }).filter { !it.recipe.phone }
+
+        tab = intent.getIntExtra(EXTRA_TAB, -1).takeIf { it in WAITING..DEVELOPED } ?: if (ShotStore.list(ShotStore.root(this)).isNotEmpty()) WAITING else DEVELOPED
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -92,10 +128,10 @@ class DevelopPhotosActivity : ComponentActivity() {
             setPadding(dp(16f), dp(8f), dp(16f), dp(12f))
         }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(Ui.label(this, "Develop", 20f, Ui.PAPER), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(Ui.label(this, "Lab", 20f, Ui.PAPER), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         // 1.5.188: the grain zoom, when it is switched on.
         if (GrainZoomActivity.on(this)) header.addView(Ui.chip(this, "Grain", false, 36f) {
-            current?.jpeg?.let { GrainZoomActivity.open(this, it) } ?: Tr.toast(this, "This photo has no saved picture", android.widget.Toast.LENGTH_SHORT).show()
+            current?.picture?.let { GrainZoomActivity.open(this, it) } ?: Tr.toast(this, "This photo has no saved picture", android.widget.Toast.LENGTH_SHORT).show()
         }.apply { contentDescription = Tr.t("Zoom into the grain") }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply { marginEnd = dp(4f) })
         header.addView(TextView(this).apply {
             text = "✕"; textSize = 18f; gravity = Gravity.CENTER; setTextColor(Ui.PAPER)
@@ -103,12 +139,12 @@ class DevelopPhotosActivity : ComponentActivity() {
             setOnClickListener { finish() }
         }, LinearLayout.LayoutParams(dp(44f), dp(44f)))
         root.addView(header)
-        root.addView(Ui.segmented(this, listOf("Photos", "Videos"), 0) {
-            if (it == 1) { startActivity(Intent(this, DevelopActivity::class.java)); overridePendingTransition(0, 0); finish() }
+        root.addView(Ui.segmented(this, TABS, tab) {
+            if (it != 2) { if (it != tab) { startActivity(Intent(this, DevelopPhotosActivity::class.java).putExtra(EXTRA_TAB, it)); overridePendingTransition(0, 0); finish() } } else { startActivity(Intent(this, DevelopActivity::class.java)); overridePendingTransition(0, 0); finish() }
         }, Ui.matchWrap().apply { bottomMargin = dp(8f) })
 
-        split = SplitView(this).apply { setMessage("Pick a RAW photo below") }
-        root.addView(split, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.15f))
+        split = SplitView(this).apply { setMessage(if (tab == WAITING) "Pick a photo below" else "Pick a RAW photo below") }
+        root.addView(split, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         info = Ui.label(this, "", 12f, Ui.SOFT).apply { typeface = Ui.mono; setPadding(0, dp(6f), 0, dp(4f)) }
         root.addView(info)
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -119,19 +155,48 @@ class DevelopPhotosActivity : ComponentActivity() {
         }
         root.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8f)).apply { bottomMargin = dp(4f) })
 
-        val col = Ui.vstack(this)
+        // The contact sheet; an opened list (looks, papers, white balance) takes its place.
+        val headRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        gridHead = Ui.caps(this, if (tab == WAITING) "To develop · tick to set several together" else "RAW photos · tick to develop several")
+        headRow.addView(gridHead, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        allBtn = Ui.label(this, "Select all", 13f, Ui.SOFT).apply {
+            gravity = Gravity.CENTER; setPadding(dp(8f), 0, 0, 0)
+            setOnClickListener {
+                if (busy()) return@setOnClickListener
+                if (picked.isNotEmpty()) picked.clear() else picked.addAll(items)
+                buildGrid(); settingsChanged(); updateButtons()
+            }
+        }
+        headRow.addView(allBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40f)))
+        grid = Ui.vstack(this, 4f)
+        sheet = Ui.vstack(this, 0f).apply {
+            addView(headRow, Ui.matchWrap())
+            addView(ScrollView(this@DevelopPhotosActivity).apply { addView(grid) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+        root.addView(sheet, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        fun list() = Ui.vstack(this).apply { visibility = View.GONE }
+        lookList = list(); paperList = list(); wbList = list()
+        lists = ScrollView(this).apply {
+            visibility = View.GONE
+            addView(Ui.vstack(this@DevelopPhotosActivity, 0f).apply { addView(lookList, Ui.matchWrap()); addView(paperList, Ui.matchWrap()); addView(wbList, Ui.matchWrap()) })
+        }
+        root.addView(lists, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        // The settings of the ticked photos.
+        val col = Ui.vstack(this, 0f).apply { setPadding(0, dp(8f), 0, 0) }
         lookRow = dropRow("Look") { toggle(lookList) }
         col.addView(lookRow, rowLp())
-        lookList = Ui.vstack(this).apply { visibility = View.GONE }
-        col.addView(lookList, Ui.matchWrap())
+        paperRow = dropRow("Paper") { toggle(paperList) }
         wbRow = dropRow("White balance") { toggle(wbList) }
-        col.addView(wbRow, rowLp())
-        wbList = Ui.vstack(this).apply { visibility = View.GONE }
-        col.addView(wbList, Ui.matchWrap())
+        col.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(paperRow, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginEnd = dp(6f) })
+            addView(wbRow, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        }, rowLp())
         kelvinBox = Ui.vstack(this)
         col.addView(kelvinBox, Ui.matchWrap())
-        col.addView(Ui.slider(this, "Exposure", -6, 6, 0, 0, fmt = { Look.evLabel(it / 3f) }, step = 1, onDone = { refreshPreview() }) { evThirds = it },
-            Ui.matchWrap().apply { topMargin = dp(2f); bottomMargin = dp(6f) })
+        tuneBox = Ui.vstack(this, 2f)
+        col.addView(tuneBox, Ui.matchWrap())
         match = prefs.getBoolean("developMatch", true)
         matchRow = Switch(this).apply {
             text = Tr.t("As bright as the original photo"); setTextColor(Ui.PAPER); textSize = 14f; isChecked = match
@@ -140,43 +205,30 @@ class DevelopPhotosActivity : ComponentActivity() {
             trackTintList = android.content.res.ColorStateList(st, intArrayOf((Ui.ACCENT and 0x00FFFFFF) or 0x88000000.toInt(), Ui.C3))
             setOnCheckedChangeListener { _, on -> match = on; prefs.edit().putBoolean("developMatch", on).apply(); refreshPreview() }
         }
-        col.addView(matchRow, rowLp())
-
-        val gridHead = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        gridHead.addView(Ui.caps(this, "RAW photos · tick to develop several"), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        allBtn = Ui.label(this, "Select all", 13f, Ui.SOFT).apply {
-            gravity = Gravity.CENTER; setPadding(dp(8f), 0, 0, 0)
-            setOnClickListener {
-                if (batch != null) return@setOnClickListener
-                if (picked.size >= items.size) picked.clear() else picked.addAll(items)
-                buildGrid(); updateButtons()
-            }
-        }
-        gridHead.addView(allBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40f)))
-        col.addView(gridHead, Ui.matchWrap())
-        grid = Ui.vstack(this, 4f)
-        col.addView(grid, Ui.matchWrap())
-        root.addView(ScrollView(this).apply { addView(col) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        if (tab == DEVELOPED) col.addView(matchRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44f)))
+        root.addView(col, Ui.matchWrap())
 
         devBtn = TextView(this).apply {
             gravity = Gravity.CENTER; textSize = 15f; typeface = Fonts.sansSemi; setTextColor(Ui.ON)
             background = Ui.rounded(Ui.ACCENT, dp(Ui.R_CONTROL).toFloat())
-            setOnClickListener { if (batch != null) stopBatch() else startBatch() }
+            setOnClickListener { if (busy()) stopBatch() else if (tab == WAITING) sendOff() else startBatch() }
         }
         root.addView(devBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48f)).apply { topMargin = dp(8f) })
         setContentView(root)
 
-        buildLookList(""); buildWbList(); updateRows()
+        buildLookList(); settingsChanged()
         loadItems()
+        // The waiting photos are developed by the shoot screen's queue: this page looks at where it is.
+        if (tab == WAITING) lifecycleScope.launch { while (isActive) { delay(400); watch() } }
     }
 
-    override fun onDestroy() { batch?.cancel(); previewJob?.cancel(); super.onDestroy() }
+    override fun onDestroy() { batch?.cancel(); previewJob?.cancel(); proofJob?.cancel(); super.onDestroy() }
 
-    private fun rowLp() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44f)).apply { bottomMargin = dp(6f) }
+    private fun rowLp() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48f)).apply { bottomMargin = dp(6f) }
 
     /** 1.5.89 pattern: one row with the current choice and ▾; tap opens the list under it. */
     private fun dropRow(name: String, onClick: () -> Unit) = TextView(this).apply {
-        textSize = 15f; setTextColor(Ui.PAPER); gravity = Gravity.CENTER_VERTICAL; setPadding(dp(12f), 0, dp(12f), 0)
+        textSize = 15f; setTextColor(Ui.PAPER); gravity = Gravity.CENTER_VERTICAL; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(dp(12f), 0, dp(12f), 0)
         background = Ui.rounded(Ui.CHIP, dp(Ui.R_CONTROL).toFloat(), Ui.LINE, dp(1f))
         tag = name
         setOnClickListener { onClick() }
@@ -184,90 +236,177 @@ class DevelopPhotosActivity : ComponentActivity() {
 
     private fun toggle(list: LinearLayout) {
         val open = list.visibility != View.VISIBLE
-        lookList.visibility = View.GONE; wbList.visibility = View.GONE
-        if (open) list.visibility = View.VISIBLE
+        closeLists()
+        if (open) { list.visibility = View.VISIBLE; lists.visibility = View.VISIBLE; sheet.visibility = View.GONE; lists.scrollTo(0, 0) }
     }
 
-    private fun updateRows() {
-        lookRow.text = Tr.t("Look") + "   " + choices[choice].name + "  ▾"
-        val (wbName, wb) = PhotoRedevelop.WB_CHOICES[wbIndex]
+    private fun closeLists() {
+        for (l in listOf(lookList, paperList, wbList, lists)) l.visibility = View.GONE
+        sheet.visibility = View.VISIBLE
+    }
+
+    // ---------- settings of the ticked photos ----------
+
+    /** The photos a change goes to: the ticked ones, else the one shown big. */
+    private fun targets(): List<Pic> = items.filter { it in picked }.ifEmpty { listOfNotNull(current) }
+
+    private fun planOf(p: Pic): LabPlan = p.plan ?: p.shot ?: LabPlan(choices[0].recipe, choices[0].name)
+
+    /** Changes the settings of every target; a waiting photo keeps them in its folder. */
+    private fun edit(f: (LabPlan) -> LabPlan) = editEach { _, l -> f(l) }
+
+    private fun editEach(f: (Pic, LabPlan) -> LabPlan) {
+        if (busy()) { Tr.toast(this, "Wait until the photos are developed, or tap Stop", android.widget.Toast.LENGTH_SHORT).show(); return }
+        val t = targets()
+        if (t.isEmpty()) { Tr.toast(this, "Tick a photo first", android.widget.Toast.LENGTH_SHORT).show(); return }
+        for (p in t) {
+            val n = f(p, planOf(p))
+            p.plan = n.takeIf { it != p.shot }
+            p.dir?.let { d -> try { if (d.exists()) LabPlan.set(d, p.plan) } catch (e: Exception) { Log.w(TAG, "settings of ${d.name}", e) } }
+        }
+        settingsChanged(); buildGrid(); updateButtons()
+        if (current in t) refreshPreview() else show(t[0])
+        freshProofs()
+    }
+
+    /** One text for all targets, or "Different" when they don't agree. */
+    private fun <T> same(t: List<LabPlan>, f: (LabPlan) -> T): T? = t.map(f).distinct().singleOrNull()
+
+    private fun settingsChanged() {
+        val t = targets().map { planOf(it) }.ifEmpty { listOf(LabPlan(choices[0].recipe, choices[0].name)) }
+        lookRow.text = setting("Look", same(t) { it.title })
+        // Paper: only where the film is printed (not slides and B&W).
+        val printed = t.filter { ownPaper(it.recipe.base) != null }
+        paperRow.visibility = if (printed.isEmpty()) View.GONE else View.VISIBLE
+        if (printed.isEmpty() && paperList.visibility == View.VISIBLE) closeLists()
+        paperRow.text = setting("Paper", same(printed) { paperOf(it.recipe)?.name }?.let { Tr.t(it) })
+        buildPaperList(printed)
+        val wb = same(t) { it.wb }
+        wbRow.text = setting("White balance", wb?.let { wbText(it, current.takeIf { c -> targets() == listOf(c) }) })
+        buildWbList(wb)
+        kelvinBox.removeAllViews()
+        if (wb != null && customWb(wb)) kelvinBox.addView(Ui.slider(this, "Kelvin", 2500, 10000, wb.kelvin, 5500, fmt = { "$it K" }, step = 100,
+            onDone = { k -> edit { it.copy(wb = it.wb.copy(kelvin = k)) } }) {}, Ui.matchWrap().apply { bottomMargin = dp(4f) })
+        tuneBox.removeAllViews()
+        val push = same(t) { it.recipe.push }; val ev = same(t) { it.ev }
+        tuneBox.addView(Ui.slider(this, "Push / pull", -2, 2, push ?: 0, 0, valueWidthDp = 60f, fmt = { if (it == 0) Tr.t("Normal") else Look.evLabel(it.toFloat()) }, step = 1,
+            onDone = { v -> edit { it.copy(recipe = it.recipe.copy(push = v)) } }) {}, Ui.matchWrap())
+        tuneBox.addView(Ui.slider(this, "Exposure", -6, 6, ev ?: 0, 0, valueWidthDp = 60f, fmt = { Look.evLabel(it / 3f) }, step = 1,
+            onDone = { v -> edit { it.copy(ev = v) } }) {}, Ui.matchWrap())
+    }
+
+    /** A settings button: its name small, the value of the ticked photos under it ([value] null: they don't agree). */
+    private fun setting(name: String, value: String?): CharSequence = android.text.SpannableString(Tr.t(name) + "\n" + (value ?: Tr.t("Different")) + "  ▾").apply {
+        val n = Tr.t(name).length
+        setSpan(android.text.style.RelativeSizeSpan(0.73f), 0, n, 0); setSpan(android.text.style.ForegroundColorSpan(Ui.SOFT), 0, n, 0)
+    }
+
+    private fun paperOf(r: Recipe): Paper? = PAPERS.getOrNull(r.paper - 1) ?: ownPaper(r.base)
+
+    private fun customWb(wb: PhotoRedevelop.Wb) = wb.mode == PhotoRedevelop.Wb.KELVIN && PhotoRedevelop.WB_CHOICES.none { it.first != "Custom" && it.second == wb } || wb == CUSTOM
+
+    private fun wbText(wb: PhotoRedevelop.Wb, one: Pic?): String {
+        val name = if (customWb(wb)) "Custom" else PhotoRedevelop.WB_CHOICES.first { it.second == wb || it.second.mode == wb.mode && wb.mode != PhotoRedevelop.Wb.KELVIN }.first
         // As shot shows the Kelvin of the DNG's own light; Auto is measured when developing.
         val k = when (wb.mode) {
-            PhotoRedevelop.Wb.KELVIN -> if (wbName == "Custom") kelvin else wb.kelvin
-            PhotoRedevelop.Wb.AS_SHOT -> currentDng?.second?.let { d -> d.kelvinOf(d.neutral).takeIf { !it.isNaN() }?.toInt() }
+            PhotoRedevelop.Wb.KELVIN -> wb.kelvin
+            PhotoRedevelop.Wb.AS_SHOT -> currentDng?.takeIf { it.first == one?.item }?.second?.let { d -> d.kelvinOf(d.neutral).takeIf { !it.isNaN() }?.toInt() }
             else -> null
         }
-        wbRow.text = Tr.t("White balance") + "   " + Tr.t(wbName) + (k?.let { "  ${(it / 50) * 50} K" } ?: "") + "  ▾"
-        kelvinBox.removeAllViews()
-        if (wbName == "Custom") kelvinBox.addView(Ui.slider(this, "Kelvin", 2500, 10000, kelvin, 5500, fmt = { "$it K" }, step = 100,
-            onDone = { refreshPreview() }) { kelvin = it; wbRow.text = Tr.t("White balance") + "   " + Tr.t("Custom") + "  $it K  ▾" }, Ui.matchWrap().apply { bottomMargin = dp(4f) })
+        return Tr.t(name) + (k?.let { "  ${(it / 50) * 50} K" } ?: "")
     }
 
-    private fun buildLookList(q: String) {
+    private fun wbName(wb: PhotoRedevelop.Wb): String = if (customWb(wb)) "${wb.kelvin} K" else PhotoRedevelop.WB_CHOICES.first { it.second.mode == wb.mode && (wb.mode != PhotoRedevelop.Wb.KELVIN || it.second == wb) }.first
+
+    private fun row(text: String, on: Boolean, onClick: () -> Unit) = Ui.chip(this, text, on, onClick = onClick)
+        .apply { gravity = Gravity.CENTER_VERTICAL or Gravity.START; setPadding(dp(12f), 0, dp(12f), 0) }
+
+    private fun buildLookList() {
         lookList.removeAllViews()
+        val inner = Ui.vstack(this, 4f)
         lookList.addView(EditText(this).apply {
-            setSingleLine(); hint = Tr.t("Search looks"); textSize = 16f; setText(q); setSelection(q.length)
+            setSingleLine(); hint = Tr.t("Search looks"); textSize = 16f
             setTextColor(Ui.PAPER); setHintTextColor(Ui.MUTED)
             background = Ui.rounded(Ui.CHIP, dp(Ui.R_CONTROL).toFloat(), Ui.LINE, dp(1f)); setPadding(dp(12f), 0, dp(12f), 0)
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun afterTextChanged(e: android.text.Editable?) {
-                    val t = e?.toString().orEmpty().lowercase()
-                    for (i in 1 until lookList.childCount) (lookList.getChildAt(i) as? ScrollView)?.let { sv ->
-                        val inner = sv.getChildAt(0) as LinearLayout
-                        for (j in 0 until inner.childCount) inner.getChildAt(j).let { it.visibility = if (t.isEmpty() || (it.tag as? String)?.lowercase()?.contains(t) == true) View.VISIBLE else View.GONE }
-                    }
+                    val q = e?.toString().orEmpty().lowercase()
+                    for (j in 0 until inner.childCount) inner.getChildAt(j).let { it.visibility = if (q.isEmpty() || (it.tag as? String)?.lowercase()?.contains(q) == true) View.VISIBLE else View.GONE }
                 }
             })
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44f)).apply { bottomMargin = dp(4f) })
-        val inner = Ui.vstack(this, 4f)
-        choices.forEachIndexed { i, c ->
-            inner.addView(Ui.chip(this, c.name, i == choice) {
-                choice = i; lookList.visibility = View.GONE; updateRows(); restyle(inner, i); refreshPreview()
-            }.apply { tag = c.name; gravity = Gravity.CENTER_VERTICAL or Gravity.START; setPadding(dp(12f), 0, dp(12f), 0) },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40f)))
+        inner.addView(row(Tr.t("As shot"), false) { closeLists(); asShot() }.apply { tag = Tr.t("As shot") }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40f)))
+        for (c in choices) inner.addView(row(c.name, false) { closeLists(); edit { it.withLook(c.name, c.recipe) } }.apply { tag = c.name },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40f)))
+        lookList.addView(inner, Ui.matchWrap())
+    }
+
+    /** Back to the look each photo was shot with. */
+    private fun asShot() = editEach { p, l -> p.shot?.let { l.withLook(it.title, it.recipe) } ?: l }
+
+    private fun buildPaperList(printed: List<LabPlan>) {
+        paperList.removeAllViews()
+        PAPERS.forEachIndexed { i, p ->
+            paperList.addView(row(Tr.t(p.name), printed.isNotEmpty() && printed.all { paperOf(it.recipe) == p }) {
+                closeLists()
+                // Slides and B&W among the ticked photos have no paper to change.
+                edit { l -> ownPaper(l.recipe.base)?.let { own -> l.copy(recipe = l.recipe.copy(paper = if (own == p) 0 else i + 1)) } ?: l }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40f)).apply { bottomMargin = dp(4f) })
         }
-        lookList.addView(ScrollView(this).apply { addView(inner) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(240f)).apply { bottomMargin = dp(6f) })
     }
 
-    private fun restyle(inner: LinearLayout, sel: Int) {
-        for (j in 0 until inner.childCount) inner.getChildAt(j).background =
-            Ui.rounded(if (j == sel) Ui.SEL_FILL else Ui.CHIP, dp(Ui.R_CONTROL).toFloat(), if (j == sel) Ui.ACCENT else Ui.LINE, dp(1f))
-    }
-
-    private fun buildWbList() {
+    private fun buildWbList(cur: PhotoRedevelop.Wb?) {
         wbList.removeAllViews()
-        PhotoRedevelop.WB_CHOICES.forEachIndexed { i, (name, wb) ->
-            val k = if (wb.mode == PhotoRedevelop.Wb.KELVIN && name != "Custom") "  ${wb.kelvin} K" else ""
-            wbList.addView(Ui.chip(this, Tr.t(name) + k, i == wbIndex) {
-                wbIndex = i; wbList.visibility = View.GONE; buildWbList(); updateRows(); refreshPreview()
-            }.apply { gravity = Gravity.CENTER_VERTICAL or Gravity.START; setPadding(dp(12f), 0, dp(12f), 0) },
+        for ((name, w) in PhotoRedevelop.WB_CHOICES) {
+            val custom = name == "Custom"
+            val k = if (w.mode == PhotoRedevelop.Wb.KELVIN && !custom) "  ${w.kelvin} K" else ""
+            val on = cur != null && if (custom) customWb(cur) else !customWb(cur) && cur.mode == w.mode && (w.mode != PhotoRedevelop.Wb.KELVIN || cur == w)
+            wbList.addView(row(Tr.t(name) + k, on) { closeLists(); edit { it.copy(wb = if (custom) CUSTOM else w) } },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40f)).apply { bottomMargin = dp(4f) })
         }
     }
-
-    private fun wb(): PhotoRedevelop.Wb {
-        val (name, w) = PhotoRedevelop.WB_CHOICES[wbIndex]
-        return if (name == "Custom") w.copy(kelvin = kelvin) else w
-    }
-
-    private fun wbName(): String = PhotoRedevelop.WB_CHOICES[wbIndex].first.let { if (it == "Custom") "$kelvin K" else it }
 
     // ---------- photos ----------
 
     private fun loadItems() {
         lifecycleScope.launch {
-            items = withContext(Dispatchers.IO) { PhotoRedevelop.list(this@DevelopPhotosActivity) }
-            if (items.isEmpty()) {
-                split.setMessage("No RAW photos yet")
-                info.text = Tr.t("Turn on Settings › Photo › Files › DNG + XMP; photos taken with it can be developed again here.")
-            } else {
-                picked.add(items[0])
-                show(items[0])
-            }
-            buildGrid(); updateButtons()
+            items = withContext(Dispatchers.IO) { if (tab == WAITING) waiting() else PhotoRedevelop.list(this@DevelopPhotosActivity).map { Pic(null, it) } }
+            if (items.isEmpty()) emptyPage() else show(items[0])
+            buildGrid(); updateButtons(); freshProofs()
         }
+    }
+
+    private fun emptyPage() {
+        current = null; split.before = null; split.after = null
+        split.setMessage(if (tab == WAITING) "No photos waiting" else "No RAW photos yet")
+        info.text = Tr.t(if (tab == WAITING) "Turn on Develop later (Settings › Photo › Development): your next photos wait here until you develop them."
+            else "Turn on Settings › Photo › Files › DNG + XMP; photos taken with it can be developed again here.")
+        settingsChanged()
+    }
+
+    /** The photos still to be developed, oldest first like a roll. */
+    private fun waiting(): List<Pic> = ShotStore.list(ShotStore.root(this)).mapNotNull { dir ->
+        try {
+            val job = ShotStore.read(dir)
+            // The phone's own picture has nothing to develop.
+            if (job.recipe.phone && job.shot.raw == null && job.shot.jpeg.isEmpty()) return@mapNotNull null
+            Pic(dir, null).apply {
+                shot = LabPlan(job.recipe, job.title); plan = LabPlan.of(dir); loaded = true
+                takenAt = job.shot.takenAt; iso = job.shot.iso; exposureNs = job.shot.exposureNs; hasDng = job.shot.raw != null && ShotStore.dngOf(dir) != null
+                picture = ShotStore.entry(dir)?.let { android.net.Uri.parse(it.uri) }
+            }
+        } catch (e: Exception) { Log.w(TAG, "waiting photo ${dir.name}", e); null }
+    }
+
+    /** A kept photo's look and settings from its sidecar, read once. */
+    private fun load(p: Pic) {
+        val it = p.item ?: return
+        if (p.loaded) return
+        val n = PhotoRedevelop.shotLook(this, it)
+        p.shot = it.shotRecipe?.takeIf { r -> !r.phone }?.let { r -> LabPlan(r, n ?: Tr.t("As shot")) }
+        p.loaded = true
     }
 
     private fun buildGrid() {
@@ -284,12 +423,12 @@ class DevelopPhotosActivity : ComponentActivity() {
             }
             grid.addView(row, Ui.matchWrap())
         }
-        allBtn.text = Tr.t(if (items.isNotEmpty() && picked.size >= items.size) "Clear" else "Select all")
+        allBtn.text = Tr.t(if (picked.isNotEmpty()) "Clear" else "Select all")
         if (items.size > shown) grid.addView(Ui.chip(this, Tr.t("Show more") + " (${items.size - shown})", false) { shown += PAGE; buildGrid() },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40f)).apply { topMargin = dp(4f) })
     }
 
-    private fun tile(item: PhotoRedevelop.Item): View {
+    private fun tile(item: Pic): View {
         val f = FrameLayout(this)
         val isCur = item == current
         f.background = Ui.rounded(Ui.CHIP, dp(3f).toFloat(), if (isCur) Ui.ACCENT else Ui.LINE, dp(if (isCur) 2f else 1f))
@@ -309,9 +448,9 @@ class DevelopPhotosActivity : ComponentActivity() {
             }
             contentDescription = Tr.t(if (on) "Untick" else "Tick")
             setOnClickListener {
-                if (batch != null) return@setOnClickListener
+                if (busy()) return@setOnClickListener
                 if (!picked.remove(item)) picked.add(item)
-                buildGrid(); updateButtons()
+                buildGrid(); settingsChanged(); updateButtons()
             }
         }
         // A 44 dp touch area around the 22 dp circle.
@@ -321,20 +460,21 @@ class DevelopPhotosActivity : ComponentActivity() {
         }, FrameLayout.LayoutParams(dp(44f), dp(44f), Gravity.TOP or Gravity.END))
         f.contentDescription = item.name
         f.setOnClickListener { if (current != item) show(item) }
-        // Thumbnail (the photo saved at capture) and the look it was shot with, off the main thread.
-        val key = item.dng
-        if (thumbs.containsKey(key)) img.setImageBitmap(thumbs[key]) else lifecycleScope.launch {
+        // Its look at the bottom: the chosen one in the accent colour. The picture shows it too, once its small development is there.
+        if (item.plan != null) tagView.setBackgroundColor((Ui.ACCENT and 0x00FFFFFF) or 0xD9000000.toInt()).also { tagView.setTextColor(Ui.ON) }
+        proofs[item.key]?.takeIf { it.first == (item.plan ?: item.shot) }?.let { img.setImageBitmap(it.second) } ?: if (thumbs.containsKey(item.key)) img.setImageBitmap(thumbs[item.key]) else lifecycleScope.launch {
             val bm = withContext(Dispatchers.IO) {
-                item.jpeg?.let { u -> try { contentResolver.loadThumbnail(u, Size(240, 240), null) } catch (e: Exception) { null } }
+                item.picture?.let { u -> try { contentResolver.loadThumbnail(u, Size(240, 240), null) } catch (e: Exception) { null } }
             }
-            thumbs[key] = bm
+            thumbs[item.key] = bm
             img.setImageBitmap(bm)
         }
-        item.shotLook?.let { tagView.text = it } ?: run {
-            tagView.text = item.stamp.takeLast(6).let { "${it.take(2)}:${it.substring(2, 4)}" }
+        if (item.loaded) tagView.text = planOf(item).title else {
+            tagView.text = item.item!!.stamp.takeLast(6).let { if (it.length == 6) "${it.take(2)}:${it.substring(2, 4)}" else "" }
             lifecycleScope.launch {
-                val n = withContext(Dispatchers.IO) { PhotoRedevelop.shotLook(this@DevelopPhotosActivity, item) }
-                if (n != null) tagView.text = n
+                withContext(Dispatchers.IO) { load(item) }
+                (item.plan ?: item.shot)?.let { tagView.text = it.title }
+                if (item in targets()) settingsChanged()
             }
         }
         return f
@@ -342,20 +482,36 @@ class DevelopPhotosActivity : ComponentActivity() {
 
     private fun updateButtons() {
         if (batch != null) return
-        val n = picked.size
-        devBtn.text = when (n) { 0 -> Tr.t("Develop"); 1 -> Tr.t("Develop 1 photo"); else -> Tr.t("Develop {0} photos").replace("{0}", n.toString()) }
+        if (tab == WAITING && busy()) {
+            // With Develop later off every photo is on its way already: nothing to stop.
+            val can = DevelopJobs.hold && items.any { ShotStore.ordered(it.dir!!) }
+            devBtn.text = Tr.t(if (can) "Stop after this photo" else "Developing"); devBtn.alpha = if (can) 1f else 0.5f
+            return
+        }
+        val n = toDevelop().size
+        devBtn.text = when {
+            n == 0 -> Tr.t("Develop")
+            n == 1 -> Tr.t("Develop 1 photo")
+            tab == WAITING && picked.isEmpty() -> Tr.t("Develop all {0} photos").replace("{0}", n.toString())
+            else -> Tr.t("Develop {0} photos").replace("{0}", n.toString())
+        }
         devBtn.alpha = if (n > 0) 1f else 0.5f
     }
 
+    /** The ticked photos; none ticked = every waiting photo, or the kept one shown big. */
+    private fun toDevelop(): List<Pic> = items.filter { it in picked }.ifEmpty { if (tab == WAITING) items else listOfNotNull(current) }
+
     /** Shows [item] big: as shot (its saved photo) against the new development. */
-    private fun show(item: PhotoRedevelop.Item) {
+    private fun show(item: Pic) {
         current = item
-        if (currentDng?.first != item) currentDng = null
+        if (currentDng?.first != item.item) currentDng = null
         split.before = null; split.after = null; split.setMessage("Reading the RAW…")
         buildGrid()
         info.text = Tr.t("Reading the RAW…")
         lifecycleScope.launch {
-            val before = withContext(Dispatchers.IO) { item.jpeg?.let { u -> decodeScaled(u, 1600) } }
+            withContext(Dispatchers.IO) { load(item) }
+            if (current == item) { settingsChanged(); updateButtons() }
+            val before = withContext(Dispatchers.IO) { item.picture?.let { u -> decodeScaled(u, 1600) } }
             if (current == item) split.before = before
         }
         refreshPreview()
@@ -379,58 +535,132 @@ class DevelopPhotosActivity : ComponentActivity() {
         return ev
     }
 
-    /** A quick development (RAW binned to half size) of the photo shown big, with the current settings. */
+    /** A quick development (RAW binned) of the photo shown big, with its settings. Never beside another development ([DevelopJobs.queue]). */
     private fun refreshPreview() {
-        val item = current ?: return
-        val ch = choices.getOrNull(choice) ?: return
-        val wb = wb(); val ev = evThirds
+        val pic = current ?: return
         previewJob?.cancel()
         previewJob = lifecycleScope.launch {
             delay(120)
             try {
+                withContext(Dispatchers.IO) { load(pic) }
+                val p = planOf(pic)
+                if (pic.dir != null) {
+                    info.text = describe(pic, pic.iso, pic.exposureNs)
+                    if (p.wb.mode == PhotoRedevelop.Wb.KELVIN && !pic.hasDng) info.text = "${info.text} · " + Tr.t("white balance as shot: no RAW")
+                    val bm = proof(pic, p, 4)
+                    if (isActive && current == pic && bm != null) split.after = bm
+                    return@launch
+                }
+                val item = pic.item!!
                 val dng = currentDng?.takeIf { it.first == item }?.second ?: withContext(Dispatchers.IO) { PhotoRedevelop.readDng(this@DevelopPhotosActivity, item) }
                     .also { currentDng = item to it }
                 if (!isActive) return@launch
-                info.text = describe(item, dng)
-                updateRows()
-                val m = withContext(Dispatchers.Default) { matched(item, dng, ch.recipe, wb) }
+                info.text = describe(pic, dng.iso, dng.exposureNs)
+                settingsChanged()
+                val m = DevelopJobs.queue.withLock { withContext(Dispatchers.Default) { matched(item, dng, p.recipe, p.wb) } }
                 if (!isActive) return@launch
-                if (match) info.text = describe(item, dng) + " · " + (m?.let { Tr.t("matched") + " ${Look.evLabel(it)}" } ?: Tr.t("no match"))
-                val bm = withContext(Dispatchers.Default) {
-                    PhotoRedevelop.develop(this@DevelopPhotosActivity, dng, ch.recipe, ev / 3f + (m ?: 0f), wb, 2, PhotoRedevelop.ratioOf(item),
+                if (match) info.text = describe(pic, dng.iso, dng.exposureNs) + " · " + (m?.let { Tr.t("matched") + " ${Look.evLabel(it)}" } ?: Tr.t("no match"))
+                val bm = DevelopJobs.queue.withLock { withContext(Dispatchers.Default) {
+                    PhotoRedevelop.develop(this@DevelopPhotosActivity, dng, p.recipe, p.ev / 3f + (m ?: 0f), p.wb, 2, PhotoRedevelop.ratioOf(item),
                         false, prefs.getInt("bloomSize", 1).coerceIn(0, 2), prefs.getInt("mistSize", 1).coerceIn(0, 2), false)
-                }
-                if (isActive && current == item) split.after = bm
+                } }
+                if (isActive && current == pic) split.after = bm
             } catch (e: kotlinx.coroutines.CancellationException) { throw e
-            } catch (e: DngReader.Unsupported) { split.setMessage(e.message ?: "Can't read this DNG"); info.text = item.name
+            } catch (e: DngReader.Unsupported) { split.setMessage(e.message ?: "Can't read this DNG"); info.text = pic.name
             } catch (e: Throwable) {
                 Log.w(TAG, "preview", e)
-                split.setMessage("Can't develop this DNG"); info.text = item.name
+                split.setMessage(if (pic.dir != null) "Can't show this photo" else "Can't develop this DNG"); info.text = pic.name
             }
         }
     }
 
-    private fun describe(item: PhotoRedevelop.Item, d: DngReader.Dng): String {
+    /** A waiting photo at 1/[bin] size as [p] develops it, or null when it is gone (developed meanwhile). */
+    private suspend fun proof(pic: Pic, p: LabPlan, bin: Int): Bitmap? = DevelopJobs.queue.withLock { withContext(Dispatchers.Default) {
+        val dir = pic.dir!!
+        if (!dir.exists()) return@withContext null
+        // Shooting comes first, also for a picture ([DevelopJobs.awaitCalm]).
+        DevelopJobs.awaitCalm()
+        ShotPicture.quick(this@DevelopPhotosActivity, p.applyTo(this@DevelopPhotosActivity, dir, ShotStore.read(dir)), bin)
+    } }
+
+    /** Small pictures of the waiting photos whose settings changed, one after another while nothing else is being made. */
+    private fun freshProofs() {
+        if (tab != WAITING) return
+        proofJob?.cancel()
+        proofJob = lifecycleScope.launch {
+            delay(700)
+            previewJob?.join()
+            for (pic in items.take(shown)) {
+                // As shot: its gallery picture shows it, unless there is none.
+                val p = pic.plan ?: pic.shot?.takeIf { pic.picture == null } ?: continue
+                if (busy()) return@launch
+                if (proofs[pic.key]?.first == p) continue
+                try {
+                    val bm = proof(pic, p, 8) ?: continue
+                    proofs[pic.key] = p to bm
+                    buildGrid()
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e
+                } catch (e: Throwable) { Log.w(TAG, "small picture of ${pic.name}", e) }
+            }
+        }
+    }
+
+    private fun describe(p: Pic, iso: Int?, exposureNs: Long?): String {
         val parts = ArrayList<String>()
-        parts += SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(Date(item.takenAt))
-        d.iso?.let { parts += "ISO $it" }
-        d.exposureNs?.let { parts += Creative.shutterLabel(it) }
-        item.shotLook?.let { parts += Tr.t("shot with") + " $it" }
+        parts += SimpleDateFormat("d MMM HH:mm", Locale.getDefault()).format(Date(p.takenAt))
+        iso?.let { parts += "ISO $it" }
+        exposureNs?.let { parts += Creative.shutterLabel(it) }
+        (p.shot?.title ?: p.item?.shotLook)?.let { parts += Tr.t("shot with") + " $it" }
         return parts.joinToString(" · ")
     }
 
     // ---------- develop ----------
 
+    /** Photos of this page are being developed. */
+    private fun busy(): Boolean = batch != null || tab == WAITING && (items.any { p -> p.dir!!.exists() && DevelopJobs.claimed(p.dir) })
+
+    /** The waiting photos go to the shoot screen's queue, each with its settings; they carry on when this page is closed. */
+    private fun sendOff() {
+        val list = toDevelop()
+        if (list.isEmpty()) return
+        proofJob?.cancel(); previewJob?.cancel()
+        for (p in list) if (p.dir!!.exists()) ShotStore.order(p.dir, true)
+        sent = list.size
+        DevelopJobs.takeOrders?.invoke() ?: Tr.toast(this, "The photos are developed when you open the camera", android.widget.Toast.LENGTH_LONG).show()
+        picked.clear(); buildGrid(); settingsChanged(); watch()
+    }
+
+    /** Follows the queue: developed photos leave the grid, the line says where it is. */
+    private fun watch() {
+        val left = items.filter { it.dir!!.exists() }
+        val now = left.any { DevelopJobs.claimed(it.dir!!) }
+        if (left.size != items.size) {
+            items = left; picked.retainAll(left.toSet())
+            left.map { it.key }.toSet().let { k -> proofs.keys.retainAll(k); thumbs.keys.retainAll(k) }
+            if (left.isEmpty()) emptyPage() else if (current !in left) show(left[0])
+            buildGrid()
+        }
+        if (now) {
+            val n = left.count { DevelopJobs.claimed(it.dir!!) }
+            sent = maxOf(sent, n)
+            progress.visibility = View.VISIBLE
+            progress.progress = (1000 * (sent - n + DevelopProgress.done) / sent).toInt()
+            info.text = Tr.t("Developing {0} of {1}").replace("{0}", "${sent - n + 1}").replace("{1}", "$sent") + (DevelopProgress.step?.let { " · " + Tr.t(it.label) } ?: "")
+            if (!wasBusy) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else if (wasBusy) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            progress.visibility = View.GONE; sent = 0
+            if (left.isEmpty()) info.text = Tr.t("All developed. The photos are in your gallery.") else { current?.let { info.text = describe(it, it.iso, it.exposureNs) }; refreshPreview(); freshProofs() }
+        }
+        if (now || wasBusy) { wasBusy = now; updateButtons() }
+    }
+
     private fun startBatch() {
-        val list = items.filter { it in picked }
+        val list = toDevelop()
         if (list.isEmpty()) { Tr.toast(this, "Tick a photo first", android.widget.Toast.LENGTH_SHORT).show(); return }
-        val ch = choices.getOrNull(choice) ?: return
-        val wb = wb(); val wbName = wbName(); val ev = evThirds
         val p3 = prefs.getString("colorSpace", "srgb") == "p3"
         val quality = prefs.getInt("jpegQuality", 95)
-        val crystal = store.crystalGrain(ch.recipe)
-        // The shoot screen's look is saved under its own name.
-        val lookName = if (choice == 0) store.loadLibrary().active?.name ?: "Look" else ch.name
+        previewJob?.cancel()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         devBtn.text = Tr.t("Stop")
         progress.visibility = View.VISIBLE; progress.isIndeterminate = false; progress.progress = 0
@@ -441,15 +671,18 @@ class DevelopPhotosActivity : ComponentActivity() {
                 info.text = Tr.t("Developing {0} of {1}").replace("{0}", "${i + 1}").replace("{1}", "${list.size}") + " · ${item.name}"
                 progress.progress = (1000 * i / list.size)
                 try {
-                    withContext(Dispatchers.Default) {
-                        val dng = currentDng?.takeIf { it.first == item }?.second ?: PhotoRedevelop.readDng(this@DevelopPhotosActivity, item)
-                        val m = matched(item, dng, ch.recipe, wb)
-                        val bm = PhotoRedevelop.develop(this@DevelopPhotosActivity, dng, ch.recipe, ev / 3f + (m ?: 0f), wb, 1, PhotoRedevelop.ratioOf(item), p3,
-                            prefs.getInt("bloomSize", 1).coerceIn(0, 2), prefs.getInt("mistSize", 1).coerceIn(0, 2), crystal) { f ->
+                    // 1.5.206: in turn with the shoot screen's developments: two at once don't fit in memory.
+                    DevelopJobs.queue.withLock { withContext(Dispatchers.Default) {
+                        load(item)
+                        val p = planOf(item); val kept = item.item!!
+                        val dng = currentDng?.takeIf { it.first == kept }?.second ?: PhotoRedevelop.readDng(this@DevelopPhotosActivity, kept)
+                        val m = matched(kept, dng, p.recipe, p.wb)
+                        val bm = PhotoRedevelop.develop(this@DevelopPhotosActivity, dng, p.recipe, p.ev / 3f + (m ?: 0f), p.wb, 1, PhotoRedevelop.ratioOf(kept), p3,
+                            prefs.getInt("bloomSize", 1).coerceIn(0, 2), prefs.getInt("mistSize", 1).coerceIn(0, 2), store.crystalGrain(p.recipe)) { f ->
                             runOnUiThread { progress.progress = (1000 * (i + f) / list.size).toInt() }
                         }
-                        try { PhotoRedevelop.save(this@DevelopPhotosActivity, item, dng, bm, lookName, ch.recipe, wbName, ev, quality, m) } finally { bm.recycle() }
-                    }
+                        try { PhotoRedevelop.save(this@DevelopPhotosActivity, kept, dng, bm, p.title, p.recipe, wbName(p.wb), p.ev, quality, m) } finally { bm.recycle() }
+                    } }
                     done += item
                     buildGrid()
                 } catch (e: kotlinx.coroutines.CancellationException) { throw e
@@ -474,11 +707,20 @@ class DevelopPhotosActivity : ComponentActivity() {
         }
     }
 
-    private fun stopBatch() { batch?.cancel() }
+    private fun stopBatch() {
+        batch?.cancel()
+        if (tab == WAITING) { for (p in items) ShotStore.order(p.dir!!, false); updateButtons() }
+    }
 
     companion object {
         private const val TAG = "DevelopPhotos"
         /** Photos in the grid before "Show more". */
         const val PAGE = 60
+        const val WAITING = 0
+        const val DEVELOPED = 1
+        val TABS = listOf("To develop", "Developed", "Videos")
+        const val EXTRA_TAB = "tab"
+        /** Custom white balance before its Kelvin is set (not one of the presets' values). */
+        private val CUSTOM = PhotoRedevelop.Wb(PhotoRedevelop.Wb.KELVIN, 5200)
     }
 }

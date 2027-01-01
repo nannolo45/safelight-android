@@ -1442,7 +1442,6 @@ Saves the gyroscope and accelerometer readings of each clip as a .gcsv file name
 # 1.5.127: camera-body themes, Look editor, Develop with the looks
 Theme's own	Vom Theme
 Editor	Editor
-Develop photos and videos kept with RAW again, with any look. The originals stay as they are.	Entwickle mit RAW behaltene Fotos und Videos erneut, mit jedem Look. Die Originale bleiben, wie sie sind.
 Leica M6	Leica M6
 Nikon FM2	Nikon FM2
 Zorki 4	Zorki 4
@@ -1473,7 +1472,6 @@ Silver top over black; the red flag in its finder.	Silberne Kappe auf Schwarz; d
 Big black body; the walnut grip.	Großes schwarzes Gehäuse; der Walnussgriff.
 Chrome and black leatherette; the violet glint of the coated Planar.	Chrom und schwarze Belederung; der violette Schimmer des vergüteten Planar.
 Black plastic; the yellow of the sunny symbol.	Schwarzer Kunststoff; das Gelb des Sonnensymbols.
-RAW photos	RAW-Fotos
 RAW videos	RAW-Videos
 Silver chrome over vulcanite; the red dot.	Silberchrom auf Vulkanit; der rote Punkt.
 Body texture	Gehäusestruktur
@@ -1972,4 +1970,23 @@ A slower live picture when the phone is very hot, and more ways to save battery.
 None of these change how your photos and videos look. Safelight already slows the live picture when nobody touches or moves the phone.	Nichts davon ändert, wie deine Fotos und Videos aussehen. Safelight verlangsamt das Livebild ohnehin, wenn niemand das Telefon berührt oder bewegt.
 A tap starts it again.	Ein Tipp startet sie wieder.
 New photos wait until you tap Develop now under the picture on the shoot screen, so developing doesn't use battery while you shoot.	Neue Fotos warten, bis du unter dem Bild auf dem Aufnahmebildschirm auf Jetzt entwickeln tippst; so braucht das Entwickeln keinen Akku, während du fotografierst.
+Lab	Labor
+To develop	Zu entwickeln
+Developed	Entwickelt
+Different	Verschieden
+Pick a photo below	Wähle unten ein Foto
+To develop · tick to set several together	Zu entwickeln · mehrere anhaken, um sie zusammen einzustellen
+No photos waiting	Keine Fotos warten
+Turn on Develop later (Settings › Photo › Development): your next photos wait here until you develop them.	Schalte Später entwickeln ein (Einstellungen › Foto › Entwicklung): Deine nächsten Fotos warten hier, bis du sie entwickelst.
+Stop after this photo	Nach diesem Foto anhalten
+Develop all {0} photos	Alle {0} Fotos entwickeln
+Wait until the photos are developed, or tap Stop	Warte, bis die Fotos entwickelt sind, oder tippe auf Stopp
+white balance as shot: no RAW	Weißabgleich wie aufgenommen: kein RAW
+Can't show this photo	Dieses Foto lässt sich nicht anzeigen
+The photos are developed when you open the camera	Die Fotos werden entwickelt, wenn du die Kamera öffnest
+All developed. The photos are in your gallery.	Alles entwickelt. Die Fotos sind in deiner Galerie.
+Photos in the lab	Fotos im Labor
+The lab: choose look, paper, white balance and exposure for the photos that wait (Develop later), one by one or several at once, and develop them. Photos and videos kept with RAW can be developed again; the originals stay as they are.	Das Labor: Wähle Look, Papier, Weißabgleich und Belichtung für die wartenden Fotos (Später entwickeln), einzeln oder mehrere auf einmal, und entwickle sie. Fotos und Videos mit RAW lassen sich erneut entwickeln; die Originale bleiben, wie sie sind.
+The lab	Das Labor
+Develop like film: with Develop later on, tap Lab beside the waiting photos. Tick some, choose their look, paper, white balance and exposure, do the same for the next ones, then develop them all in one go.	Entwickle wie Film: Tippe bei eingeschaltetem Später entwickeln auf Labor neben den wartenden Fotos. Hake einige an, wähle Look, Papier, Weißabgleich und Belichtung, mach dasselbe mit den nächsten und entwickle dann alle auf einmal.
 Lightweight uses less battery and stays close to your developed photo; RAW sensor is the closest. Develop later and Viewfinder are also in Photo › Development.	Sparsam braucht weniger Akku und bleibt nah an deinem entwickelten Foto; RAW-Sensor ist am genauesten. Später entwickeln und Sucher findest du auch unter Foto › Entwicklung.

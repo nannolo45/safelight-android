@@ -381,6 +381,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
         store.seedBundledPacks(); store.updateBundledLooks(); store.defaultViews15205(); store.twoFingers15205(); lib = store.loadLibrary()
         store.migrateFlashTiles()
+        DevelopJobs.takeOrders = takeOrders
         evThirds = prefs.getInt("ev3", 0).coerceIn(-9, 9)
         awbIndex = prefs.getInt("awb2", prefs.getInt("p_awb", 0)).coerceIn(0, AWB_MODES.lastIndex)
         wbKelvin = prefs.getInt("wbK", 5500).coerceIn(2000, 12000); wbTint = prefs.getInt("wbTint", 0).coerceIn(-50, 50)
@@ -703,6 +704,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         steps += ShootTour.Step("Develop strip",
             "A bar under the picture shows the step a photo is at and how many wait. With Develop later (Settings › Photo › Development) they wait until you tap Develop now.",
             target = { findViewById(R.id.thumb) }, part = pLook, key = "developStrip")
+
+        steps += ShootTour.Step("The lab",
+            "Develop like film: with Develop later on, tap Lab beside the waiting photos. Tick some, choose their look, paper, white balance and exposure, do the same for the next ones, then develop them all in one go.",
+            target = { findViewById(R.id.thumb) }, part = pLook, key = "photoLab")
 
         steps += ShootTour.Step("Zoom into the grain",
             "Go from your photo down to its film crystals, then turn them in 3D. It is heavy work for the phone, so it is off: switch it on in Settings › Photo › Development, then hold your last photo.",
@@ -1055,6 +1060,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     }
 
     override fun onDestroy() {
+        if (DevelopJobs.takeOrders === takeOrders) DevelopJobs.takeOrders = null
         shutterSound?.release(); shutterSound = null
         eyeDetector?.close()
         matcher.release()
@@ -1261,7 +1267,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val frame = findViewById<View>(R.id.previewFrame); val root = frame.parent as LinearLayout
         strip = DevelopStrip(this).also { s ->
             s.visibility = View.GONE
-            s.setOnClickListener { if (s.state.action == "start") developWaiting() else pauseDeveloping() }
+            s.setOnClickListener { if (s.labTapped) openPhotoLab() else if (s.state.action == "start") developWaiting() else pauseDeveloping() }
             root.addView(s, root.indexOfChild(frame) + 1, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(DevelopStrip.H)).apply { bottomMargin = -dp(DevelopStrip.H) })
         }
         // Where the strip has no room (video, held sideways): the number of waiting photos on the thumbnail.
@@ -1296,6 +1302,12 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         developing.visibility = if ((busy && !room) || (pending > 0 && !st.shown) || burstLeft > 0) View.VISIBLE else View.GONE
     }
 
+    /** The lab sent photos off ([DevelopJobs.takeOrders]). */
+    private val takeOrders: () -> Unit = { resumeShots(); updateBusy() }
+
+    /** 1.5.206 (Tom: develop like film): the waiting photos in the lab, to choose how each is developed. */
+    private fun openPhotoLab() = startActivity(Intent(this, DevelopPhotosActivity::class.java))
+
     /** "Develop now": the waiting photos are developed one after another; new ones join them until none is left. */
     private fun developWaiting() {
         DevelopJobs.running = true; DevelopJobs.hold = false
@@ -1314,7 +1326,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private fun applyDevelopLater() {
         if (!store.developLater) DevelopJobs.running = false
         DevelopJobs.hold = store.developLater && !DevelopJobs.running
-        if (!DevelopJobs.hold) resumeShots()
+        resumeShots()
         updateBusy()
     }
 
@@ -1520,20 +1532,24 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         try {
             // 1.5.186 Develop later: the photo stays in its folder (its quick picture is in the gallery) until "Develop now".
             // Standard camera photos ([now]) are the phone's own JPEG: nothing to wait for.
-            if (DevelopJobs.hold && !now) { side?.await(); return }
+            // 1.5.206: nor does a photo that was sent off from the lab ([ShotStore.ordered]).
+            fun held() = DevelopJobs.hold && !now && !ShotStore.ordered(dir)
+            if (held()) { side?.await(); return }
             var left = false
             val done = developQueue.withLock {
                 while (true) {
                 DevelopJobs.awaitCalm()
                 // 1.5.194: shots still in memory go to storage first if they wouldn't fit beside a development.
                 while (unsaved > DevelopJobs.maxUnsaved(Runtime.getRuntime().maxMemory(), rawBytes, developing = true, crystal = true)) withContext(Dispatchers.Default) { delay(50) }
-                if (DevelopJobs.hold && !now) return@withLock null.also { left = true }
+                if (held()) return@withLock null.also { left = true }
                 DevelopJobs.stop = false; DevelopJobs.stoppable = true
                 try { return@withLock withContext(Dispatchers.Default) {
                     if (ShotStore.tries(dir) >= ShotStore.MAX_TRIES) { side?.await(); rescue(dir); return@withContext null }
                     ShotStore.addTry(dir)
-                    val job = ShotStore.read(dir)
-                    if (side == null) publishSide(dir, job) else side.await()
+                    val asShot = ShotStore.read(dir)
+                    // 1.5.206: developed as chosen in the lab, if it was.
+                    val job = LabPlan.of(dir)?.applyTo(this@MainActivity, dir, asShot) ?: asShot
+                    if (side == null) publishSide(dir, asShot) else side.await()
                     var entry = ShotStore.entry(dir)
                     if (side == null) {
                         // The app was closed between saving the finished photo and clearing the folder.
@@ -1549,6 +1565,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     job.shot.previewGrab = grab
                     val r = developAndSave(job.shot, job.recipe, job.title, job.look, false, false, optionsOf(job), saveSample = false, into = entry)
                     ShotStore.markDeveloped(dir)
+                    // The gallery entry was named after the film in the camera.
+                    if (entry != null && job.recipe.base != asShot.recipe.base) runCatching {
+                        contentResolver.update(r.first, ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, "SPK_${ShotStore.stampOf(dir)}_${job.recipe.base}.jpg") }, null, null)
+                    }
                     Triple(r.first, r.second, job.calKey)
                 } } catch (m: MakeRoom) {
                     // 1.5.195: its memory went to new shots; it starts again after the series.
@@ -1587,7 +1607,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     /** Photos an earlier run of the app saved but didn't finish, and ones whose development failed. */
     private fun resumeShots() {
-        val waiting = ShotStore.list(ShotStore.root(this)).filter { DevelopJobs.claim(it) }
+        // 1.5.206: under Develop later only the ones sent off from the lab.
+        val waiting = ShotStore.list(ShotStore.root(this)).filter { (!DevelopJobs.hold || ShotStore.ordered(it)) && DevelopJobs.claim(it) }
         if (waiting.isEmpty()) return
         Log.i(TAG, "${waiting.size} saved photos to develop")
         pending += waiting.size
@@ -1595,7 +1616,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         for (dir in waiting) DevelopJobs.scope.launch(Dispatchers.Main) {
             try { showInGallery(dir, 0L); developSaved(dir, null, 0L, null) }
             catch (c: kotlinx.coroutines.CancellationException) { Log.w(TAG, "develop cancelled", c) }
-            catch (t: Throwable) { developFailed(t, kept = true, press = 0L) }
+            catch (t: Throwable) { ShotStore.order(dir, false); developFailed(t, kept = true, press = 0L) }
             finally { pending--; updateBusy() }
         }
     }
@@ -1623,7 +1644,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     }
 
     /**
-     * 1.5.147: puts a saved photo's [quickPicture] in the gallery under its final name; development later replaces the
+     * 1.5.147: puts a saved photo's [ShotPicture.quick] in the gallery under its final name; development later replaces the
      * picture in the same entry. Tried once: without it the photo appears when it's developed, as before.
      */
     private suspend fun showInGallery(dir: java.io.File, press: Long) {
@@ -1637,7 +1658,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     if (entry != null) {
                         // The viewfinder picture is there: the RAW's picture takes its place, unless the user deleted it.
                         if (galleryState(entry.uri) != null) return@withContext null
-                        val pic = quickPicture(job)
+                        val pic = ShotPicture.quick(this@MainActivity, job)
                         val u = Uri.parse(entry.uri)
                         entry.file.outputStream().use { check(pic.compress(Bitmap.CompressFormat.JPEG, 90, it)) { "JPEG not written" } }
                         ExifInterface(entry.file).also { fillExif(it, shot, job.recipe, job.title, job.look, "quick preview", opts) }.saveAttributes()
@@ -1646,7 +1667,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     }
                     if (press == 0L && published("SPK_${ShotStore.stampOf(dir)}_${job.recipe.base}.jpg")) return@withContext null
                     val t0 = android.os.SystemClock.uptimeMillis()
-                    val bmp = quickPicture(job)
+                    val bmp = ShotPicture.quick(this@MainActivity, job)
                     val u = insertPending("SPK_${ShotStore.stampOf(dir)}_${job.recipe.base}.jpg", "image/jpeg", 0, shot.takenAt)
                     try {
                         contentResolver.openOutputStream(u)!!.use { check(bmp.compress(Bitmap.CompressFormat.JPEG, 90, it)) { "JPEG not written" } }
@@ -6407,14 +6428,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         } catch (e: Exception) { Log.w(TAG, ".nomedia not created", e) }
     }
 
-    private fun uprightBitmap(src: Bitmap, rotation: Int, mirror: Boolean): Bitmap {
-        if (rotation == 0 && !mirror) return src
-        val m = Matrix().apply {
-            postRotate(rotation.toFloat())
-            if (mirror) postScale(-1f, 1f)
-        }
-        return Bitmap.createBitmap(src, 0, 0, src.width, src.height, m, true).also { if (it !== src) src.recycle() }
-    }
+    private fun uprightBitmap(src: Bitmap, rotation: Int, mirror: Boolean): Bitmap = ShotPicture.upright(src, rotation, mirror)
 
     private fun xmpFor(recipe: Recipe, lookTitle: String, lk: Look, opts: SaveOptions) = XmpFields(
         engine = VERSION,
@@ -6430,15 +6444,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         /** 1.5.146: a single photo's camera and settings at the shutter; null (merges) = as they are now. */
         val cond: ShotStore.Conditions? = null)
 
-    /** Centre-crop an upright bitmap to the chosen frame shape (the RAW/DNG and Lab sample stay full-frame). */
-    private fun cropToFrame(src: Bitmap, ratio: Float): Bitmap {
-        val r = Frames.cropRect(src.width, src.height, ratio)
-        if (r[2] == src.width && r[3] == src.height) return src
-        return Bitmap.createBitmap(src, r[0], r[1], r[2], r[3]).also { if (it !== src) src.recycle() }
-    }
+    private fun cropToFrame(src: Bitmap, ratio: Float): Bitmap = ShotPicture.crop(src, ratio)
 
-    private fun outBitmap(pixels: IntArray, w: Int, h: Int, p3: Boolean): Bitmap =
-        Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888, false, if (p3) P3 else SRGB).apply { setPixels(pixels, 0, w, 0, 0, w, h) }
+    private fun outBitmap(pixels: IntArray, w: Int, h: Int, p3: Boolean): Bitmap = ShotPicture.bitmap(pixels, w, h, p3)
 
     /** The phone's own JPEG doubles as a Lab sample (rotation kept in the name). */
     private fun addLabSample(shot: CameraController.Shot, stamp: String, opts: SaveOptions) {
@@ -6449,73 +6457,19 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         } catch (e: Exception) { Log.w(TAG, "sample", e) }
     }
 
-    /** One RAW frame through the film: the finished photo, or a small one of it ([quickPicture]) with the same settings. */
+    /** One RAW frame through the film ([ShotPicture.raw]): the camera's present state stands in where the shot has none (merges). */
     private suspend fun developRaw(
         raw: RawFrame, shot: CameraController.Shot, recipe: Recipe, lk: Look, dk: Look, lut: Lut, seed: Int, sceneEv: Float, opts: SaveOptions,
-        effective: Float, match: Boolean, crystal: Boolean, drop: Boolean, report: Boolean = true,
-    ): RawDeveloper.Result {
-        // 1.5.146: no phone JPEG (the camera never sent it): nothing to match the brightness against.
-        val small = if (!match || shot.jpeg.isEmpty()) null else BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, BitmapFactory.Options().apply {
-            inSampleSize = 8
-            inPreferredColorSpace = SRGB
-        })
-        val jw = small?.width ?: 0
-        val jh = small?.height ?: 0
-        val jpx = IntArray(jw * jh).also { px -> small?.getPixels(px, 0, jw, 0, 0, jw, jh); small?.recycle() }
-        val lum = FloatArray(jpx.size) { i ->
-            val p = jpx[i]
-            val dl = (shot.decode ?: CamDecode.SRGB).lin
-            0.2126f * dl[0][(p shr 16) and 0xFF] + 0.7152f * dl[1][(p shr 8) and 0xFF] + 0.0722f * dl[2][p and 0xFF]
-        }
-        return RawDeveloper.develop(raw, lut, dk, seed, if (small == null) null else lum, jw, jh, p3 = opts.p3, rotation = shot.rotation, mirror = shot.mirror,
-            autoExposure = true, exposureRatio = shot.exposureRatio * shot.meterBias, sceneEv = sceneEv, autoWb = opts.cond?.autoWb ?: (awbIndex == 0), warmOverride = shot.warm,
-            sharpen = lk.sharpen * Sharpen.rawIsoScale(((shot.iso ?: 100) / effective).toFloat()),
-            nrKeep = LumaDenoise.keepForIso(((shot.iso ?: 100) / effective).toFloat()),
-            iso = ((shot.iso ?: 100) / effective).toFloat(),
-            gnd = shot.gnd, gndRotation = opts.cond?.sensorOrientation ?: camInfo?.sensorOrientation ?: 90, diffuse = shot.diffuse,
-            crystal = crystal, crystalBw = recipe.base in BW_STOCKS, crystalStock = recipe.base,
-            progress = if (report) DevelopProgress::part else null, step = if (report) DevelopProgress::at else null, dropSamples = drop,
-            check = if (drop && report) DevelopJobs::checkStop else null)
-    }
+        effective: Float, match: Boolean, crystal: Boolean, drop: Boolean,
+    ): RawDeveloper.Result = ShotPicture.raw(raw, shot, recipe, lk, dk, lut, seed, sceneEv, opts.p3, opts.cond?.autoWb ?: (awbIndex == 0), sensorTurn(opts), effective, match, crystal, drop)
 
     /** How bright the scene was (from the metered exposure, before any manual change), EV. */
-    private fun sceneEvOf(shot: CameraController.Shot, opts: SaveOptions): Float = shot.exposureNs?.let { e -> shot.iso?.let { i ->
-        AutoExposure.sceneEv((e / shot.exposureRatio.toDouble().coerceAtLeast(1e-6)).toLong(), i, opts.cond?.fNumber ?: camera.fNumber) + shot.compEv } } ?: Float.NaN
-
-    /**
-     * 1.5.147 (Tom: "show the raws in the gallery until they are developed", to check framing and exposure): the photo at
-     * half size, developed from its RAW like the finished one but without the slow crystal grain and the film border.
-     */
-    private suspend fun quickPicture(job: ShotStore.Job): Bitmap {
-        val shot = job.shot; val recipe = job.recipe; val opts = optionsOf(job)
-        if (recipe.phone && shot.jpeg.isNotEmpty()) return phoneBitmap(shot, opts, QUICK_BIN, job.look)
-        val lk = if (recipe.phone) recipe.simLook(job.look.ev).copy(response = job.look.response, responseAmt = job.look.responseAmt) else job.look
-        val lut = Luts.get(this, recipe.base, opts.p3, recipe.paper)
-        val dk = lk.copy(grain = lk.grain * Look.isoGrain((shot.iso ?: 100).toFloat(), lk.filmIso))
-        val ev = sceneEvOf(shot, opts)
-        val raw = shot.raw
-        if (raw != null) {
-            val small = DngReader.binned(raw.take(), QUICK_BIN); raw.drop()
-            val res = developRaw(small, shot, recipe, lk, dk, lut, 1, ev, opts, 1f, match = true, crystal = false, drop = true, report = false)
-            return cropToFrame(outBitmap(res.pixels, res.width, res.height, opts.p3), opts.frameRatio)
-        }
-        val small = BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, BitmapFactory.Options().apply {
-            inSampleSize = QUICK_BIN; inPreferredConfig = Bitmap.Config.ARGB_8888; inPreferredColorSpace = SRGB }) ?: error("Couldn't decode capture")
-        val w = small.width; val h = small.height
-        val px = Developer.develop(small, lut, dk, 1, Calibration.parse(prefs.getString(opts.calKey, null)), opts.p3, shot.exposureRatio * shot.meterBias, ev,
-            autoWb = opts.cond?.autoWb ?: true, decode = shot.decode ?: CamDecode.SRGB, warmOverride = shot.warm, iso = shot.iso ?: 0,
-            gnd = shot.gnd, gndRotation = opts.cond?.sensorOrientation ?: 90, diffuse = shot.diffuse)
-        small.recycle()
-        return cropToFrame(uprightBitmap(outBitmap(px, w, h, opts.p3), shot.rotation, shot.mirror), opts.frameRatio)
-    }
+    private fun sceneEvOf(shot: CameraController.Shot, opts: SaveOptions): Float = ShotPicture.sceneEv(shot, opts.cond?.fNumber ?: camera.fNumber)
 
     private fun sensorTurn(opts: SaveOptions) = opts.cond?.sensorOrientation ?: camInfo?.sensorOrientation ?: 90
 
-    /** The phone's JPEG as a picture: with the shot's filters, upright, in the chosen frame, in its own colours; [sample] shrinks it. */
-    private fun phoneBitmap(shot: CameraController.Shot, opts: SaveOptions, sample: Int, look: Look): Bitmap {
-        val bm = BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, BitmapFactory.Options().apply { inSampleSize = sample; inMutable = true }) ?: error("Couldn't decode capture")
-        return cropToFrame(uprightBitmap(PhoneFilters.apply(bm, shot.gnd, sensorTurn(opts), shot.diffuse, look.response, look.responseAmt), shot.rotation, shot.mirror), opts.frameRatio)
-    }
+    private fun phoneBitmap(shot: CameraController.Shot, opts: SaveOptions, sample: Int, look: Look): Bitmap =
+        ShotPicture.phone(shot, opts.frameRatio, sensorTurn(opts), sample, look)
 
     /**
      * 1.5.149: the finished photo of the Standard camera look, and its orientation tag: the phone's JPEG byte for byte
@@ -6965,7 +6919,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         private const val IN_BIN = "bin"
         private const val GONE = "gone"
         /** 1.5.147: the quick gallery picture has half the photo's width and height. */
-        private const val QUICK_BIN = 2
         /** 1.5.194: no touch, key or photo for this long: the camera rests. */
         /** 1.5.195: no touch and no turning of the phone for this long: half the viewfinder frames. */
         private const val SLOW_VIEW_MS = 5_000L

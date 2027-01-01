@@ -1,6 +1,6 @@
-Safelight 1.5.206
+Safelight 1.5.207
 
-- The viewfinder no longer runs on the RAW sensor picture. It uses the phone's lighter camera stream and compares it with a RAW frame about once a second, so colours and brightness stay close to the developed photo.
-- Photos still develop from RAW, exactly as before.
-- Everyone is switched to the new viewfinder once. The old one is still there: Settings › Photo › Development › Viewfinder › RAW sensor.
-- Settings › Camera info has a "Light viewfinder" line that says how closely it matches.
+- The lab: develop your photos as a separate step, like film. With Develop later on, tap Lab beside the waiting photos.
+- Tick one photo or several and choose their look, paper, white balance, push or pull and exposure. Every photo keeps its own settings, and the small pictures show them.
+- Then develop all of them, or only the ticked ones, in one go. Develop now still develops everything as it was shot.
+- Developed photos with a RAW can be developed again in the same place, now also several with different looks, and with another paper.
