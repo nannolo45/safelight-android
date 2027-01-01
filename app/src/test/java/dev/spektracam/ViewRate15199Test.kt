@@ -20,8 +20,9 @@ class ViewRate15199Test {
         assertEquals("live picture, 20 fps + developing", PowerLog.doing(false, false, false, true, 20))
     }
     @Test fun theBatteryTestReadsEachStepAfterItSettled() = runBlocking {
-        var ma: Double? = 0.0; var waited = 0L
-        val r = PowerTest.run(listOf(PowerTest.Step("all") { ma = 1300.0 }, PowerTest.Step("less") { ma = 900.0 }, PowerTest.Step("none") { ma = null }), { ma }, { waited += it })
+        var ma: Double? = 0.0; var waited = 0L; val seen = ArrayList<String>()
+        val r = PowerTest.run(listOf(PowerTest.Step("all") { ma = 1300.0 }, PowerTest.Step("less") { ma = 900.0 }, PowerTest.Step("none") { ma = null }), { ma }, { waited += it }) { seen += it.first }
+        assertEquals(listOf("all", "less", "none"), seen)
         assertEquals("all: 1300 mA\nless: 900 mA (-400)\nnone: not told", PowerTest.text(r))
         assertEquals(3 * (PowerTest.SETTLE_MS + PowerTest.READ_MS), waited)
     }

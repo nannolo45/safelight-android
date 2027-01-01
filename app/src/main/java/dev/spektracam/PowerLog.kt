@@ -29,7 +29,8 @@ class PowerLog(private val c: Context) {
     val charging get() = bm?.isCharging == true
     /** The draw right now in mA; null while charging or if the phone doesn't tell. */
     fun now(): Double? = bm?.takeIf { !it.isCharging }?.let { milliamps(it.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)) }
-    fun saveTest(text: String) = c.getSharedPreferences("spektracam", Context.MODE_PRIVATE).edit().putString("powerTest", "$version, heat at the start and end: $text").apply()
+    fun test(): String = c.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getString("powerTest", "") ?: ""
+    fun saveTest(text: String) = c.getSharedPreferences("spektracam", Context.MODE_PRIVATE).edit().putString("powerTest", "$version: $text").apply()
 
     /** Also when the screen is left, so short uses count too. */
     fun save() {
