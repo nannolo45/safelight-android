@@ -1,7 +1,5 @@
 package dev.spektracam
 
-import kotlinx.coroutines.delay
-
 /** 1.5.199: what each part of the live picture costs: switched off one at a time while the battery's current is read. */
 object PowerTest {
     const val SETTLE_MS = 5_000L
@@ -12,7 +10,7 @@ object PowerTest {
     class Step(val name: String, val on: () -> Unit)
 
     /** Mean mA of each step, in order; null where the phone told nothing. */
-    suspend fun run(steps: List<Step>, read: () -> Double?, wait: suspend (Long) -> Unit = { delay(it) }, each: (Pair<String, Double?>) -> Unit = {}): List<Pair<String, Double?>> = steps.map { s ->
+    suspend fun run(steps: List<Step>, read: () -> Double?, wait: suspend (Long) -> Unit, each: (Pair<String, Double?>) -> Unit = {}): List<Pair<String, Double?>> = steps.map { s ->
         s.on()
         wait(SETTLE_MS)
         val got = ArrayList<Double>()
