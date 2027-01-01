@@ -2,7 +2,8 @@ package dev.spektracam
 
 /**
  * How many frames a second the live picture shows. 1.5.199 also slowed it while a photo developed or the phone was warm;
- * Tom's battery test showed no saving from that (30 fps 1050 mA, 20 fps 1047, 15 fps 1091), so 1.5.201 took it back.
+ * Tom's battery test showed no saving from that, so 1.5.201 took it back. The next test told why: the camera kept giving 30.
+ * From 1.5.202 the app leaves the frames out itself ([show]).
  */
 object ViewRate {
     const val FULL = 30
@@ -15,4 +16,7 @@ object ViewRate {
         idle || heat >= 4 -> SLOW
         else -> FULL
     }
+
+    /** Whether the frame taken at [ts] is shown, the last shown one being [last] (ns): a third of a frame early still counts. */
+    fun show(last: Long, ts: Long, fps: Int): Boolean = fps >= FULL || ts < last || ts - last >= 1_000_000_000L / fps - 11_000_000L
 }

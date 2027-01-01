@@ -899,7 +899,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         if (powerTest != null) return
         val fixed = store.videoOn || store.creative != "off" || store.drive == "night" || night != null || composite != null
         val idle = viewIdle(now)
-        renderer.sparse = idle
         camera.setViewFps(ViewRate.pick(idle, thermalStatus, fixed))
     }
 
@@ -955,10 +954,11 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     delay(1000)
                 }
                 h0 = heat()
-                fun back() { renderer.bypass = wasBypass; renderer.testNoNr = false; renderer.sparse = false; camera.withoutIdle(false); camera.setViewFps(ViewRate.FULL) }
+                fun back() { renderer.bypass = wasBypass; renderer.testNoNr = false; camera.withoutIdle(false); camera.slowSensor(false); camera.setViewFps(ViewRate.FULL) }
                 val steps = listOf(
                     PowerTest.Step("live picture, 30 fps") { back() },
-                    PowerTest.Step("15 fps asked") { back(); camera.setViewFps(ViewRate.SLOW) },
+                    PowerTest.Step("15 fps") { back(); camera.setViewFps(ViewRate.SLOW) },
+                    PowerTest.Step("15 fps, sensor too") { back(); camera.setViewFps(ViewRate.SLOW); camera.slowSensor(true) },
                     PowerTest.Step("30 fps without noise cleaning") { back(); renderer.testNoNr = true },
                     PowerTest.Step("30 fps without noise cleaning and film") { back(); renderer.bypass = true },
                     PowerTest.Step("30 fps without the phone's own stream") { back(); camera.withoutIdle(true) },
@@ -977,7 +977,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 finished = true
                 card.result(powerLog.test())
             } finally {
-                renderer.bypass = wasBypass; renderer.testNoNr = false; camera.withoutIdle(false)
+                renderer.bypass = wasBypass; renderer.testNoNr = false; camera.withoutIdle(false); camera.slowSensor(false)
                 powerTest = null
                 if (!finished) { card.close(); flash("Battery test stopped") }
                 if (wasVideo) setVideo(true)
