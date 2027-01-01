@@ -10,7 +10,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -37,10 +36,12 @@ import java.util.Locale
  * look, white balance and exposure, and Develop saves a new JPEG for each next to the original. Tapping a photo shows
  * it big: as shot on the left, the new development on the right (drag the divider). Videos → [DevelopActivity].
  *
- * 1.5.206 (Tom: "developing as a separate process, like film"): this is the lab. To develop = the photos that wait in
+ * 1.5.207 (Tom: "developing as a separate process, like film"): this is the lab. To develop = the photos that wait in
  * [ShotStore] (Develop later); Developed = the ones with a kept RAW, as before. Every photo has its own settings
  * ([LabPlan]: look, paper, push, white balance, exposure): a change goes to all ticked photos at once, or to the one
- * shown big when none is ticked, so a roll is set group by group and then developed in one go.
+ * shown big when none is ticked, so a roll is set group by group and then developed in one go. 1.5.207 (Tom picked the
+ * light table, with the contact sheet's controls): the waiting photos lie as a strip of film under the big picture, and
+ * the looks, papers and light open as pictures ([LabPickers]) while the photo stays in view.
  */
 class DevelopPhotosActivity : ComponentActivity() {
 
@@ -70,20 +71,26 @@ class DevelopPhotosActivity : ComponentActivity() {
     private lateinit var info: TextView
     private lateinit var progress: ProgressBar
     private lateinit var lookRow: TextView
-    private lateinit var lookList: LinearLayout
     private lateinit var wbRow: TextView
-    private lateinit var wbList: LinearLayout
-    private lateinit var kelvinBox: LinearLayout
     private lateinit var grid: LinearLayout
     private lateinit var devBtn: TextView
     private lateinit var allBtn: TextView
 
     private lateinit var paperRow: TextView
-    private lateinit var paperList: LinearLayout
     private lateinit var tuneBox: LinearLayout
     private lateinit var gridHead: TextView
     private lateinit var sheet: LinearLayout
-    private lateinit var lists: ScrollView
+    private lateinit var settings: LinearLayout
+    /** An open picker (look, paper, white balance) with its title: it takes the place of everything under the photo. */
+    private lateinit var panel: LinearLayout
+    private lateinit var panelTitle: TextView
+    /** What the open picker shows, null = none open. */
+    private var open: View? = null
+    private lateinit var panelBody: ScrollView
+    private lateinit var films: LabPickers.Film
+    private lateinit var papers: LabPickers.Papers
+    private lateinit var light: LabPickers.Light
+    private val closePanelOnBack = object : androidx.activity.OnBackPressedCallback(false) { override fun handleOnBackPressed() = closePanel() }
     private var tab = WAITING
     private var items = listOf<Pic>()
     private var choices = listOf<Choice>()
@@ -155,7 +162,7 @@ class DevelopPhotosActivity : ComponentActivity() {
         }
         root.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8f)).apply { bottomMargin = dp(4f) })
 
-        // The contact sheet; an opened list (looks, papers, white balance) takes its place.
+        // The light table (the kept photos, of which there can be hundreds: a contact sheet).
         val headRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         gridHead = Ui.caps(this, if (tab == WAITING) "To develop · tick to set several together" else "RAW photos · tick to develop several")
         headRow.addView(gridHead, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -168,33 +175,32 @@ class DevelopPhotosActivity : ComponentActivity() {
             }
         }
         headRow.addView(allBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40f)))
-        grid = Ui.vstack(this, 4f)
+        grid = if (tab == WAITING) LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = LabPickers.FilmStripDrawable(dp(1f).toFloat())
+            setPadding(dp(4f), dp(LabPickers.FilmStripDrawable.HOLES.toFloat()), dp(4f), 0)
+        } else Ui.vstack(this, 4f)
         sheet = Ui.vstack(this, 0f).apply {
             addView(headRow, Ui.matchWrap())
-            addView(ScrollView(this@DevelopPhotosActivity).apply { addView(grid) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            if (tab == WAITING) addView(FrameLayout(this@DevelopPhotosActivity).apply {
+                background = Ui.rounded(LabPickers.FilmStripDrawable.GLOW, dp(4f).toFloat()); setPadding(0, dp(7f), 0, dp(7f))
+                addView(android.widget.HorizontalScrollView(this@DevelopPhotosActivity).apply { isHorizontalScrollBarEnabled = false; isFillViewport = true; addView(grid) })
+            }, Ui.matchWrap())
+            else addView(ScrollView(this@DevelopPhotosActivity).apply { addView(grid) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         }
-        root.addView(sheet, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        fun list() = Ui.vstack(this).apply { visibility = View.GONE }
-        lookList = list(); paperList = list(); wbList = list()
-        lists = ScrollView(this).apply {
-            visibility = View.GONE
-            addView(Ui.vstack(this@DevelopPhotosActivity, 0f).apply { addView(lookList, Ui.matchWrap()); addView(paperList, Ui.matchWrap()); addView(wbList, Ui.matchWrap()) })
-        }
-        root.addView(lists, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(sheet, if (tab == WAITING) Ui.matchWrap() else LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         // The settings of the ticked photos.
-        val col = Ui.vstack(this, 0f).apply { setPadding(0, dp(8f), 0, 0) }
-        lookRow = dropRow("Look") { toggle(lookList) }
+        val col = Ui.vstack(this, 0f).apply { setPadding(0, dp(8f), 0, 0) }; settings = col
+        lookRow = dropRow("Look") { openPanel("Look", films.content, films.search) }
         col.addView(lookRow, rowLp())
-        paperRow = dropRow("Paper") { toggle(paperList) }
-        wbRow = dropRow("White balance") { toggle(wbList) }
+        paperRow = dropRow("Paper") { openPanel("Paper", papers.content) }
+        wbRow = dropRow("White balance") { openPanel("White balance", light.content) }
         col.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(paperRow, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginEnd = dp(6f) })
             addView(wbRow, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         }, rowLp())
-        kelvinBox = Ui.vstack(this)
-        col.addView(kelvinBox, Ui.matchWrap())
         tuneBox = Ui.vstack(this, 2f)
         col.addView(tuneBox, Ui.matchWrap())
         match = prefs.getBoolean("developMatch", true)
@@ -214,9 +220,24 @@ class DevelopPhotosActivity : ComponentActivity() {
             setOnClickListener { if (busy()) stopBatch() else if (tab == WAITING) sendOff() else startBatch() }
         }
         root.addView(devBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48f)).apply { topMargin = dp(8f) })
+        films = LabPickers.Film(this, store, lib, ::firstLooks) { e -> if (e.id == AS_SHOT) asShot() else edit { it.withLook(e.name, e.recipe) } }
+        papers = LabPickers.Papers(this, lifecycleScope) { i ->
+            // Slides and B&W among the ticked photos have no paper to change.
+            edit { l -> ownPaper(l.recipe.base)?.let { own -> l.copy(recipe = l.recipe.copy(paper = if (own == PAPERS[i]) 0 else i + 1)) } ?: l }
+        }
+        light = LabPickers.Light(this, { name, w -> edit { it.copy(wb = if (name == "Custom") CUSTOM else w) } }) { k -> edit { it.copy(wb = PhotoRedevelop.Wb(PhotoRedevelop.Wb.KELVIN, k)) } }
+        panelTitle = Ui.label(this, "", 17f, Ui.PAPER)
+        panelBody = ScrollView(this)
+        panel = Ui.vstack(this, 8f).apply {
+            visibility = View.GONE; setPadding(0, dp(6f), 0, 0)
+            addView(LinearLayout(this@DevelopPhotosActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44f)))
+            addView(panelBody, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+        root.addView(panel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.7f))
         setContentView(root)
+        onBackPressedDispatcher.addCallback(this, closePanelOnBack)
 
-        buildLookList(); settingsChanged()
+        settingsChanged()
         loadItems()
         // The waiting photos are developed by the shoot screen's queue: this page looks at where it is.
         if (tab == WAITING) lifecycleScope.launch { while (isActive) { delay(400); watch() } }
@@ -234,15 +255,33 @@ class DevelopPhotosActivity : ComponentActivity() {
         setOnClickListener { onClick() }
     }
 
-    private fun toggle(list: LinearLayout) {
-        val open = list.visibility != View.VISIBLE
-        closeLists()
-        if (open) { list.visibility = View.VISIBLE; lists.visibility = View.VISIBLE; sheet.visibility = View.GONE; lists.scrollTo(0, 0) }
+    private fun openPanel(name: String, content: View, beside: View? = null) {
+        open = content
+        if (content === films.content) films.fill()
+        settingsChanged()
+        panelTitle.text = Tr.t(name)
+        (panel.getChildAt(0) as LinearLayout).apply {
+            removeAllViews()
+            addView(panelTitle, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(beside ?: View(context), LinearLayout.LayoutParams(0, dp(40f), 1f).apply { marginStart = dp(12f); marginEnd = dp(8f) })
+            addView(Ui.chip(context, Tr.t("Done"), true, 40f) { closePanel() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40f)))
+        }
+        panelBody.removeAllViews(); panelBody.addView(content); panelBody.scrollTo(0, 0)
+        for (v in listOf(sheet, settings, devBtn)) v.visibility = View.GONE
+        panel.visibility = View.VISIBLE; closePanelOnBack.isEnabled = true
     }
 
-    private fun closeLists() {
-        for (l in listOf(lookList, paperList, wbList, lists)) l.visibility = View.GONE
-        sheet.visibility = View.VISIBLE
+    private fun closePanel() {
+        currentFocus?.let { (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(it.windowToken, 0) }
+        for (v in listOf(sheet, settings, devBtn)) v.visibility = View.VISIBLE
+        open = null; panel.visibility = View.GONE; closePanelOnBack.isEnabled = false
+    }
+
+    /** As shot, and the shoot screen's look while it has changes that aren't saved. */
+    private fun firstLooks(): List<LookEntry> {
+        val shot = targets().firstNotNullOfOrNull { it.shot }
+        return listOfNotNull(shot?.let { LookEntry(AS_SHOT, Tr.t("As shot"), it.recipe) },
+            choices[0].takeIf { c -> !c.recipe.phone && choices.drop(1).none { it.name == c.name && it.recipe == c.recipe } }?.let { LookEntry("lab:now", it.name, it.recipe) })
     }
 
     // ---------- settings of the ticked photos ----------
@@ -278,15 +317,14 @@ class DevelopPhotosActivity : ComponentActivity() {
         // Paper: only where the film is printed (not slides and B&W).
         val printed = t.filter { ownPaper(it.recipe.base) != null }
         paperRow.visibility = if (printed.isEmpty()) View.GONE else View.VISIBLE
-        if (printed.isEmpty() && paperList.visibility == View.VISIBLE) closeLists()
+        if (printed.isEmpty() && open === papers.content) closePanel()
+        films.select(t.takeIf { targets().isNotEmpty() && targets().all { p -> p.shot != null && planOf(p).let { l -> l.recipe == p.shot!!.recipe && l.title == p.shot!!.title } } }?.let { Tr.t("As shot") } ?: same(t) { it.title })
         paperRow.text = setting("Paper", same(printed) { paperOf(it.recipe)?.name }?.let { Tr.t(it) })
-        buildPaperList(printed)
+        // Only worth its small prints when it is on screen.
+        if (printed.isNotEmpty() && open === papers.content) papers.show(printed[0].recipe.base, same(printed) { paperOf(it.recipe) })
         val wb = same(t) { it.wb }
         wbRow.text = setting("White balance", wb?.let { wbText(it, current.takeIf { c -> targets() == listOf(c) }) })
-        buildWbList(wb)
-        kelvinBox.removeAllViews()
-        if (wb != null && customWb(wb)) kelvinBox.addView(Ui.slider(this, "Kelvin", 2500, 10000, wb.kelvin, 5500, fmt = { "$it K" }, step = 100,
-            onDone = { k -> edit { it.copy(wb = it.wb.copy(kelvin = k)) } }) {}, Ui.matchWrap().apply { bottomMargin = dp(4f) })
+        light.show(wb?.let { wbName0(it) }, wb?.takeIf { it.mode == PhotoRedevelop.Wb.KELVIN }?.kelvin ?: 5500)
         tuneBox.removeAllViews()
         val push = same(t) { it.recipe.push }; val ev = same(t) { it.ev }
         tuneBox.addView(Ui.slider(this, "Push / pull", -2, 2, push ?: 0, 0, valueWidthDp = 60f, fmt = { if (it == 0) Tr.t("Normal") else Look.evLabel(it.toFloat()) }, step = 1,
@@ -305,8 +343,11 @@ class DevelopPhotosActivity : ComponentActivity() {
 
     private fun customWb(wb: PhotoRedevelop.Wb) = wb.mode == PhotoRedevelop.Wb.KELVIN && PhotoRedevelop.WB_CHOICES.none { it.first != "Custom" && it.second == wb } || wb == CUSTOM
 
+    /** The choice [wb] belongs to in [PhotoRedevelop.WB_CHOICES]. */
+    private fun wbName0(wb: PhotoRedevelop.Wb) = if (customWb(wb)) "Custom" else PhotoRedevelop.WB_CHOICES.first { it.first != "Custom" && (it.second == wb || it.second.mode == wb.mode && wb.mode != PhotoRedevelop.Wb.KELVIN) }.first
+
     private fun wbText(wb: PhotoRedevelop.Wb, one: Pic?): String {
-        val name = if (customWb(wb)) "Custom" else PhotoRedevelop.WB_CHOICES.first { it.second == wb || it.second.mode == wb.mode && wb.mode != PhotoRedevelop.Wb.KELVIN }.first
+        val name = wbName0(wb)
         // As shot shows the Kelvin of the DNG's own light; Auto is measured when developing.
         val k = when (wb.mode) {
             PhotoRedevelop.Wb.KELVIN -> wb.kelvin
@@ -318,55 +359,8 @@ class DevelopPhotosActivity : ComponentActivity() {
 
     private fun wbName(wb: PhotoRedevelop.Wb): String = if (customWb(wb)) "${wb.kelvin} K" else PhotoRedevelop.WB_CHOICES.first { it.second.mode == wb.mode && (wb.mode != PhotoRedevelop.Wb.KELVIN || it.second == wb) }.first
 
-    private fun row(text: String, on: Boolean, onClick: () -> Unit) = Ui.chip(this, text, on, onClick = onClick)
-        .apply { gravity = Gravity.CENTER_VERTICAL or Gravity.START; setPadding(dp(12f), 0, dp(12f), 0) }
-
-    private fun buildLookList() {
-        lookList.removeAllViews()
-        val inner = Ui.vstack(this, 4f)
-        lookList.addView(EditText(this).apply {
-            setSingleLine(); hint = Tr.t("Search looks"); textSize = 16f
-            setTextColor(Ui.PAPER); setHintTextColor(Ui.MUTED)
-            background = Ui.rounded(Ui.CHIP, dp(Ui.R_CONTROL).toFloat(), Ui.LINE, dp(1f)); setPadding(dp(12f), 0, dp(12f), 0)
-            addTextChangedListener(object : android.text.TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun afterTextChanged(e: android.text.Editable?) {
-                    val q = e?.toString().orEmpty().lowercase()
-                    for (j in 0 until inner.childCount) inner.getChildAt(j).let { it.visibility = if (q.isEmpty() || (it.tag as? String)?.lowercase()?.contains(q) == true) View.VISIBLE else View.GONE }
-                }
-            })
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44f)).apply { bottomMargin = dp(4f) })
-        inner.addView(row(Tr.t("As shot"), false) { closeLists(); asShot() }.apply { tag = Tr.t("As shot") }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40f)))
-        for (c in choices) inner.addView(row(c.name, false) { closeLists(); edit { it.withLook(c.name, c.recipe) } }.apply { tag = c.name },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40f)))
-        lookList.addView(inner, Ui.matchWrap())
-    }
-
     /** Back to the look each photo was shot with. */
     private fun asShot() = editEach { p, l -> p.shot?.let { l.withLook(it.title, it.recipe) } ?: l }
-
-    private fun buildPaperList(printed: List<LabPlan>) {
-        paperList.removeAllViews()
-        PAPERS.forEachIndexed { i, p ->
-            paperList.addView(row(Tr.t(p.name), printed.isNotEmpty() && printed.all { paperOf(it.recipe) == p }) {
-                closeLists()
-                // Slides and B&W among the ticked photos have no paper to change.
-                edit { l -> ownPaper(l.recipe.base)?.let { own -> l.copy(recipe = l.recipe.copy(paper = if (own == p) 0 else i + 1)) } ?: l }
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40f)).apply { bottomMargin = dp(4f) })
-        }
-    }
-
-    private fun buildWbList(cur: PhotoRedevelop.Wb?) {
-        wbList.removeAllViews()
-        for ((name, w) in PhotoRedevelop.WB_CHOICES) {
-            val custom = name == "Custom"
-            val k = if (w.mode == PhotoRedevelop.Wb.KELVIN && !custom) "  ${w.kelvin} K" else ""
-            val on = cur != null && if (custom) customWb(cur) else !customWb(cur) && cur.mode == w.mode && (w.mode != PhotoRedevelop.Wb.KELVIN || cur == w)
-            wbList.addView(row(Tr.t(name) + k, on) { closeLists(); edit { it.copy(wb = if (custom) CUSTOM else w) } },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40f)).apply { bottomMargin = dp(4f) })
-        }
-    }
 
     // ---------- photos ----------
 
@@ -411,8 +405,9 @@ class DevelopPhotosActivity : ComponentActivity() {
 
     private fun buildGrid() {
         grid.removeAllViews()
-        val cols = 4
         val list = items.take(shown)
+        if (tab == WAITING) { buildStrip(list); return }
+        val cols = 4
         val size = (resources.displayMetrics.widthPixels - dp(32f) - dp(4f) * (cols - 1)) / cols
         for (r in list.indices step cols) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -428,7 +423,24 @@ class DevelopPhotosActivity : ComponentActivity() {
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40f)).apply { topMargin = dp(4f) })
     }
 
+    /** The waiting photos as frames of a film strip; each one's look is printed on the film's edge under it. */
+    private fun buildStrip(list: List<Pic>) {
+        for (p in list) grid.addView(tile(p), LinearLayout.LayoutParams(dp(78f), ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(3f); marginEnd = dp(3f) })
+        allBtn.text = Tr.t(if (picked.isNotEmpty()) "Clear" else "Select all")
+        if (items.size > shown) grid.addView(Ui.chip(this, Tr.t("Show more") + " (${items.size - shown})", false) { shown += PAGE; buildGrid() },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(FRAME)).apply { marginStart = dp(6f); marginEnd = dp(6f) })
+    }
+
+    /** Ticks the photos from the last ticked one (or the one shown big) up to [item]. */
+    private fun tickUpTo(item: Pic) {
+        if (busy()) return
+        val to = items.indexOf(item); val from = items.indexOf(picked.lastOrNull() ?: current).let { if (it < 0) to else it }
+        for (i in if (from <= to) from..to else from downTo to) picked.add(items[i])
+        buildGrid(); settingsChanged(); updateButtons()
+    }
+
     private fun tile(item: Pic): View {
+        val film = tab == WAITING
         val f = FrameLayout(this)
         val isCur = item == current
         f.background = Ui.rounded(Ui.CHIP, dp(3f).toFloat(), if (isCur) Ui.ACCENT else Ui.LINE, dp(if (isCur) 2f else 1f))
@@ -436,7 +448,10 @@ class DevelopPhotosActivity : ComponentActivity() {
         val img = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
         f.addView(img, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val tagView = TextView(this).apply { textSize = 9f; setTextColor(Ui.PAPER); setBackgroundColor(0xBF0E0D0C.toInt()); setPadding(dp(3f), 0, dp(3f), 0); maxLines = 1 }
-        f.addView(tagView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START))
+        if (film) {
+            f.background = Ui.rounded(if (isCur) Ui.ACCENT else 0xFF000000.toInt(), dp(2f).toFloat())
+            tagView.setBackgroundColor(0); tagView.setTextColor(LabPickers.FilmStripDrawable.PRINT); tagView.textSize = 10f; tagView.ellipsize = android.text.TextUtils.TruncateAt.END; tagView.gravity = Gravity.CENTER_VERTICAL
+        } else f.addView(tagView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START))
         if (item in done) f.addView(TextView(this).apply { text = Tr.t("new"); textSize = 9f; setTextColor(Ui.ON); setBackgroundColor(Ui.ACCENT); setPadding(dp(3f), 0, dp(3f), 0) },
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END))
         val on = item in picked
@@ -460,6 +475,7 @@ class DevelopPhotosActivity : ComponentActivity() {
         }, FrameLayout.LayoutParams(dp(44f), dp(44f), Gravity.TOP or Gravity.END))
         f.contentDescription = item.name
         f.setOnClickListener { if (current != item) show(item) }
+        f.setOnLongClickListener { tickUpTo(item); true }
         // Its look at the bottom: the chosen one in the accent colour. The picture shows it too, once its small development is there.
         if (item.plan != null) tagView.setBackgroundColor((Ui.ACCENT and 0x00FFFFFF) or 0xD9000000.toInt()).also { tagView.setTextColor(Ui.ON) }
         proofs[item.key]?.takeIf { it.first == (item.plan ?: item.shot) }?.let { img.setImageBitmap(it.second) } ?: if (thumbs.containsKey(item.key)) img.setImageBitmap(thumbs[item.key]) else lifecycleScope.launch {
@@ -476,6 +492,11 @@ class DevelopPhotosActivity : ComponentActivity() {
                 (item.plan ?: item.shot)?.let { tagView.text = it.title }
                 if (item in targets()) settingsChanged()
             }
+        }
+        if (film) return Ui.vstack(this).apply {
+            addView(f, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(FRAME)))
+            // The holes of the strip show between the frame and the print.
+            addView(tagView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(LabPickers.FilmStripDrawable.EDGE.toFloat())).apply { topMargin = dp(LabPickers.FilmStripDrawable.HOLES.toFloat()) })
         }
         return f
     }
@@ -507,6 +528,8 @@ class DevelopPhotosActivity : ComponentActivity() {
         if (currentDng?.first != item.item) currentDng = null
         split.before = null; split.after = null; split.setMessage("Reading the RAW…")
         buildGrid()
+        // On the light table its frame comes into view.
+        if (tab == WAITING) grid.post { grid.getChildAt(items.indexOf(item))?.let { f -> f.requestRectangleOnScreen(android.graphics.Rect(-f.width / 2, 0, f.width * 3 / 2, f.height)) } }
         info.text = Tr.t("Reading the RAW…")
         lifecycleScope.launch {
             withContext(Dispatchers.IO) { load(item) }
@@ -671,7 +694,7 @@ class DevelopPhotosActivity : ComponentActivity() {
                 info.text = Tr.t("Developing {0} of {1}").replace("{0}", "${i + 1}").replace("{1}", "${list.size}") + " · ${item.name}"
                 progress.progress = (1000 * i / list.size)
                 try {
-                    // 1.5.206: in turn with the shoot screen's developments: two at once don't fit in memory.
+                    // 1.5.207: in turn with the shoot screen's developments: two at once don't fit in memory.
                     DevelopJobs.queue.withLock { withContext(Dispatchers.Default) {
                         load(item)
                         val p = planOf(item); val kept = item.item!!
@@ -716,6 +739,9 @@ class DevelopPhotosActivity : ComponentActivity() {
         private const val TAG = "DevelopPhotos"
         /** Photos in the grid before "Show more". */
         const val PAGE = 60
+        /** Height of a frame on the light table, dp. */
+        private const val FRAME = 98f
+        private const val AS_SHOT = "lab:asShot"
         const val WAITING = 0
         const val DEVELOPED = 1
         val TABS = listOf("To develop", "Developed", "Videos")

@@ -706,7 +706,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             target = { findViewById(R.id.thumb) }, part = pLook, key = "developStrip")
 
         steps += ShootTour.Step("The lab",
-            "Develop like film: with Develop later on, tap Lab beside the waiting photos. Tick some, choose their look, paper, white balance and exposure, do the same for the next ones, then develop them all in one go.",
+            "Develop like film: with Develop later on, tap Lab beside the waiting photos. Tick some, choose their look, paper, white balance and exposure, do the same for the next ones, then develop them all in one go. Hold a photo to tick all up to it.",
             target = { findViewById(R.id.thumb) }, part = pLook, key = "photoLab")
 
         steps += ShootTour.Step("Zoom into the grain",

@@ -98,18 +98,25 @@ class PhotoLab15207Test {
         fun texts() = all(v).filterIsInstance<TextView>().filter { it.isShown }.map { it.text.toString() }
         fun tap(what: String) = all(v).filterIsInstance<TextView>().last { it.text.toString().startsWith(what) }.performClick()
         fun tick(i: Int) = all(v).filter { it.contentDescription == "Tick" || it.contentDescription == "Untick" }[i].performClick()
+        fun pickTile(tag: String) = all(v).filterIsInstance<LabPickers.Tile>().first { it.tag == tag }.performClick()
         assertTrue(texts().toString(), "Develop all 6 photos" in texts())
         draw(v, "page")
         // Three photos at once.
         tick(0); tick(1); tick(2)
         assertTrue(texts().toString(), "Develop 3 photos" in texts())
-        tap("Look\n"); tap("Gold 200"); tap("Paper\n"); tap("Ektacolor Edge"); idle()
+        // The pickers stay open to try one after another.
+        tap("Look\n"); tap("All"); pickTile("Portra 400"); pickTile("Gold 200"); idle(1500); draw(v, "film")
+        assertTrue(all(v).filterIsInstance<LabPickers.Tile>().filter { it.isSelected }.map { it.tag } == listOf<Any>("Gold 200"))
+        tap("Done"); tap("Paper\n"); pickTile("edge"); idle(4000); draw(v, "paper"); tap("Done")
+        tap("White balance\n"); pickTile("Cloudy"); idle(); draw(v, "light"); pickTile("As shot"); tap("Done"); idle()
         for (d in dirs.take(3)) LabPlan.of(d)!!.let { assertEquals("gold200", it.recipe.base); assertEquals("edge", paperFor("gold200", it.recipe.paper)) }
         for (d in dirs.drop(3)) assertNull(LabPlan.of(d))
         // Another one alone, then everything.
-        tap("Clear"); tick(4); tap("Look\n"); tap("Tri-X 400"); idle()
+        tap("Clear"); tick(4); tap("Look\n"); pickTile("Tri-X 400 B&W"); a.onBackPressedDispatcher.onBackPressed(); idle()
         assertTrue(LabPlan.of(dirs[4])!!.recipe.base in BW_STOCKS)
         assertTrue("no paper for B&W", texts().none { it.startsWith("Paper") })
+        // Holding a photo ticks all from the last ticked one up to it.
+        all(v).first { it.contentDescription == dirs[1].name }.performLongClick(); assertTrue(texts().toString(), "Develop 4 photos" in texts())
         tap("Clear"); idle(6000); draw(v, "set")
         var taken = 0; DevelopJobs.takeOrders = { taken++ }
         tap("Develop all 6 photos")
@@ -128,7 +135,8 @@ class PhotoLab15207Test {
         LabPlan.set(d, LabPlan(Recipe(base = "gold200"), "Gold"))
         val a = Robolectric.buildActivity(DevelopPhotosActivity::class.java).setup().get(); idle()
         val v = a.findViewById<View>(android.R.id.content)
-        all(v).filterIsInstance<TextView>().first { it.tag == "As shot" }.performClick()
+        all(v).filterIsInstance<TextView>().last { it.text.toString().startsWith("Look\n") }.performClick()
+        all(v).filterIsInstance<LabPickers.Tile>().first { it.tag == "As shot" }.performClick()
         assertNull("no settings of its own any more", LabPlan.of(d)); a.finish()
     }
 }
