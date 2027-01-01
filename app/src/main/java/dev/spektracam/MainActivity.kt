@@ -506,6 +506,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         }
         super.onResume()
         resumed = true
+        endRest()
         Themes.apply(this, shoot = true)
         // 1.2.9: the language was changed in Settings: build the screen again in it.
         if (Tr.lang != trLang || themeAtCreate != Themes.current.id + "|" + Fonts.chosen + "|" + Themes.current.accent) { recreate(); return }
@@ -849,6 +850,56 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         glView.requestRender()
     }
 
+    // ---------- 1.5.194 (Tom: "drains the battery like crazy"): the camera rests when nobody uses it ----------
+
+    /** The camera, the film on the live picture and the screen ran for as long as Safelight was open, also on a table. */
+    private var resting = false
+    private var restNote: TextView? = null
+    private var lastUse = android.os.SystemClock.uptimeMillis()
+
+    private fun inUse() = capturing || burstLeft > 0 || recorder != null || night != null || composite != null || timerJob != null ||
+        camera.inFlightCount > 0 || unsaved > 0 || (pending > 0 && !DevelopJobs.hold) || tour != null || screenTorchView != null
+
+    /** Camera off; the screen may go dark after the phone's own time. */
+    private fun rest() {
+        if (resting) return
+        resting = true
+        stopEyeLoop(); cameraUp = false; syncQr(); viewWatch.disarm()
+        overlay.resumed = false
+        camera.close()
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val t = TextView(this).apply {
+            text = Tr.t("Camera paused to save battery. Tap to continue."); gravity = Gravity.CENTER; textSize = 16f; typeface = Fonts.sansSemi
+            setTextColor(Ui.PAPER); setBackgroundColor(0xCC000000.toInt()); setPadding(dp(32f), 0, dp(32f), 0)
+        }
+        restNote = t
+        uiHost.addView(t, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    /** Back to normal; the camera itself is started by the caller. */
+    private fun endRest() {
+        lastUse = android.os.SystemClock.uptimeMillis()
+        if (!resting) return
+        resting = false
+        restNote?.let { uiHost.removeView(it) }; restNote = null
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    private fun wake() {
+        endRest()
+        overlay.resumed = resumed
+        maybeStartCamera()
+        applyFaceAf()
+    }
+
+    /** The touch that wakes the camera does nothing else. */
+    private var wakeTouch = false
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        lastUse = android.os.SystemClock.uptimeMillis()
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) { wakeTouch = resting; if (resting) wake() }
+        return if (wakeTouch) true else super.dispatchTouchEvent(ev)
+    }
+
     override fun onPause() {
         endScreenFlash()
         resumed = false; syncScreenTorch()
@@ -877,6 +928,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        lastUse = android.os.SystemClock.uptimeMillis()
+        if (resting && (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP)) { wake(); return true }
         if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
             if (event?.repeatCount == 0) shutterPressed()
             return true
@@ -1032,8 +1085,15 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
      * 1.5.146: why no photo can be taken now, or null. Waiting photos are on storage, so any number of them may wait:
      * only shots still in memory and the free storage limit a series.
      */
+    private fun savingFull() = burstLeft == 0 && unsaved + camera.inFlightCount >= roomForShots()
+
+    /** Bytes of the last RAW taken (a 12.6 MP frame until there is one). */
+    private var rawBytes = 25L shl 20
+    /** 1.5.194: shots that fit in memory now ([DevelopJobs.maxUnsaved]). */
+    private fun roomForShots() = DevelopJobs.maxUnsaved(Runtime.getRuntime().maxMemory(), rawBytes, DevelopProgress.step != null, DevelopProgress.crystal)
+
     private fun shutterBlock(): String? = when {
-        burstLeft == 0 && unsaved + camera.inFlightCount >= DevelopJobs.MAX_UNSAVED -> "Saving the last photos…"
+        savingFull() -> "Saving the last photos…"
         noBackupFilesDir.usableSpace.let { it in 1 until DevelopJobs.MIN_FREE } -> if (DevelopJobs.hold && DevelopJobs.waiting(ShotStore.root(this)) > 0) "The phone's storage is almost full: develop the waiting photos first" else "The phone's storage is almost full"
         else -> null
     }
@@ -1113,7 +1173,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         // 1.5.141 (Tom: taps right after a shot went missing): the button stays tappable while busy, so a tap is never
         // swallowed by a disabled view; [shutterPressed] keeps it for when the shutter is free, or says why it can't.
         // Dimmed only when it really can't take more, not for the moment of each shot.
-        shutter.alpha = if (shutterBlock() == null) 1f else 0.5f
+        val block = shutterBlock()
+        shutter.alpha = if (block == null) 1f else 0.5f
+        // 1.5.194: a tap that came while the last photos were being saved is taken now.
+        if (block == null && heldTapAt != 0L) fireHeldTap()
     }
 
     /** 1.5.141: a tap made while the last photo was still being exposed, fired as soon as the sensor is free. */
@@ -1201,6 +1264,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         capturing = burstLeft > 0
         if (shot.stamp == null) shot.stamp = uniqueStamp(shot.takenAt)
         if (shot.raw != null && shot.previewGrab == null && !shot.flashLit) shot.previewGrab = takePreviewGrab(shot.takenAt)
+        shot.raw?.let { if (it.data.isNotEmpty()) rawBytes = it.data.size * 2L }
         pending++
         updateBusy()
         // 1.5.125 (Tom: "Development failed: job was cancelled"): development ran in the screen's own scope, so anything
@@ -1237,8 +1301,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 val early = pressed?.let { p -> withTimeoutOrNull(3000L) { p.entry.await() }.also { if (it == null) p.dropped = true } }
                 if (d != null) {
                     if (early != null) withContext(Dispatchers.IO) { ShotStore.setEntry(d, early) }
-                    // The finished photo comes next anyway unless others are before it: only then is the RAW picture worth its time.
-                    if (early == null || developQueue.isLocked || DevelopJobs.hold) showInGallery(d, shot.press)
+                    // 1.5.194: the viewfinder picture is enough until the finished photo comes. The RAW picture (a second,
+                    // quarter-size development) is only made for photos that wait for "Develop now", or without the other.
+                    if (early == null || DevelopJobs.hold) showInGallery(d, shot.press)
                     developSaved(d, grab, shot.press, side, now = recipe.phone)
                 } else {
                     val (uri, thumbBmp) = developQueue.withLock {
@@ -1310,6 +1375,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             var left = false
             val done = developQueue.withLock {
                 DevelopJobs.awaitCalm()
+                // 1.5.194: shots still in memory go to storage first if they wouldn't fit beside a development.
+                while (unsaved > DevelopJobs.maxUnsaved(Runtime.getRuntime().maxMemory(), rawBytes, developing = true, crystal = true)) withContext(Dispatchers.Default) { delay(50) }
                 if (DevelopJobs.hold && !now) return@withLock null.also { left = true }
                 try { withContext(Dispatchers.Default) {
                     if (ShotStore.tries(dir) >= ShotStore.MAX_TRIES) { side?.await(); rescue(dir); return@withContext null }
@@ -1404,7 +1471,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
      */
     private suspend fun showInGallery(dir: java.io.File, press: Long) {
         try {
-            val shown = quickQueue.withLock {
+            // 1.5.194: never beside a development: both at once didn't fit in memory.
+            val shown = quickQueue.withLock { developQueue.withLock {
                 withContext(Dispatchers.Default) {
                     if (!ShotStore.startEntry(dir)) return@withContext null
                     val job = ShotStore.read(dir); val shot = job.shot; val opts = optionsOf(job)
@@ -1436,7 +1504,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     Log.i(TAG, "photo ${dir.name} in the gallery after ${android.os.SystemClock.uptimeMillis() - t0} ms")
                     u to Bitmap.createScaledBitmap(bmp, 240, (240 * bmp.height / bmp.width.toFloat()).toInt(), true).also { if (it !== bmp) bmp.recycle() }
                 }
-            }
+            } }
             if (shown != null && !isDestroyed) showThumb(shown.first, shown.second, press)
         } catch (c: kotlinx.coroutines.CancellationException) { throw c }
         catch (t: Throwable) { Log.w(TAG, "quick picture", t) }
@@ -5247,7 +5315,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     private fun reopenCamera() {
         val st = surfaceTexture ?: return
-        if (!resumed) return
+        if (!resumed || resting) return
         camera.neutral = neutral
         camera.open(front, st, useRaw, videoSetup())
     }
@@ -5721,7 +5789,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return
         // Not lifecycle.currentState: inside onResume() it still reports STARTED, which made the
         // camera never reopen after switching apps (frozen preview).
-        if (!resumed) return
+        if (!resumed || resting) return
         // 1.5.71: once per phone build, find the lenses that aren't listed but open (then open the camera).
         if (!lensTried && !Lenses.isVerified(this)) {
             if (lensCheck) return
@@ -5744,6 +5812,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         override fun run() {
             if (!resumed) return
             glView.postDelayed(this, ViewfinderWatch.TICK_MS)
+            if (resting) return
+            val t = android.os.SystemClock.uptimeMillis()
+            if (inUse()) lastUse = t else if (t - lastUse > REST_MS) { rest(); return }
             val busy = capturing || burstLeft > 0 || recorder != null || night != null || composite != null || camera.inFlightCount > 0
             if (!viewWatch.stalled(android.os.SystemClock.uptimeMillis(), renderer.lastFrameAt, busy)) return
             Log.w(TAG, "no picture in the viewfinder: starting the camera again")
@@ -5769,7 +5840,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             return
         }
         val burstKind = creativeBurst() != null || (store.creative == "off" && store.drive in setOf("burst", "night"))
-        shutterBlock()?.let { flash(it); return }
+        shutterBlock()?.let { if (savingFull() && !burstKind) heldTapAt = android.os.SystemClock.uptimeMillis(); flash(it); return }
         if (((creativeBurst() != null || (store.creative == "off" && store.drive == "night")) && pending > 0)) { flash("Still developing…"); return }
         // Burst and night mode read the camera's streams themselves: let single shots still on their way arrive first.
         if (burstKind && camera.inFlightCount > 0) { flash("Saving the last photo…"); return }
@@ -6205,7 +6276,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     /** One RAW frame through the film: the finished photo, or a small one of it ([quickPicture]) with the same settings. */
     private suspend fun developRaw(
         raw: RawFrame, shot: CameraController.Shot, recipe: Recipe, lk: Look, dk: Look, lut: Lut, seed: Int, sceneEv: Float, opts: SaveOptions,
-        effective: Float, match: Boolean, crystal: Boolean,
+        effective: Float, match: Boolean, crystal: Boolean, drop: Boolean, report: Boolean = true,
     ): RawDeveloper.Result {
         // 1.5.146: no phone JPEG (the camera never sent it): nothing to match the brightness against.
         val small = if (!match || shot.jpeg.isEmpty()) null else BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, BitmapFactory.Options().apply {
@@ -6227,7 +6298,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             iso = ((shot.iso ?: 100) / effective).toFloat(),
             gnd = shot.gnd, gndRotation = opts.cond?.sensorOrientation ?: camInfo?.sensorOrientation ?: 90, diffuse = shot.diffuse,
             crystal = crystal, crystalBw = recipe.base in BW_STOCKS, crystalStock = recipe.base,
-            progress = DevelopProgress::part, step = DevelopProgress::at)
+            progress = if (report) DevelopProgress::part else null, step = if (report) DevelopProgress::at else null, dropSamples = drop)
     }
 
     /** How bright the scene was (from the metered exposure, before any manual change), EV. */
@@ -6247,7 +6318,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val ev = sceneEvOf(shot, opts)
         val raw = shot.raw
         if (raw != null) {
-            val res = developRaw(DngReader.binned(raw.take(), QUICK_BIN), shot, recipe, lk, dk, lut, 1, ev, opts, 1f, match = true, crystal = false)
+            val small = DngReader.binned(raw.take(), QUICK_BIN); raw.drop()
+            val res = developRaw(small, shot, recipe, lk, dk, lut, 1, ev, opts, 1f, match = true, crystal = false, drop = true, report = false)
             return cropToFrame(outBitmap(res.pixels, res.width, res.height, opts.p3), opts.frameRatio)
         }
         val small = BitmapFactory.decodeByteArray(shot.jpeg, 0, shot.jpeg.size, BitmapFactory.Options().apply {
@@ -6351,7 +6423,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             // 1.5.47: a multiple exposure, composite or HDR merge doesn't look like its first frame's JPEG (Tom: the first
             // frame came out faint): no flare / exposure matching against it.
             val own = night?.suffix in setOf("multi", "composite", "hdr")
-            val res = developRaw(raw, shot, recipe, lk, dk, lut, seed, sceneEv, opts, night?.effective ?: 1f, match = !own, crystal = crystal)
+            val res = developRaw(raw, shot, recipe, lk, dk, lut, seed, sceneEv, opts, night?.effective ?: 1f, match = !own, crystal = crystal,
+                drop = night == null && !keepDng && shot.dng == null)  // a saved photo: its samples are on disk, its DNG is written
             Log.i(TAG, "RAW developed, film exposure ×${res.norm}")
             if (night == null) learnFlashExposure(shot, res.norm)
             prefs.edit().putString("lastRawDiag", raw.diag + "flare offset ${"%.4f".format(raw.flare)}\nfilm exposure gain ×${"%.2f".format(res.norm)}, white balance warmth ${"%+.2f".format(raw.wbShift)}, scene EV ${"%.1f".format(sceneEv)} → ${"%.1f".format(AutoExposure.dimStops(sceneEv))} stops under grey  (look: ${recipe.encode()}, EV ${Look.evLabel(lk.ev)})").apply()
@@ -6714,6 +6787,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         /** 1.5.147: the quick gallery picture has half the photo's width and height. */
         private const val QUICK_BIN = 2
         private const val HELD_TAP_MS = 2500L
+        /** 1.5.194: no touch, key or photo for this long: the camera rests. */
+        private const val REST_MS = 120_000L
         /** 1.5.45 Live ND: frames waiting to be merged before further ones are dropped (each ~24 MB). */
         private const val MAX_BACKLOG = 8
         /** A control the picked look has no use for. */

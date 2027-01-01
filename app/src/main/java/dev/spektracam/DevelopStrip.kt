@@ -24,7 +24,8 @@ object DevelopProgress {
     /** 0 … 1 over the whole photo. */
     @Volatile var done = 0f
         private set
-    @Volatile private var crystal = false
+    @Volatile var crystal = false
+        private set
 
     fun start(crystal: Boolean) { this.crystal = crystal; done = 0f; at(DevelopStep.READ) }
     fun at(s: DevelopStep) { step = s; done = if (crystal) s.crystalFrom else s.from }

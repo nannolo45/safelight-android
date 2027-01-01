@@ -204,10 +204,13 @@ object RawDeveloper {
         progress: ((Float) -> Unit)? = null,
         /** 1.5.186: told as each step begins (the shoot screen's develop strip). */
         step: ((DevelopStep) -> Unit)? = null,
+        /** 1.5.194: the samples are safe on disk: free them as soon as they have been read. */
+        dropSamples: Boolean = false,
     ): Result {
         val w = frame.w
         val h = frame.h
         val cfa = normalise(frame)
+        if (dropSamples) frame.drop()
         // 1.5.86: lone hot photosites (Tom: red blobs at high ISO) would be spread by the demosaic into coloured spots.
         val hot = suppressHotPixels(cfa, w, h)
         if (hot > 0) android.util.Log.i("RawDeveloper", "hot photosites trimmed: $hot")
