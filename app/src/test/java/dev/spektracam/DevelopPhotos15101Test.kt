@@ -57,10 +57,10 @@ class DevelopPhotos15101Test {
         val root = a.findViewById<View>(android.R.id.content)
         draw(root, "photos-en.png")
         val t = texts(root)
-        for (s in listOf("Develop", "Photos", "Videos")) assertTrue("$s in $t", s in t)
+        for (s in listOf("Lab", "To develop", "Developed", "Videos")) assertTrue("$s in $t", s in t)
         assertTrue(t.any { it.startsWith("Look") && it.endsWith("▾") })
         assertTrue(t.any { it.startsWith("White balance") && "As shot" in it })
-        assertTrue(t.toString(), "Develop" in t.drop(1) || t.any { it.startsWith("Develop") && "photo" in it })
+        assertTrue(t.toString(), "Develop" in t || t.any { it.startsWith("Develop") && "photo" in it })
     }
 
     @Test fun newTextIsTranslated() {

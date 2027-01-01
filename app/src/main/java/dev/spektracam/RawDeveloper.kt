@@ -74,6 +74,9 @@ class RawFrame(
         return this
     }
 
+    /** 1.5.206: the samples [o] has, in memory or still on disk ([onDisk]). */
+    @Synchronized fun samplesFrom(o: RawFrame) { val f = o.spilled; if (f != null) onDisk(f, o.spilledAt) else data = o.data }
+
     /** Human-readable capture metadata, for Camera info. */
     var flare = 0f
     /** Warmth AutoWb added at development (for Camera info). */

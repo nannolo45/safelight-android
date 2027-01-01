@@ -62,12 +62,25 @@ class DevelopStrip(c: Context) : View(c) {
             invalidate()
         }
 
+    /** 1.5.206: while photos wait, the left half opens the lab (choose how each is developed), the right half develops them as they are. */
+    val lab get() = state.action == "start"
+    /** The last tap was on the lab's half. */
+    val labTapped get() = lab && downX in 0f..width / 2f
+    private var downX = -1f
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+        if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) downX = e.x
+        return super.onTouchEvent(e)
+    }
+    /** A tap without a finger (TalkBack) develops. */
+    override fun performAccessibilityAction(action: Int, args: android.os.Bundle?): Boolean { downX = -1f; return super.performAccessibilityAction(action, args) }
+
     private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = Ui.dp(c, 11.5f).toFloat() }
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private fun d(v: Float) = Ui.dp(context, v).toFloat()
 
     private fun count(n: Int) = Tr.t("$n waiting")
-    private fun left(): String = if (state.busy) Tr.t((DevelopProgress.step ?: DevelopStep.READ).label) else count(state.waiting)
+    private fun left(): String = if (state.busy) Tr.t((DevelopProgress.step ?: DevelopStep.READ).label) else count(state.waiting) + if (lab) " · " + Tr.t("Lab") + " ›" else ""
     private fun right(): String = when {
         state.action == "start" -> Tr.t("Develop now")
         state.waiting > 0 && state.busy -> count(state.waiting)

@@ -21,6 +21,7 @@ import java.io.RandomAccessFile
  * - `side.done`: the DNG and the other side files are already in the user's folders
  * - `entry.try`, `entry`: a quick picture of it was started, and its gallery entry (1.5.147)
  * - `developed`: the finished photo is in the gallery
+ * - `lab`: how it is to be developed, chosen in the lab ([LabPlan]); `order`: sent off from there, so Develop later doesn't hold it
  * - `tries`: how often development was started
  * The folder is written as `<stamp>.tmp` and renamed when complete, so a half-written photo is never developed; it is
  * deleted once the finished photo is in the gallery.
@@ -72,6 +73,10 @@ object ShotStore {
     fun clearEntry(dir: File) { File(dir, "entry").delete() }
     fun developed(dir: File) = File(dir, "developed").exists()
     fun markDeveloped(dir: File) { File(dir, "developed").createNewFile() }
+
+    /** 1.5.206: sent off from the lab. */
+    fun ordered(dir: File) = File(dir, "order").exists()
+    fun order(dir: File, on: Boolean) { File(dir, "order").let { if (on) it.createNewFile() else it.delete() } }
 
     fun tries(dir: File): Int = File(dir, "tries").length().toInt()
     fun addTry(dir: File) = File(dir, "tries").appendBytes(byteArrayOf(1))
@@ -243,6 +248,9 @@ object DevelopJobs {
     private val claimed = java.util.Collections.synchronizedSet(HashSet<String>())
     fun claim(dir: File) = claimed.add(dir.name)
     fun release(dir: File) { claimed.remove(dir.name) }
+    fun claimed(dir: File) = dir.name in claimed
+    /** 1.5.206: the shoot screen takes up the photos the lab sent off ([ShotStore.order]); null while there is no shoot screen (they are taken up when it opens). */
+    @Volatile var takeOrders: (() -> Unit)? = null
     /** No saved photo is being worked on or queued. */
     fun idle(): Boolean = claimed.isEmpty()
     /** Saved photos nobody is working on: the ones Develop later keeps (or whose development failed). */

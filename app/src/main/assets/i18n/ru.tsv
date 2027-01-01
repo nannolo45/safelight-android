@@ -1442,7 +1442,6 @@ Saves the gyroscope and accelerometer readings of each clip as a .gcsv file name
 # 1.5.127: camera-body themes, Look editor, Develop with the looks
 Theme's own	Как в теме
 Editor	Редактор
-Develop photos and videos kept with RAW again, with any look. The originals stay as they are.	Проявите заново с любым стилем фото и видео, сохранённые с RAW. Оригиналы остаются как есть.
 Leica M6	Leica M6
 Nikon FM2	Nikon FM2
 Zorki 4	Zorki 4
@@ -1473,7 +1472,6 @@ Silver top over black; the red flag in its finder.	Серебристый вер
 Big black body; the walnut grip.	Большой чёрный корпус; ореховая рукоятка.
 Chrome and black leatherette; the violet glint of the coated Planar.	Хром и чёрная кожа; фиолетовый отблеск просветлённого Planar.
 Black plastic; the yellow of the sunny symbol.	Чёрный пластик; жёлтый значок солнца.
-RAW photos	Фото RAW
 RAW videos	Видео RAW
 Silver chrome over vulcanite; the red dot.	Серебристый хром на вулканите; красная точка.
 Body texture	Фактура корпуса
@@ -1972,4 +1970,27 @@ A slower live picture when the phone is very hot, and more ways to save battery.
 None of these change how your photos and videos look. Safelight already slows the live picture when nobody touches or moves the phone.	Ничто из этого не меняет вид фото и видео. Safelight и так замедляет живую картинку, когда телефон никто не трогает и не двигает.
 A tap starts it again.	Касание запускает её снова.
 New photos wait until you tap Develop now under the picture on the shoot screen, so developing doesn't use battery while you shoot.	Новые фото ждут, пока вы не нажмёте «Проявить сейчас» под картинкой на экране съёмки, так что проявка не тратит батарею во время съёмки.
+Lab	Лаборатория
+To develop	Не проявлены
+Developed	Проявлены
+Different	Разные
+Pick a photo below	Выберите фото ниже
+To develop · tick to set several together	Не проявлены · отметьте несколько, чтобы настроить вместе
+No photos waiting	Нет ожидающих фото
+Turn on Develop later (Settings › Photo › Development): your next photos wait here until you develop them.	Включите «Проявить позже» (Настройки › Фото › Проявка): следующие фото будут ждать здесь, пока вы их не проявите.
+Stop after this photo	Остановить после этого фото
+Develop all {0} photos	Проявить все фото: {0}
+Wait until the photos are developed, or tap Stop	Дождитесь проявки фото или нажмите «Стоп»
+white balance as shot: no RAW	баланс белого как снято: нет RAW
+Can't show this photo	Не удаётся показать это фото
+The photos are developed when you open the camera	Фото будут проявлены, когда вы откроете камеру
+All developed. The photos are in your gallery.	Всё проявлено. Фото в галерее.
+Photos in the lab	Фото в лаборатории
+The lab: choose look, paper, white balance and exposure for the photos that wait (Develop later), one by one or several at once, and develop them. Photos and videos kept with RAW can be developed again; the originals stay as they are.	Лаборатория: выберите стиль, бумагу, баланс белого и экспозицию для ожидающих фото («Проявить позже»), по одному или сразу для нескольких, и проявите их. Фото и видео с RAW можно проявить заново; оригиналы не меняются.
+The lab	Лаборатория
+Develop like film: with Develop later on, tap Lab beside the waiting photos. Tick some, choose their look, paper, white balance and exposure, do the same for the next ones, then develop them all in one go. Hold a photo to tick all up to it.	Проявляйте как плёнку: при включённом «Проявить позже» нажмите «Лаборатория» рядом с ожидающими фото. Отметьте несколько, выберите стиль, бумагу, баланс белого и экспозицию, затем так же следующие, и проявите всё разом. Удерживайте фото, чтобы отметить все до него.
 Lightweight uses less battery and stays close to your developed photo; RAW sensor is the closest. Develop later and Viewfinder are also in Photo › Development.	Экономный меньше тратит батарею и остаётся близким к проявленному фото; Сенсор RAW точнее всего. «Проявить позже» и видоискатель есть и в разделе Фото › Проявка.
+Print papers	Фотобумаги
+Lab scanners	Лабораторные сканеры
+The film's own	Родная для плёнки
+No look with this name	Нет стиля с таким названием

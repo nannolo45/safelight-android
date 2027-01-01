@@ -1442,7 +1442,6 @@ Saves the gyroscope and accelerometer readings of each clip as a .gcsv file name
 # 1.5.127: camera-body themes, Look editor, Develop with the looks
 Theme's own	Del tema
 Editor	Editor
-Develop photos and videos kept with RAW again, with any look. The originals stay as they are.	Sviluppa di nuovo foto e video salvati con RAW, con qualsiasi look. Gli originali restano come sono.
 Leica M6	Leica M6
 Nikon FM2	Nikon FM2
 Zorki 4	Zorki 4
@@ -1473,7 +1472,6 @@ Silver top over black; the red flag in its finder.	Calotta argento su nero; la b
 Big black body; the walnut grip.	Grande corpo nero; l'impugnatura in noce.
 Chrome and black leatherette; the violet glint of the coated Planar.	Cromo e similpelle nera; il riflesso viola del Planar trattato.
 Black plastic; the yellow of the sunny symbol.	Plastica nera; il giallo del simbolo del sole.
-RAW photos	Foto RAW
 RAW videos	Video RAW
 Silver chrome over vulcanite; the red dot.	Cromo argento su vulcanite; il bollino rosso.
 Body texture	Rivestimento
@@ -1972,4 +1970,27 @@ A slower live picture when the phone is very hot, and more ways to save battery.
 None of these change how your photos and videos look. Safelight already slows the live picture when nobody touches or moves the phone.	Niente di tutto questo cambia l'aspetto di foto e video. Safelight rallenta già l'immagine dal vivo quando nessuno tocca o muove il telefono.
 A tap starts it again.	Un tocco la riavvia.
 New photos wait until you tap Develop now under the picture on the shoot screen, so developing doesn't use battery while you shoot.	Le nuove foto aspettano finché tocchi Sviluppa ora sotto l'immagine nella schermata di scatto, così lo sviluppo non consuma batteria mentre scatti.
+Lab	Laboratorio
+To develop	Da sviluppare
+Developed	Sviluppate
+Different	Diversi
+Pick a photo below	Scegli una foto qui sotto
+To develop · tick to set several together	Da sviluppare · seleziona più foto per impostarle insieme
+No photos waiting	Nessuna foto in attesa
+Turn on Develop later (Settings › Photo › Development): your next photos wait here until you develop them.	Attiva Sviluppa dopo (Impostazioni › Foto › Sviluppo): le prossime foto aspettano qui finché non le sviluppi.
+Stop after this photo	Fermati dopo questa foto
+Develop all {0} photos	Sviluppa tutte le {0} foto
+Wait until the photos are developed, or tap Stop	Aspetta che le foto siano sviluppate, o tocca Ferma
+white balance as shot: no RAW	bilanciamento del bianco come scattato: nessun RAW
+Can't show this photo	Impossibile mostrare questa foto
+The photos are developed when you open the camera	Le foto vengono sviluppate quando apri la fotocamera
+All developed. The photos are in your gallery.	Tutto sviluppato. Le foto sono nella galleria.
+Photos in the lab	Foto in laboratorio
+The lab: choose look, paper, white balance and exposure for the photos that wait (Develop later), one by one or several at once, and develop them. Photos and videos kept with RAW can be developed again; the originals stay as they are.	Il laboratorio: scegli look, carta, bilanciamento del bianco ed esposizione per le foto in attesa (Sviluppa dopo), una per una o più insieme, e sviluppale. Foto e video salvati con RAW si possono sviluppare di nuovo; gli originali restano come sono.
+The lab	Il laboratorio
+Develop like film: with Develop later on, tap Lab beside the waiting photos. Tick some, choose their look, paper, white balance and exposure, do the same for the next ones, then develop them all in one go. Hold a photo to tick all up to it.	Sviluppa come la pellicola: con Sviluppa dopo attivo, tocca Laboratorio accanto alle foto in attesa. Selezionane alcune, scegli look, carta, bilanciamento del bianco ed esposizione, fai lo stesso con le altre e sviluppale tutte insieme. Tieni premuta una foto per selezionarle tutte fino a lì.
 Lightweight uses less battery and stays close to your developed photo; RAW sensor is the closest. Develop later and Viewfinder are also in Photo › Development.	Leggero consuma meno batteria e resta vicino alla foto sviluppata; Sensore RAW è il più fedele. Sviluppa dopo e Mirino sono anche in Foto › Sviluppo.
+Print papers	Carte da stampa
+Lab scanners	Scanner da laboratorio
+The film's own	Quella della pellicola
+No look with this name	Nessun look con questo nome

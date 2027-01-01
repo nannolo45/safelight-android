@@ -63,6 +63,8 @@ object WhatsNew {
         "settings:battery" to 289,
         // 1.5.205: two fingers up / down = front or back camera, sideways = photo or video.
         "twoFingers" to 291,
+        // 1.5.207: the waiting photos in the lab.
+        "photoLab" to 293,
     ) + LOOKS_SINCE.map { (name, l) -> LOOK + name to l.first }
 
     fun since(key: String) = STEPS[key] ?: 0

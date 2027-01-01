@@ -42,7 +42,11 @@ class DevelopActivity : ComponentActivity() {
     /** 1.5.98 (Tom: no sign the video was being developed): frames done / total while developing. */
     private lateinit var progress: android.widget.ProgressBar
     private lateinit var clipList: LinearLayout
-    private lateinit var lookRow: LinearLayout
+    private lateinit var lookRow: TextView
+    private lateinit var films: LabPickers.Film
+    private lateinit var picker: LinearLayout
+    private var below = listOf<View>()
+    private val closeLooksOnBack = object : androidx.activity.OnBackPressedCallback(false) { override fun handleOnBackPressed() = showLooks(false) }
     private lateinit var playBtn: TextView
     private lateinit var devBtn: TextView
     private val prefs by lazy { getSharedPreferences("spektracam", MODE_PRIVATE) }
@@ -88,7 +92,7 @@ class DevelopActivity : ComponentActivity() {
             setPadding(dp(16f), dp(8f), dp(16f), dp(12f))
         }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(Ui.label(this, "Develop", 20f, Ui.PAPER), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(Ui.label(this, "Lab", 20f, Ui.PAPER), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(TextView(this).apply {
             text = "✕"; textSize = 18f; gravity = Gravity.CENTER; setTextColor(Ui.PAPER)
             contentDescription = "Close"
@@ -96,8 +100,8 @@ class DevelopActivity : ComponentActivity() {
         }, LinearLayout.LayoutParams(dp(44f), dp(44f)))
         root.addView(header)
         // 1.5.101: one Develop page, Photos | Videos (Tom picked mockup C).
-        root.addView(Ui.segmented(this, listOf("Photos", "Videos"), 1) {
-            if (it == 0) { startActivity(android.content.Intent(this, DevelopPhotosActivity::class.java)); overridePendingTransition(0, 0); finish() }
+        root.addView(Ui.segmented(this, DevelopPhotosActivity.TABS, 2) {
+            if (it < 2) { startActivity(android.content.Intent(this, DevelopPhotosActivity::class.java).putExtra(DevelopPhotosActivity.EXTRA_TAB, it)); overridePendingTransition(0, 0); finish() }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8f) })
         root.addView(view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.3f))
         status = Ui.label(this, "", 12f, Ui.SOFT).apply { typeface = Ui.mono; setPadding(0, dp(6f), 0, dp(6f)) }
@@ -109,20 +113,40 @@ class DevelopActivity : ComponentActivity() {
             indeterminateTintList = android.content.res.ColorStateList.valueOf(Ui.ACCENT)
         }
         root.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(10f)).apply { bottomMargin = dp(6f) })
-        root.addView(Ui.caps(this, "Look"))
-        lookRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        root.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(lookRow) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44f)).apply { topMargin = dp(4f) })
+        // 1.5.207 (Tom: pickers that look nice): the look opens as canisters under the picture, as in the photo lab.
+        lookRow = TextView(this).apply {
+            textSize = 15f; setTextColor(Ui.PAPER); gravity = Gravity.CENTER_VERTICAL; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(dp(12f), 0, dp(12f), 0)
+            background = Ui.rounded(Ui.CHIP, dp(Ui.R_CONTROL).toFloat(), Ui.LINE, dp(1f))
+            setOnClickListener { showLooks(true) }
+        }
+        root.addView(lookRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48f)).apply { topMargin = dp(4f) })
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8f), 0, dp(8f)) }
         playBtn = Ui.chip(this, "Play", false) { if (job != null) stopJob() else start(false) }
         devBtn = Ui.chip(this, "Develop", false) { if (job != null) stopJob() else start(true) }
         buttons.addView(playBtn, LinearLayout.LayoutParams(0, dp(40f), 1f).apply { marginEnd = dp(8f) })
         buttons.addView(devBtn, LinearLayout.LayoutParams(0, dp(40f), 1f))
         root.addView(buttons)
-        root.addView(Ui.caps(this, "RAW videos (newest first)"))
+        val clipHead = Ui.caps(this, "RAW videos (newest first)"); root.addView(clipHead)
         clipList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(ScrollView(this).apply { addView(clipList) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        val clipScroll = ScrollView(this).apply { addView(clipList) }
+        root.addView(clipScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        films = LabPickers.Film(this, Store(this), lib, { listOf(LookEntry("lab:now", choices[0].name, lib.working)) }) { e ->
+            choice = if (e.id == "lab:now") 0 else choices.indexOfLast { it.name == e.name && it.recipe == e.recipe }.coerceAtLeast(0); buildLooks()
+        }
+        picker = Ui.vstack(this, 8f).apply {
+            visibility = View.GONE
+            addView(LinearLayout(this@DevelopActivity).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                addView(Ui.label(context, "Look", 17f, Ui.PAPER))
+                addView(films.search, LinearLayout.LayoutParams(0, dp(40f), 1f).apply { marginStart = dp(12f); marginEnd = dp(8f) })
+                addView(Ui.chip(context, "Done", true, 40f) { showLooks(false) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40f)))
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44f)))
+            addView(ScrollView(this@DevelopActivity).apply { addView(films.content) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+        root.addView(picker, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 2f))
+        below = listOf(lookRow, buttons, clipHead, clipScroll)
         setContentView(root)
+        onBackPressedDispatcher.addCallback(this, closeLooksOnBack)
 
         buildLooks()
         loadClips()
@@ -134,9 +158,20 @@ class DevelopActivity : ComponentActivity() {
     // ---------- lists ----------
 
     private fun buildLooks() {
-        lookRow.removeAllViews()
-        choices.forEachIndexed { i, c -> lookRow.addView(Ui.chip(this, c.name, i == choice) { choice = i; buildLooks(); applyLook() }) }
+        val c = choices.getOrNull(choice) ?: return
+        val n = Tr.t("Look")
+        lookRow.text = android.text.SpannableString(n + "\n" + c.name + "  ▾").apply {
+            setSpan(android.text.style.RelativeSizeSpan(0.73f), 0, n.length, 0); setSpan(android.text.style.ForegroundColorSpan(Ui.SOFT), 0, n.length, 0)
+        }
+        films.select(c.name)
         applyLook()
+    }
+
+    private fun showLooks(on: Boolean) {
+        if (on) { films.fill(); films.select(choices.getOrNull(choice)?.name) }
+        else currentFocus?.let { (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(it.windowToken, 0) }
+        for (v in below) v.visibility = if (on) View.GONE else View.VISIBLE
+        picker.visibility = if (on) View.VISIBLE else View.GONE; closeLooksOnBack.isEnabled = on
     }
 
     private fun applyLook() {

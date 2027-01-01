@@ -36,7 +36,7 @@ class DngReader15101Test {
         return o.toByteArray()
     }
 
-    private fun makeDng(samples: ShortArray): ByteArray {
+    internal fun makeDng(samples: ShortArray): ByteArray {
         val tags = listOf(
             Tag(0x00FE, 4, 1, longs(0)),
             Tag(0x0100, 4, 1, longs(W)), Tag(0x0101, 4, 1, longs(H)),

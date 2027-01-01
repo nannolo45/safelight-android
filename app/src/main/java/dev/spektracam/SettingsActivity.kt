@@ -1165,9 +1165,9 @@ class SettingsActivity : ComponentActivity() {
 
     private fun develop() {
         // 1.5.127 (Tom, 19 Dec): Develop lives with the looks and the Look editor (was its own card on the Settings home).
-        val devCard = card("develop", "Develop", "Develop photos and videos kept with RAW again, with any look. The originals stay as they are.")
+        val devCard = card("develop", "Develop", "The lab: choose look, paper, white balance and exposure for the photos that wait (Develop later), one by one or several at once, and develop them. Photos and videos kept with RAW can be developed again; the originals stay as they are.")
         devCard.addView(flow(listOf(
-            Ui.chip(this, "RAW photos", false) { startActivity(Intent(this, DevelopPhotosActivity::class.java)) },
+            Ui.chip(this, "Photos in the lab", false) { startActivity(Intent(this, DevelopPhotosActivity::class.java)) },
             Ui.chip(this, "RAW videos", false) { startActivity(Intent(this, DevelopActivity::class.java)) },
         ), contentW - dp(24f)))
     }
