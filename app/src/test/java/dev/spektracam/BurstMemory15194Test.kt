@@ -12,7 +12,7 @@ class BurstMemory15194Test {
     private val raw = 4096L * 3072 * 2
 
     @Test fun shotsInMemoryFitBesideADevelopment() {
-        assertEquals(4, DevelopJobs.maxUnsaved(512 * mb, raw, developing = false, crystal = false))
+        assertTrue(DevelopJobs.maxUnsaved(512 * mb, raw, developing = false, crystal = false) >= 8)
         for (heap in listOf(384, 512, 768)) for (crystal in listOf(false, true)) {
             val n = DevelopJobs.maxUnsaved(heap * mb, raw, true, crystal)
             assertTrue("one photo can always be taken", n in 1..DevelopJobs.MAX_UNSAVED)

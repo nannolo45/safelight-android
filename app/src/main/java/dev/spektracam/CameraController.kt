@@ -1404,6 +1404,19 @@ class CameraController(private val context: Context, private val listener: Liste
         handler?.post { updateRepeating() }
     }
 
+    /**
+     * 1.5.195 (Tom: a cheaper live picture after some time unused): the sensor gives every second frame, so reading it,
+     * copying it and drawing the film on it all halve. The exposure stays the same. Photo mode only.
+     */
+    @Volatile var slowView = false
+        private set
+    fun setSlowView(on: Boolean) {
+        if (slowView == on) return
+        slowView = on
+        handler?.post { if (session != null && video == null) updateRepeating() }
+    }
+    private fun viewFrameNs() = if (slowView && video == null) 66_666_666L else 33_333_333L
+
     val isManual get() = manualSensor && (manualExposureNs != null || manualIso != null)
 
     /** The (exposure, ISO) pair a capture would use, or null for full auto. */
@@ -1435,7 +1448,7 @@ class CameraController(private val context: Context, private val listener: Liste
                 b.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
                 b.set(CaptureRequest.SENSOR_EXPOSURE_TIME, exp)
                 b.set(CaptureRequest.SENSOR_SENSITIVITY, iso)
-                b.set(CaptureRequest.SENSOR_FRAME_DURATION, max(exp, 33_333_333L))
+                b.set(CaptureRequest.SENSOR_FRAME_DURATION, max(exp, viewFrameNs()))
                 return
             }
         }
@@ -1445,7 +1458,7 @@ class CameraController(private val context: Context, private val listener: Liste
             b.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
             b.set(CaptureRequest.SENSOR_EXPOSURE_TIME, exp)
             b.set(CaptureRequest.SENSOR_SENSITIVITY, iso)
-            b.set(CaptureRequest.SENSOR_FRAME_DURATION, max(exp, 33_333_333L))
+            b.set(CaptureRequest.SENSOR_FRAME_DURATION, max(exp, if (preview) viewFrameNs() else 33_333_333L))
             return
         }
         val m = if (preview) null else resolvedManual() ?: (if (flash) null else phoneMinSplit())

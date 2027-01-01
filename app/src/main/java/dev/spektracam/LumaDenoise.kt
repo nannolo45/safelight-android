@@ -126,12 +126,15 @@ object LumaDenoise {
                     /** 1.5.54: per-scale detail gain added on top (see [Sharpen.detailBoost]); null = none. */
                     boost: FloatArray? = null,
                     /** 1.5.58: share of the removed detail put back; see [keepForIso]. */
-                    keep: Float = KEEP): FloatArray {
+                    keep: Float = KEEP,
+                    /** 1.5.195: called before each tile; may throw. */
+                    check: (() -> Unit)? = null): FloatArray {
         val res = FloatArray(w * h)
         val tx = (w + TILE - 1) / TILE
         val ty = (h + TILE - 1) / TILE
         Developer.parallelRows(tx * ty) { t0, t1 ->
             for (t in t0 until t1) {
+                check?.invoke()
                 val x0 = (t % tx) * TILE; val y0 = (t / tx) * TILE
                 val x1 = min(w, x0 + TILE); val y1 = min(h, y0 + TILE)
                 val ex0 = max(0, x0 - MARGIN); val ey0 = max(0, y0 - MARGIN)

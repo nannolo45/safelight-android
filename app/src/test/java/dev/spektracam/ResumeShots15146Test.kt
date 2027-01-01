@@ -210,6 +210,25 @@ class ResumeShots15146Test {
 
     // ---------- 1.5.186: Develop later ----------
 
+    /** 1.5.195: a development stopped by new shots goes on afterwards, without using up a try. */
+    @Test fun aStoppedDevelopmentCarriesOn() {
+        for (n in 1..3) save(n)
+        call("resumeShots")
+        val end = System.currentTimeMillis() + 10_000
+        while (!DevelopJobs.stoppable && System.currentTimeMillis() < end) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(1) }
+        DevelopJobs.stop = true
+        waitDone()
+        assertEquals(0, root.listFiles()!!.size); assertEquals(3, gallery.photos().size)
+        assertTrue(!DevelopJobs.stop && !DevelopJobs.stoppable)
+    }
+
+    @Test fun theReminderComesOnlyForPhotosStillWaiting() {
+        val nm = shadowOf(a.getSystemService(android.app.NotificationManager::class.java))
+        DevelopReminder.remind(a); assertEquals(0, nm.size())
+        save(1); DevelopReminder.remind(a); assertEquals(1, nm.size())
+        DevelopReminder.cancel(a); assertEquals(0, nm.size())
+    }
+
     private fun strip() = field("strip").get(a) as DevelopStrip
 
     @Test fun developLaterKeepsThePhotosUntilDevelopNow() {

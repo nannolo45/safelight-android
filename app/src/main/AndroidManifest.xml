@@ -83,6 +83,11 @@
             android:name=".UpdateJob"
             android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- 1.5.195: the reminder of photos that wait to be developed (DevelopReminder). -->
+        <service
+            android:name=".DevelopReminderJob"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver
             android:name=".UpdatedReceiver"
             android:exported="false">
