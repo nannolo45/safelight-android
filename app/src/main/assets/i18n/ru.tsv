@@ -1959,7 +1959,6 @@ The battery test starts when the photos are developed	Тест батареи н
 Tap here to stop	Нажмите здесь, чтобы остановить
 Battery test done. Tap to copy the result.	Тест батареи завершён. Нажмите, чтобы скопировать результат.
 Battery saving	Экономия батареи
-These change only the live picture, never your photos and videos. Safelight already slows the live picture when nobody touches or moves the phone.	Это меняет только живую картинку, но не фото и видео. Safelight и так замедляет её, когда телефон никто не трогает и не двигает.
 Slower live picture when very hot	Медленнее живая картинка при сильном нагреве
 15 instead of 30 frames a second while the phone reports severe heat, in photo mode. Framing looks choppier, the phone uses about a third less and cools down sooner.	15 кадров в секунду вместо 30, пока телефон сообщает о сильном нагреве, в режиме фото. Картинка менее плавная, телефон тратит примерно на треть меньше и быстрее остывает.
 Live picture without noise cleaning	Живая картинка без подавления шума
@@ -1968,5 +1967,8 @@ Pause the camera when unused for	Приостанавливать камеру �
 1 min	1 мин
 2 min	2 мин
 5 min	5 мин
-A tap starts it again. Two more things save battery, both in Photo › Development: Develop later, and Phone stream as the viewfinder.	Касание запускает её снова. Батарею экономят ещё две настройки в разделе Фото › Проявка: «Проявить позже» и поток телефона как видоискатель.
 A slower live picture when the phone is very hot, and more ways to save battery. All of it is your choice.	Более медленная живая картинка, когда телефон сильно нагрет, и другие способы сберечь батарею. Всё на ваш выбор.
+None of these change how your photos and videos look. Safelight already slows the live picture when nobody touches or moves the phone.	Ничто из этого не меняет вид фото и видео. Safelight и так замедляет живую картинку, когда телефон никто не трогает и не двигает.
+A tap starts it again.	Касание запускает её снова.
+New photos wait until you tap Develop now under the picture on the shoot screen, so developing doesn't use battery while you shoot.	Новые фото ждут, пока вы не нажмёте «Проявить сейчас» под картинкой на экране съёмки, так что проявка не тратит батарею во время съёмки.
+Phone stream is lighter on the battery, but matches your RAW photos less closely. Develop later and Viewfinder are also in Photo › Development.	Поток телефона меньше тратит батарею, но не так точно совпадает с RAW-фото. «Проявить позже» и видоискатель есть и в разделе Фото › Проявка.

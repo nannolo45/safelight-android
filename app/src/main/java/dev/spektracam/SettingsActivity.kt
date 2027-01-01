@@ -2190,17 +2190,14 @@ class SettingsActivity : ComponentActivity() {
         val dev = card("processing", "Development", "RAW: develops the sensor data, as spektrafilm intends; the preview calibrates itself from each RAW photo to match it. Off: develops the phone's processed image, faster, and exactly what the preview shows.")
         dev.addView(switchRow("Develop from RAW", raw) { prefs.edit().putBoolean("useRaw", it).apply(); build() })
         // 1.5.186 (Tom, after AaronFilm's app).
-        dev.addView(switchRow("Develop later", store.developLater) { store.developLater = it })
+        dev.addView(developLaterRow())
         dev.addView(note("New photos wait until you tap Develop now under the picture on the shoot screen, so shooting stays quick and the phone cool. A quick picture of each is in the gallery meanwhile. The live preview doesn't learn from photos that waited. Night, HDR and other merged photos, and Standard camera, are always finished right away."))
         // 1.5.188 (Tom: anything heavy gets a switch, off by default).
         dev.addView(switchRow("Zoom into the grain", prefs.getBoolean(GrainZoomActivity.PREF, false)) { prefs.edit().putBoolean(GrainZoomActivity.PREF, it).apply() })
         dev.addView(note("Hold your last photo on the shoot screen, or tap Grain in Develop, and pinch in from the whole photo to single crystals; past the closest view, the red, green and blue layers turn in 3D. The crystals are simulated from the finished picture. Heavy work for the phone while it is open; it changes nothing in your photos."))
         // 1.5.115 (Tom: don't rely on the phone's own processing): the live picture from the sensor's RAW stream.
         dev.addView(sub("Viewfinder"))
-        val rawView = prefs.getString("viewfinder", "raw") != "phone"
-        dev.addView(Ui.segmented(this, listOf("RAW sensor", "Phone stream"), if (rawView) 0 else 1) {
-            prefs.edit().putString("viewfinder", if (it == 0) "raw" else "phone").apply(); build()
-        }, Ui.matchWrap())
+        dev.addView(viewfinderPicker(), Ui.matchWrap())
         dev.addView(note("RAW sensor: the live picture is developed from the same sensor data as your RAW photos, so it matches them. Phone stream: the phone's processed preview, lighter on the battery. The front camera always uses the phone stream."))
         if (raw) {
             dev.addView(sub("Lens colour correction"))
@@ -2796,16 +2793,27 @@ class SettingsActivity : ComponentActivity() {
         c.addView(note("Film simulation: spektrafilm by Andrea Volpato. 12 films from data by Fotufilm (MUAStudio Inc.) and Negs (Noah Haasis). LUTs licensed CC BY-SA 4.0.\nType: IBM Plex Sans and Plex Mono, SIL Open Font License. Camera themes use Google Fonts faces under the SIL Open Font License."))
     }
 
+    // 1.5.204 (Tom: "these should live there as well"): in Photo › Development and in Battery saving, the same two settings.
+    private fun developLaterRow() = switchRow("Develop later", store.developLater) { store.developLater = it }
+    private fun viewfinderPicker() = Ui.segmented(this, listOf("RAW sensor", "Phone stream"), if (prefs.getString("viewfinder", "raw") != "phone") 0 else 1) {
+        prefs.edit().putString("viewfinder", if (it == 0) "raw" else "phone").apply(); build()
+    }
+
     /** 1.5.203 (Tom): measures against battery use, all off (or as before) until chosen. The figures are Tom's battery test. */
     private fun battery() {
-        val c = card("battery", "Battery saving", "These change only the live picture, never your photos and videos. Safelight already slows the live picture when nobody touches or moves the phone.")
+        val c = card("battery", "Battery saving", "None of these change how your photos and videos look. Safelight already slows the live picture when nobody touches or moves the phone.")
         c.addView(switchRow("Slower live picture when very hot", store.slowWhenHot) { store.slowWhenHot = it })
         c.addView(note("15 instead of 30 frames a second while the phone reports severe heat, in photo mode. Framing looks choppier, the phone uses about a third less and cools down sooner."))
         c.addView(switchRow("Live picture without noise cleaning", store.viewNoNr) { store.viewNoNr = it })
         c.addView(note("Saves about a tenth. The live picture looks noisier in low light."))
         c.addView(sub("Pause the camera when unused for"))
         c.addView(Ui.segmented(this, listOf("30 s", "1 min", "2 min", "5 min"), Store.RESTS.indexOf(store.restAfter)) { store.restAfter = Store.RESTS[it]; build() }, Ui.matchWrap())
-        c.addView(note("A tap starts it again. Two more things save battery, both in Photo › Development: Develop later, and Phone stream as the viewfinder."))
+        c.addView(note("A tap starts it again."))
+        c.addView(developLaterRow())
+        c.addView(note("New photos wait until you tap Develop now under the picture on the shoot screen, so developing doesn't use battery while you shoot."))
+        c.addView(sub("Viewfinder"))
+        c.addView(viewfinderPicker(), Ui.matchWrap())
+        c.addView(note("Phone stream is lighter on the battery, but matches your RAW photos less closely. Develop later and Viewfinder are also in Photo › Development."))
     }
 
     // ---- 1.5.133 (Tom): updates from GitHub releases, no manual APK download. ----
