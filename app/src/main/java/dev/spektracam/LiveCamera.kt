@@ -41,8 +41,8 @@ class LiveCamera(private val a: Activity) : CameraController.Listener {
     fun hasPermission() = ContextCompat.checkSelfPermission(a, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
     fun resume() { if (running) return; running = true; view.onResume(); start() }
-    fun pause() { if (!running) return; running = false; camera.close(); view.onPause() }
-    fun release() { running = false; camera.release() }
+    fun pause() { if (!running) return; running = false; matcher.save(); camera.close(); view.onPause() }
+    fun release() { running = false; matcher.release(); camera.release() }
 
     /** The look being edited (with the global adjustments: Recipe.toLook). */
     fun show(look: Look, lut: Lut) {
@@ -64,14 +64,15 @@ class LiveCamera(private val a: Activity) : CameraController.Listener {
         val st = texture ?: return
         if (!running || !hasPermission()) return
         camera.neutral = true
-        a.runOnUiThread { if (running) camera.open(false, st, false, null) }
+        a.runOnUiThread { if (running) camera.open(false, st, a.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getBoolean("useRaw", true), null) }
     }
 
     override fun onPreviewSize(width: Int, height: Int) = renderer.setBufferSize(width, height)
-    override fun onRawViewfinder(on: Boolean) { renderer.rawInput = on }
+    override fun onRawViewfinder(on: Boolean) { renderer.rawInput = on; matcher.open(!on && camera.matching, true, false, null) }
+    private val matcher by lazy { ViewMatcher(a.getSharedPreferences("spektracam", Context.MODE_PRIVATE), renderer, camera) }
     override fun onOpened(info: CameraController.Info) {
         val p = a.getSharedPreferences("spektracam", Context.MODE_PRIVATE)
-        renderer.calibration = Calibration.parse(p.getString("caln7_back", null))
+        renderer.calibration = Calibration.parse(p.getString("caln8_back", null))
         view.requestRender()
     }
     override fun onMetered(exposureNs: Long, iso: Int) {

@@ -207,7 +207,7 @@ class CameraController(private val context: Context, private val listener: Liste
     private fun setRawStill(r: ImageReader?, l: ((android.media.Image) -> Unit)?, h: Handler?) {
         if (r == null) return
         rawStill = l
-        if (rawView != null) return
+        if (rawShared) return
         r.setOnImageAvailableListener(if (l == null) null else ImageReader.OnImageAvailableListener { rd ->
             while (true) { val img = try { rd.acquireNextImage() } catch (e: Exception) { null } ?: break; l(img) }
         }, h)
@@ -219,6 +219,7 @@ class CameraController(private val context: Context, private val listener: Liste
 
     private fun routeRaw(img: android.media.Image) {
         val ts = img.timestamp
+        if (ts == matchTs) { matchImg?.close(); matchImg = img; finishMatch(); return }
         if (stillTs.remove(ts)) { val l = rawStill; if (l != null) l(img) else img.close(); return }
         if (stillAwaiting > 0) {
             heldRaw += img
@@ -232,10 +233,10 @@ class CameraController(private val context: Context, private val listener: Liste
     private fun passToView(img: android.media.Image) { val v = rawView; if (v != null && (!delivered.pending || settingUp)) v.onImage(img) else img.close() }
 
     /** A still request with a RAW target was submitted (camera thread). */
-    private fun stillSubmitted(n: Int = 1) { if (rawView != null) stillAwaiting += n }
+    private fun stillSubmitted(n: Int = 1) { if (rawShared) stillAwaiting += n }
     /** Its exposure started at [ts]: frames held meanwhile are sorted out. */
     private fun stillStarted(ts: Long) {
-        if (rawView == null) return
+        if (!rawShared) return
         stillTs += ts
         if (stillTs.size > 64) stillTs.clear()
         stillAwaiting = (stillAwaiting - 1).coerceAtLeast(0)
@@ -243,10 +244,92 @@ class CameraController(private val context: Context, private val listener: Liste
         for (img in held) routeRaw(img)
     }
     private fun stillLost() {
-        if (rawView == null) return
+        if (!rawShared) return
         stillAwaiting = (stillAwaiting - 1).coerceAtLeast(0)
         if (stillAwaiting == 0) { val held = ArrayList(heldRaw); heldRaw.clear(); for (img in held) passToView(img) }
     }
+
+    // ---------- 1.5.206: the light viewfinder (Tom, 1 Jan: not from the RAW, but close to the photo) ----------
+    /** Who compares the phone's stream with the RAW ([ViewMatcher]). All on the camera thread. */
+    interface MatchSink {
+        /** The frame taken at [ts] comes as both: keep the phone's picture of it. */
+        fun started(ts: Long)
+        /** Its RAW, averaged onto the grid ([RawGrid]). */
+        fun raw(ts: Long, grid: FloatArray)
+    }
+    @Volatile var matchSink: MatchSink? = null
+    /** The live picture is the phone's stream, and now and then a RAW frame comes with it to compare. */
+    @Volatile var matching = false
+        private set
+    /** Milliseconds between two comparisons. */
+    @Volatile var matchEvery = 0L
+    /** One RAW reader serves stills and the live picture: [rawRouter] sorts its frames. */
+    private val rawShared get() = rawView != null || matching
+    private var matchNext = 0L
+    private var matchAsked = 0L
+    private var matchTs = -1L
+    private var matchMeta: RawMeta? = null
+    private var matchImg: android.media.Image? = null
+    private var matchReader: RawMeta.Reader? = null
+    private var matchCfa = IntArray(4)
+    /** What went wrong first, for Camera info. */
+    @Volatile var matchError: String? = null
+        private set
+
+    private fun dropMatch() {
+        try { matchImg?.close() } catch (_: Exception) {}
+        matchImg = null; matchMeta = null; matchTs = -1L; matchAsked = 0L
+    }
+
+    /** After every preview frame: asks for the next one as RAW too when it is time. Photos come first. */
+    private fun askMatch() {
+        if (!matching || !rawInSession || video != null || matchSink == null) return
+        val now = android.os.SystemClock.uptimeMillis()
+        if (matchAsked != 0L) { if (now - matchAsked < MATCH_WAIT_MS) return; dropMatch(); matchNext = now + MATCH_WAIT_MS; return }
+        if (now < matchNext || inFlight.isNotEmpty() || settingUp || stillAwaiting > 0 || heldRaw.isNotEmpty() || delivered.pending || torchMetering) return
+        val s = session ?: return; val cd = device ?: return; val rr = rawReader ?: return
+        try {
+            val b = previewRequest(cd, null)
+            b.addTarget(rr.surface)
+            b.set(CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE, CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE_ON)
+            matchAsked = now
+            s.capture(b.build(), object : CameraCaptureSession.CaptureCallback() {
+                override fun onCaptureStarted(ss: CameraCaptureSession, req: CaptureRequest, timestamp: Long, frameNumber: Long) {
+                    if (ss !== session || matchAsked != now) return
+                    matchTs = timestamp; matchSink?.started(timestamp)
+                }
+                override fun onCaptureCompleted(ss: CameraCaptureSession, req: CaptureRequest, result: TotalCaptureResult) {
+                    if (ss !== session) return
+                    // It is an ordinary frame of the live picture as well.
+                    previewCallback.onCaptureCompleted(ss, req, result)
+                    if (matchAsked != now) return
+                    try { matchMeta = matchReader?.read(result) } catch (t: Throwable) { if (matchError == null) matchError = "colour data: ${t.message}" }
+                    if (matchMeta == null) { dropMatch(); matchNext = now + MATCH_WAIT_MS } else finishMatch()
+                }
+                override fun onCaptureFailed(ss: CameraCaptureSession, req: CaptureRequest, failure: android.hardware.camera2.CaptureFailure) {
+                    if (matchAsked != now) return
+                    if (matchError == null) matchError = "frame failed (${failure.reason})"
+                    dropMatch(); matchNext = now + MATCH_WAIT_MS
+                }
+            }, handler)
+        } catch (e: Exception) {
+            Log.w(TAG, "RAW frame for the light viewfinder", e)
+            if (matchError == null) matchError = e.toString()
+            dropMatch(); matchNext = now + MATCH_WAIT_MS
+        }
+    }
+
+    private fun finishMatch() {
+        val img = matchImg ?: return; val meta = matchMeta ?: return; val ts = matchTs
+        try {
+            val p = img.planes[0]
+            val grid = RawGrid.sample(p.buffer.order(java.nio.ByteOrder.nativeOrder()).asShortBuffer(), img.width, img.height, p.rowStride / 2, meta, matchCfa, sensorOrientation, front)
+            matchSink?.raw(ts, grid)
+        } catch (t: Throwable) { Log.w(TAG, "RAW grid", t); if (matchError == null) matchError = "grid: $t" }
+        dropMatch()
+        matchNext = android.os.SystemClock.uptimeMillis() + matchEvery
+    }
+
     private var front = false
     private var sensorOrientation = 90
     /** 1.5.125: sensor orientation, rolling-shutter skew (first to last row) and exposure of the latest frame. */
@@ -710,7 +793,7 @@ class CameraController(private val context: Context, private val listener: Liste
             rawWanted = wantRaw && videoSetup == null
             val ph = phoneWanted
             phoneSession = ph
-            rawViewWanted = !ph && context.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getString("viewfinder", "raw") != "phone"
+            rawViewWanted = !ph && context.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getString("viewfinder", "phone") == "raw"
             rawVideoWanted = !rawVideoRefused && context.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getString("videoSource", "raw") != "phone"
             video = videoSetup
             openOnThread(texture, ++generation)
@@ -775,6 +858,10 @@ class CameraController(private val context: Context, private val listener: Liste
                 else rawViewError = null
             }
             rawView = rv; rv?.fps = viewFps
+            // 1.5.206: without the RAW viewfinder, photos from RAW: the phone's stream, compared with a RAW frame now and then.
+            matching = rv == null && vs == null && !phoneSession && rawSize != null && manualSensor
+            matchError = null; matchNext = 0L; matchEvery = 0L; dropMatch()
+            if (matching) { matchReader = RawMeta.Reader(c); matchCfa = RawFrame.cfaColors(c.get(CameraCharacteristics.SENSOR_INFO_COLOR_FILTER_ARRANGEMENT) ?: 0) }
             stillTs.clear(); stillAwaiting = 0; heldRaw.clear()
             if (rv != null) {
                 // 1.5.201 (Tom's battery test: 178 mA): nobody looks at this stream, so for photos it is as small as it gets.
@@ -786,17 +873,19 @@ class CameraController(private val context: Context, private val listener: Liste
                 previewSurface = idleReader!!.surface
                 main.post { listener.onPreviewSize(rv.outW, rv.outH); listener.onRawViewfinder(true) }
             } else {
-                texture.setDefaultBufferSize(previewSize.width, previewSize.height)
+                // 1.5.206: as many pixels as the screen shows are enough for a photo's viewfinder.
+                val size = if (matching) pick43(map.getOutputSizes(SurfaceTexture::class.java), LIGHT_WIDTH) else previewSize
+                texture.setDefaultBufferSize(size.width, size.height)
                 previewSurface = Surface(texture)
-                main.post { listener.onPreviewSize(previewSize.width, previewSize.height); listener.onRawViewfinder(false) }
+                main.post { listener.onPreviewSize(size.width, size.height); listener.onRawViewfinder(false) }
             }
 
             // 4 buffers: bursts copy and close each image at once, but frames can arrive back to back.
             jpegReader = if (vs != null) null else ImageReader.newInstance(jpegSize.width, jpegSize.height, ImageFormat.JPEG, 4)
             // 1.5.115: with the RAW viewfinder the stream and the stills share the reader: 8 buffers.
             val rs = rawSize ?: viewRaw.takeIf { rv != null }
-            rawReader = if (vs != null && rv == null) null else rs?.let { ImageReader.newInstance(it.width, it.height, ImageFormat.RAW_SENSOR, if (rv != null) 8 else 2) }
-            rawReader?.takeIf { rv != null }?.setOnImageAvailableListener(rawRouter, handler)
+            rawReader = if (vs != null && rv == null) null else rs?.let { ImageReader.newInstance(it.width, it.height, ImageFormat.RAW_SENSOR, if (rv != null) 8 else if (matching) 6 else 2) }
+            rawReader?.takeIf { rawShared }?.setOnImageAvailableListener(rawRouter, handler)
 
             val isoRange = c.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
             val expRange = c.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
@@ -865,6 +954,7 @@ class CameraController(private val context: Context, private val listener: Liste
             override fun onConfigured(s: CameraCaptureSession) {
                 session = s
                 rawInSession = withRaw
+                if (!withRaw) matching = false
                 val finalInfo = if (withRaw) info else info.withoutRaw()
                 main.post { listener.onOpened(finalInfo) }
                 updateRepeating()
@@ -1423,6 +1513,7 @@ class CameraController(private val context: Context, private val listener: Liste
         jpegReader?.close(); rawReader?.close(); jpegReader = null; rawReader = null
         negReader?.close(); negReader = null; negRec = null; negativeRawSize = null
         rawView?.stop(); rawView = null
+        matching = false; dropMatch()
         heldRaw.forEach { try { it.close() } catch (_: Exception) {} }; heldRaw.clear(); stillTs.clear(); stillAwaiting = 0
         if (idleReader != null) { idleReader?.close(); idleReader = null; previewSurface = null }
         previewSurface?.release(); previewSurface = null
@@ -1685,6 +1776,7 @@ class CameraController(private val context: Context, private val listener: Liste
             negRec?.onCameraTrouble(if (target == negReader?.surface) "RAW frame lost" else "preview frame lost")
         }
         override fun onCaptureCompleted(s: CameraCaptureSession, req: CaptureRequest, result: TotalCaptureResult) {
+            askMatch()
             negRec?.onResult(result)
             rawView?.onResult(result)
             // 1.5.125: rolling-shutter readout time and exposure, for the gyro stabiliser.
@@ -1746,30 +1838,36 @@ class CameraController(private val context: Context, private val listener: Liste
         }
     }
 
+    /** The live picture's request as it is now; a RAW viewfinder's target included. */
+    private fun previewRequest(cd: CameraDevice, vs: VideoSetup?): CaptureRequest.Builder {
+        val b = cd.createCaptureRequest(if (vs != null) CameraDevice.TEMPLATE_RECORD else CameraDevice.TEMPLATE_PREVIEW)
+        if (!(skipIdle && rawView != null && rawInSession)) b.addTarget(previewSurface!!)
+        // 1.5.115: the RAW viewfinder's frames come with every preview frame.
+        val rrView = rawReader
+        if (rawView != null && rawInSession && rrView != null) {
+            b.addTarget(rrView.surface)
+            b.set(CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE, CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE_ON)
+        }
+        applyCommon(b, preview = true)
+        applyExposure(b, preview = true)
+        if (vs != null) applyVideo(b, vs)
+        // 1.5.203 (Tom's battery test: 79 mA less): the sensor slows too. Only with our own exposure: the phone's would
+        // take the longer frames for longer shutter times, and the photo with them. Without [RawViewfinder] only the sensor can leave frames out.
+        else if ((slowSensor || rawView == null) && viewFps <= ViewRate.SLOW && b.get(CaptureRequest.CONTROL_AE_MODE) == CaptureRequest.CONTROL_AE_MODE_OFF)
+            ViewRate.sensorRange(chars?.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES).orEmpty().map { it.lower..it.upper })
+                ?.let { b.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, android.util.Range(it.first, it.last)) }
+        addNegative(b)
+        applyFlashPreview(b)
+        if (faceWanted && faceMode > 0 && !highSpeed) b.set(CaptureRequest.STATISTICS_FACE_DETECT_MODE, faceMode)
+        return b
+    }
+
     private fun updateRepeating() {
         val s = session ?: return
         val cd = device ?: return
         try {
             val vs = video
-            val b = cd.createCaptureRequest(if (vs != null) CameraDevice.TEMPLATE_RECORD else CameraDevice.TEMPLATE_PREVIEW)
-            if (!(skipIdle && rawView != null && rawInSession)) b.addTarget(previewSurface!!)
-            // 1.5.115: the RAW viewfinder's frames come with every preview frame.
-            val rrView = rawReader
-            if (rawView != null && rawInSession && rrView != null) {
-                b.addTarget(rrView.surface)
-                b.set(CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE, CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE_ON)
-            }
-            applyCommon(b, preview = true)
-            applyExposure(b, preview = true)
-            if (vs != null) applyVideo(b, vs)
-            // 1.5.203 (Tom's battery test: 79 mA less): the sensor slows too. Only with our own exposure: the phone's would
-            // take the longer frames for longer shutter times, and the photo with them. Without [RawViewfinder] only the sensor can leave frames out.
-            else if ((slowSensor || rawView == null) && viewFps <= ViewRate.SLOW && b.get(CaptureRequest.CONTROL_AE_MODE) == CaptureRequest.CONTROL_AE_MODE_OFF)
-                ViewRate.sensorRange(chars?.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES).orEmpty().map { it.lower..it.upper })
-                    ?.let { b.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, android.util.Range(it.first, it.last)) }
-            addNegative(b)
-            applyFlashPreview(b)
-            if (faceWanted && faceMode > 0 && !highSpeed) b.set(CaptureRequest.STATISTICS_FACE_DETECT_MODE, faceMode)
+            val b = previewRequest(cd, vs)
             if (s is android.hardware.camera2.CameraConstrainedHighSpeedCaptureSession)
                 s.setRepeatingBurst(s.createHighSpeedRequestList(b.build()), previewCallback, handler)
             else s.setRepeatingRequest(b.build(), previewCallback, handler)
@@ -2780,6 +2878,9 @@ class CameraController(private val context: Context, private val listener: Liste
     }
 
     companion object {
+        /** 1.5.206: the light viewfinder's stream, at most this wide; how long a RAW frame for it may take. */
+        private const val LIGHT_WIDTH = 1440
+        private const val MATCH_WAIT_MS = 1500L
         /** 1.5.173: a learned flash colour for Settings: colour temperature (K), green–magenta offset and readings. */
         class LearnedInfo(val kelvin: Float, val gm: Double, val count: Int)
         /**

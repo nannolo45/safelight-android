@@ -118,7 +118,7 @@ class FilmRenderer(
         var best = (fN - 1) % fTs.size
         lastMatched = false
         for (k in 0 until minOf(fN, fTs.size)) if (fTs[k] == ts) { best = k; lastMatched = true; break }
-        curExp = fExp[best]; curDec = if (diagNoCurve) null else fDec[best]
+        curExp = fExp[best]; curDec = if (matched) matchDec else if (diagNoCurve) null else fDec[best]
     }
     /**
      * 1.3.3: the film exposure as scene-referred gain (film gain × camera exposure). It glides every frame toward the
@@ -157,7 +157,97 @@ class FilmRenderer(
         set(v) { if (field != v) meterReset = true; field = v; rotateCw = v }
     /** 1.5.116: the input changed (phone stream ↔ RAW): the next meter starts afresh, as at launch. */
     @Volatile private var meterReset = false
-    private fun effCal(): Calibration = if (diagCalOff || rawInput) Calibration.identity() else calibration
+    private fun effCal(): Calibration = if (diagCalOff || rawInput) Calibration.identity() else if (matched) matchCal else calibration
+
+    // ---------- 1.5.206: the light viewfinder: the phone's stream corrected to look like the RAW ([ViewMatch]) ----------
+    @Volatile private var pendingMatch: Triple<ViewMatch?, Float, Boolean>? = null
+    private var matchFrom: ViewMatch? = null
+    private var matchTo: ViewMatch? = null
+    private var matchCur: ViewMatch? = null
+    private var matchDec: CamDecode? = null
+    private var matchCal = Calibration.identity()
+    private var matchT = 1f
+    private var matchShift = 0f
+    private var lastMatchNs = 0L
+    /** The phone's stream is being corrected: from here on it counts as the RAW viewfinder's picture. */
+    private val matched get() = !rawInput && !phone && matchDec != null
+    /** The picture is scene light as the RAW has it (the RAW viewfinder's, or the phone's corrected). */
+    private val likeRaw get() = rawInput || matched
+    /** Any thread: start from [v] at once (null = the phone's stream as it is, with the learned [calibration]). */
+    fun startMatch(v: ViewMatch?) { pendingMatch = Triple(v, 0f, true); view.requestRender() }
+    /** Any thread: glide to [v]; [shift] = how much brighter (ln) it makes the picture's middle, which the film exposure takes back. */
+    fun glideMatch(v: ViewMatch, shift: Float) { pendingMatch = Triple(v, shift, false); view.requestRender() }
+
+    /** Every frame, before it is metered or drawn. */
+    private fun stepMatch() {
+        val now = System.nanoTime()
+        val dt = ((now - lastMatchNs) / 1e9f).coerceIn(0f, 0.1f); lastMatchNs = now
+        pendingMatch?.let { (v, shift, atOnce) ->
+            pendingMatch = null
+            if (v == null) { if (matchDec != null) meterReset = true; matchTo = null; matchCur = null; matchDec = null; matchT = 1f; return }
+            if (atOnce || matchCur == null) { setMatch(v); matchTo = v; matchT = 1f; meterReset = true }
+            else {
+                // What the last glide still owed goes into this one.
+                matchShift = shift + matchShift * (1f - matchT)
+                matchFrom = matchCur; matchTo = v; matchT = 0f
+            }
+        }
+        val to = matchTo ?: return
+        if (matchT >= 1f) return
+        val step = minOf(dt / MATCH_GLIDE_S, 1f - matchT)
+        matchT += step
+        if (matchT > 0.999f) matchT = 1f
+        setMatch(if (matchT >= 1f) to else matchFrom!!.mix(to, matchT))
+        // The film exposure moves the other way in the same step: tones and colours change, the brightness doesn't jump.
+        val d = (matchShift * step).toDouble(); val k = kotlin.math.exp(-d)
+        if (!sceneGain.isNaN()) sceneGain *= k
+        if (!sceneTarget.isNaN()) sceneTarget *= k
+        for (i in tgtV.indices) tgtV[i] = tgtV[i] - d
+    }
+    private fun setMatch(v: ViewMatch) { matchCur = v; matchDec = v.decode(); matchCal = v.matrix() }
+
+    /** Sensor timestamps of the frames to average onto the grid for [ViewMatcher]; the picture goes to [onGrid] (GL thread). */
+    private val gridWanted = java.util.concurrent.ConcurrentLinkedDeque<Long>()
+    @Volatile var onGrid: ((Long, FloatArray) -> Unit)? = null
+    fun wantGrid(ts: Long) { gridWanted.addLast(ts); while (gridWanted.size > 4) gridWanted.pollFirst() }
+    private var gridProgram = 0
+    /** The phone's own codes, sRGB-decoded and averaged per cell, upright from the top. */
+    private fun renderGrid(ts: Long) {
+        val cb = onGrid ?: return
+        if (gridProgram == 0) gridProgram = buildProgram(VS, GRID_FS)
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, meterFbo)
+        GLES30.glViewport(0, 0, METER_W, METER_H)
+        GLES30.glUseProgram(gridProgram)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+        GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTex)
+        GLES30.glUniform1i(GLES30.glGetUniformLocation(gridProgram, "uCam"), 0)
+        GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(gridProgram, "uTexMatrix"), 1, false, texMatrix, 0)
+        GLES30.glUniform2f(GLES30.glGetUniformLocation(gridProgram, "uCell"), 1f / METER_W, 1f / METER_H)
+        bindQuad(gridProgram)
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        meterBuf.position(0)
+        GLES30.glReadPixels(0, 0, METER_W, METER_H, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, meterBuf)
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+        val dec = Developer.DEC
+        cb(ts, FloatArray(METER_W * METER_H * 3) { o ->
+            val i = o / 3
+            dec[meterBuf.get(((METER_H - 1 - i / METER_W) * METER_W + i % METER_W) * 4 + o % 3).toInt() and 0xFF]
+        })
+    }
+
+    /** A [grabCamera] picture as plain sRGB of the scene light shown, for the Lab (the camera's codes are in their own curve). */
+    fun plain(bmp: android.graphics.Bitmap): android.graphics.Bitmap {
+        val dec = curDec?.takeIf { likeRaw } ?: return bmp
+        val m = effCal().matrix
+        val w = bmp.width; val h = bmp.height
+        val px = IntArray(w * h).also { bmp.getPixels(it, 0, w, 0, 0, w, h) }
+        fun code(v: Float) = Math.round(Lut.srgbEncode(v.coerceIn(0f, 1f)) * 255f)
+        for (i in px.indices) {
+            val r = dec.lin[0][(px[i] shr 16) and 0xFF]; val g = dec.lin[1][(px[i] shr 8) and 0xFF]; val b = dec.lin[2][px[i] and 0xFF]
+            px[i] = (0xFF shl 24) or (code(m[0] * r + m[1] * g + m[2] * b) shl 16) or (code(m[3] * r + m[4] * g + m[5] * b) shl 8) or code(m[6] * r + m[7] * g + m[8] * b)
+        }
+        return android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888)
+    }
     private var lastMeterG = Float.NaN
     private var lastMatched = false
     private val logN = 600
@@ -725,6 +815,7 @@ class FilmRenderer(
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         program = buildProgram(VS, FS)
+        gridProgram = 0
         // 1.5.153 (Tom: black viewfinder when the app opens with Standard camera): a sampler nobody has set reads unit 0,
         // the camera's own. Two kinds of sampler on one unit make GL refuse the whole draw, so nothing was shown until a
         // film look with edge effects had set the last two. Every sampler gets its own unit from the start.
@@ -853,6 +944,8 @@ class FilmRenderer(
         st.getTransformMatrix(texMatrix)
         if (rotateCw) { android.opengl.Matrix.multiplyMM(rotTmp, 0, texMatrix, 0, ROT_CW, 0); System.arraycopy(rotTmp, 0, texMatrix, 0, 16) }
         drawTs = st.timestamp
+        if (gridWanted.remove(drawTs)) renderGrid(drawTs)
+        stepMatch()
         lookupFrame(st.timestamp)
         if (frame % METER_EVERY == 0 && !bypass) meter()
         glide()
@@ -1065,8 +1158,8 @@ class FilmRenderer(
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uN"), lutSize.toFloat())
         // 1.5.117: the phone-clip highlight stretch and clip-neutral WB are for the phone stream; the RAW viewfinder keeps
         // its highlight colour, as the RAW photo does (RawDeveloper: no Developer.highlights, clipNeutral off).
-        GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uHl"), if (lutFilm && !rawInput) 1 else 0)
-        GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uClipN"), if (rawInput) 0f else 1f)
+        GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uHl"), if (lutFilm && !likeRaw) 1 else 0)
+        GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uClipN"), if (likeRaw) 0f else 1f)
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uDarkT"), Look.darkChromaT(frameIso))
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uStrength"), lk.strength)
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uPhoneGain"), if (phone && !rawInput) previewGain else 1f)
@@ -1428,7 +1521,7 @@ class FilmRenderer(
         // 1.5.117 (Tom's ISO 1648 pair: wall teal, darker than Unspektrawesome): the noise-floor pedestal is the phone
         // stream's; the RAW viewfinder has its true black taken off already (as the RAW photo, which takes no floor).
         // Taking a "floor" off it as well made dark colours more saturated (the blue-grey wall went teal) and darker.
-        val fl = if (rawInput) FloatArray(3) else AutoExposure.blackFloor(meterRgb, METER_W * METER_H, g)
+        val fl = if (likeRaw) FloatArray(3) else AutoExposure.blackFloor(meterRgb, METER_W * METER_H, g)
         if (!holdAutoGain || firstMeter) for (c in 0..2) floorS[c] = if (firstMeter) fl[c] else floorS[c] * 0.8f + fl[c] * 0.2f
         // White balance refinement, smoothed (and frozen with the exposure when that is held).
         // 1.4.1: Tom's recordings (8 Dec, panning a lamp-lit room): Safelight's colour swung R/G 0.9–3.2 frame to frame,
@@ -1532,7 +1625,7 @@ class FilmRenderer(
         for (i in 0 until METER_W * METER_H) for (c in 0..2) rgb[i * 3 + c] = dec[meterBuf.get(i * 4 + c).toInt() and 0xFF]
         val lk = effLook()
         val gain = previewGain * autoGain
-        val ph = phone && !rawInput
+        val ph = phone && !rawInput; val stretch = lut.film && !matched
         val fl = if (ph) FloatArray(3) else floorS.copyOf()
         val own = if (ph) previewGain else 1f
         val cp = compNow
@@ -1547,7 +1640,7 @@ class FilmRenderer(
                 for (y in 0 until METER_H) for (x in 0 until METER_W) {
                     val i = y * METER_W + x
                     val r = max(rgb[i * 3] - fl[0], 0f); val g = max(rgb[i * 3 + 1] - fl[1], 0f); val b = max(rgb[i * 3 + 2] - fl[2], 0f)
-                    if (lut.film) Developer.highlights(r, g, b, hc) else { hc[0] = r; hc[1] = g; hc[2] = b }
+                    if (stretch) Developer.highlights(r, g, b, hc) else { hc[0] = r; hc[1] = g; hc[2] = b }
                     val p = proc.shade(hc[0] * gain, hc[1] * gain, hc[2] * gain, minOf(r * own, 1f), minOf(g * own, 1f), minOf(b * own, 1f), x, y, f)
                     val pr = ((p shr 16) and 0xFF) / 255f; val pg = ((p shr 8) and 0xFF) / 255f; val pb = (p and 0xFF) / 255f
                     luma[i] = 0.2126f * pr + 0.7152f * pg + 0.0722f * pb
@@ -1606,6 +1699,8 @@ class FilmRenderer(
             "uDiffA" to 6, "uDiffB" to 7, "uDiffC" to 8, "uDiffD" to 9, "uDirN" to 10, "uDirT" to 11, "uNoise" to NOISE_UNIT)
         private const val NOISE_UNIT = 12
         const val DEAD_STOPS_PREVIEW = 0.12
+        /** 1.5.206: seconds a new [ViewMatch] takes to come in. */
+        private const val MATCH_GLIDE_S = 0.35f
         const val SETTLED_STOPS = 0.03
         const val RATE_STOPS_S = 2.5
         /** 1.5.116: beyond this many stops off, the glide speeds up (6 stops/s per stop beyond). */
@@ -1811,6 +1906,26 @@ void main() {
     vec3 e = mix(l * 12.92, 1.055 * pow(l, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, l));
     // Alpha: the brightest channel the camera delivered in this cell (encoded), for the highlight guard.
     fragColor = vec4(e, peak);
+}"""
+
+        // 1.5.206: the phone's own codes, 36 taps a cell averaged in (sRGB-decoded) light, for [ViewMatch].
+        private const val GRID_FS = """#version 300 es
+#extension GL_OES_EGL_image_external_essl3 : require
+precision highp float;
+uniform highp samplerExternalOES uCam;
+uniform mat4 uTexMatrix;
+uniform vec2 uCell;
+in vec2 vRaw;
+out vec4 fragColor;
+vec3 dec(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+void main() {
+    vec3 l = vec3(0.0);
+    for (int j = 0; j < 6; j++) for (int i = 0; i < 6; i++) {
+        vec2 p = vRaw + (vec2(float(i) + 0.5, float(j) + 0.5) / 6.0 - 0.5) * uCell;
+        l += dec(clamp(texture(uCam, (uTexMatrix * vec4(p, 0.0, 1.0)).xy).rgb, 0.0, 1.0));
+    }
+    l /= 36.0;
+    fragColor = vec4(mix(l * 12.92, 1.055 * pow(l, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, l)), 1.0);
 }"""
 
         // Recorded frame → encoder or screen; on screen, peaking / clipping work on the developed image.

@@ -2198,7 +2198,7 @@ class SettingsActivity : ComponentActivity() {
         // 1.5.115 (Tom: don't rely on the phone's own processing): the live picture from the sensor's RAW stream.
         dev.addView(sub("Viewfinder"))
         dev.addView(viewfinderPicker(), Ui.matchWrap())
-        dev.addView(note("RAW sensor: the live picture is developed from the same sensor data as your RAW photos, so it matches them. Phone stream: the phone's processed preview, lighter on the battery. The front camera always uses the phone stream."))
+        dev.addView(note("Lightweight: the phone's own preview, corrected to look like your developed photo. About once a second it is compared with one RAW frame, and its tones and colours follow. RAW sensor: every frame is developed from the sensor's data, which is closest to the photo but uses more battery. The front camera is always Lightweight."))
         if (raw) {
             dev.addView(sub("Lens colour correction"))
             val luma = prefs.getString("lensColour", "camera") == "luma"
@@ -2237,7 +2237,7 @@ class SettingsActivity : ComponentActivity() {
 
         // 1.5.20/1.5.23 (Tom): the preview's training has its own group: what it learned from, how far along it is.
         if (raw) {
-            val tr = card("training", "Training", "Each RAW photo teaches the live preview to look like the developed photo, by comparing what the screen showed at the shutter with the RAW. Looks don't matter. Vary the light, colours and tones, and hold still for a moment as you press.")
+            val tr = card("training", "Training", "The viewfinder no longer needs this: it compares itself with the RAW while you frame. What is learned here is for photos that have to be developed from the phone's JPEG. It learns from RAW photos taken with the Lightweight viewfinder. Looks don't matter. Vary the light, colours and tones, and hold still for a moment as you press.")
             tr.addView(switchRow("Learn from new RAW photos", prefs.getBoolean("calLearn", true)) { prefs.edit().putBoolean("calLearn", it).apply() })
             for ((i, k) in CAL_KEYS.withIndex()) tr.addView(trainingCard(k, if (i == 0) "Back camera" else "Front camera"))
             // 1.5.173 (Tom): the flash colours the app learns (back LED, front screen), next to the preview's training.
@@ -2795,8 +2795,8 @@ class SettingsActivity : ComponentActivity() {
 
     // 1.5.204 (Tom: "these should live there as well"): in Photo › Development and in Battery saving, the same two settings.
     private fun developLaterRow() = switchRow("Develop later", store.developLater) { store.developLater = it }
-    private fun viewfinderPicker() = Ui.segmented(this, listOf("RAW sensor", "Phone stream"), if (prefs.getString("viewfinder", "raw") != "phone") 0 else 1) {
-        prefs.edit().putString("viewfinder", if (it == 0) "raw" else "phone").apply(); build()
+    private fun viewfinderPicker() = Ui.segmented(this, listOf("Lightweight", "RAW sensor"), if (prefs.getString("viewfinder", "phone") == "raw") 1 else 0) {
+        prefs.edit().putString("viewfinder", if (it == 1) "raw" else "phone").apply(); build()
     }
 
     /** 1.5.203 (Tom): measures against battery use, all off (or as before) until chosen. The figures are Tom's battery test. */
@@ -2813,7 +2813,7 @@ class SettingsActivity : ComponentActivity() {
         c.addView(note("New photos wait until you tap Develop now under the picture on the shoot screen, so developing doesn't use battery while you shoot."))
         c.addView(sub("Viewfinder"))
         c.addView(viewfinderPicker(), Ui.matchWrap())
-        c.addView(note("Phone stream is lighter on the battery, but matches your RAW photos less closely. Develop later and Viewfinder are also in Photo › Development."))
+        c.addView(note("Lightweight uses less battery and stays close to your developed photo; RAW sensor is the closest. Develop later and Viewfinder are also in Photo › Development."))
     }
 
     // ---- 1.5.133 (Tom): updates from GitHub releases, no manual APK download. ----
@@ -3056,7 +3056,7 @@ class SettingsActivity : ComponentActivity() {
 
     companion object {
         /** 1.5.20: preview calibration keys (back, front); the same as MainActivity.calKey. */
-        val CAL_KEYS = listOf("caln7_back", "caln7_front")
+        val CAL_KEYS = listOf("caln8_back", "caln8_front")
         /** The group a tab opens with when it isn't the first one: the Looks tab opens on your library. */
         /** The group open when a tab is first shown ("" = all folded: Controls, 1.5.16, Tom "collapsed by default"). */
         const val CLOSE = "__close"
