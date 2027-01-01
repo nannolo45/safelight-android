@@ -1959,7 +1959,6 @@ The battery test starts when the photos are developed	La prova della batteria pa
 Tap here to stop	Tocca qui per fermare
 Battery test done. Tap to copy the result.	Prova della batteria finita. Tocca per copiare il risultato.
 Battery saving	Risparmio batteria
-These change only the live picture, never your photos and videos. Safelight already slows the live picture when nobody touches or moves the phone.	Cambiano solo l'immagine dal vivo, mai le foto e i video. Safelight rallenta già l'immagine dal vivo quando nessuno tocca o muove il telefono.
 Slower live picture when very hot	Immagine dal vivo più lenta quando scotta
 15 instead of 30 frames a second while the phone reports severe heat, in photo mode. Framing looks choppier, the phone uses about a third less and cools down sooner.	15 fotogrammi al secondo invece di 30 finché il telefono segnala un forte calore, in modalità foto. L'inquadratura è meno fluida, il telefono consuma circa un terzo in meno e si raffredda prima.
 Live picture without noise cleaning	Immagine dal vivo senza pulizia del rumore
@@ -1968,5 +1967,8 @@ Pause the camera when unused for	Metti in pausa la fotocamera se inutilizzata pe
 1 min	1 min
 2 min	2 min
 5 min	5 min
-A tap starts it again. Two more things save battery, both in Photo › Development: Develop later, and Phone stream as the viewfinder.	Un tocco la riavvia. Altre due cose risparmiano batteria, entrambe in Foto › Sviluppo: Sviluppa dopo, e Flusso del telefono come mirino.
 A slower live picture when the phone is very hot, and more ways to save battery. All of it is your choice.	Un'immagine dal vivo più lenta quando il telefono scotta, e altri modi per risparmiare batteria. Decidi tu.
+None of these change how your photos and videos look. Safelight already slows the live picture when nobody touches or moves the phone.	Niente di tutto questo cambia l'aspetto di foto e video. Safelight rallenta già l'immagine dal vivo quando nessuno tocca o muove il telefono.
+A tap starts it again.	Un tocco la riavvia.
+New photos wait until you tap Develop now under the picture on the shoot screen, so developing doesn't use battery while you shoot.	Le nuove foto aspettano finché tocchi Sviluppa ora sotto l'immagine nella schermata di scatto, così lo sviluppo non consuma batteria mentre scatti.
+Phone stream is lighter on the battery, but matches your RAW photos less closely. Develop later and Viewfinder are also in Photo › Development.	Il flusso del telefono consuma meno batteria, ma somiglia meno alle tue foto RAW. Sviluppa dopo e Mirino sono anche in Foto › Sviluppo.

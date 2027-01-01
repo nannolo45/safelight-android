@@ -1763,8 +1763,8 @@ class CameraController(private val context: Context, private val listener: Liste
             applyExposure(b, preview = true)
             if (vs != null) applyVideo(b, vs)
             // 1.5.203 (Tom's battery test: 79 mA less): the sensor slows too. Only with our own exposure: the phone's would
-            // take the longer frames for longer shutter times, and the photo with them.
-            else if (slowSensor && viewFps <= ViewRate.SLOW && b.get(CaptureRequest.CONTROL_AE_MODE) == CaptureRequest.CONTROL_AE_MODE_OFF)
+            // take the longer frames for longer shutter times, and the photo with them. Without [RawViewfinder] only the sensor can leave frames out.
+            else if ((slowSensor || rawView == null) && viewFps <= ViewRate.SLOW && b.get(CaptureRequest.CONTROL_AE_MODE) == CaptureRequest.CONTROL_AE_MODE_OFF)
                 ViewRate.sensorRange(chars?.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES).orEmpty().map { it.lower..it.upper })
                     ?.let { b.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, android.util.Range(it.first, it.last)) }
             addNegative(b)
