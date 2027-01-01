@@ -275,6 +275,20 @@ object DevelopJobs {
     const val CALM_MS = 1500L
     /** Shots that may be waiting to be written at once (each holds its RAW in memory). */
     const val MAX_UNSAVED = 4
+
+    /**
+     * 1.5.194 (Tom: closed after five photos in a row, while they were queued): how many shots fit in memory at once
+     * beside everything else, for the phone's heap limit [heap] and a RAW of [raw] bytes. Before, four were always
+     * allowed, also while a photo developed: together more than the 512 MB Android gives the app. Measured with
+     * 12.6 MP frames: a development needs about 9.5 × the RAW, 13.5 × with crystal grain. The viewfinder's two frames and
+     * the DNG being written are 3 more; a shot is its RAW and the phone's JPEG.
+     */
+    fun maxUnsaved(heap: Long, raw: Long, developing: Boolean, crystal: Boolean): Int {
+        val r = raw.coerceAtLeast(1L).toDouble()
+        val left = heap - APP_HEAP - 3 * r - (if (!developing) 0.0 else if (crystal) 13.5 * r else 9.5 * r)
+        return (left / (1.4 * r)).toInt().coerceIn(1, MAX_UNSAVED)
+    }
+    private const val APP_HEAP = 70L * 1024 * 1024
     /** The shutter stops with less free storage than this. */
     const val MIN_FREE = 600L * 1024 * 1024
 }

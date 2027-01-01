@@ -2204,6 +2204,7 @@ class CameraController(private val context: Context, private val listener: Liste
                 val cap = inFlight.firstOrNull { it.ts == ts && it.jpeg == null }
                 if (cap != null) cap.jpeg = bytes
                 else { parkedJpeg[ts] = bytes; while (parkedJpeg.size > 4) parkedJpeg.remove(parkedJpeg.keys.first()) }
+            } catch (e: OutOfMemoryError) { Log.e(TAG, "no memory for the phone's JPEG", e)  // giveUpOn develops the RAW alone
             } finally { img.close() }
         }
         deliverReady()
@@ -2216,7 +2217,8 @@ class CameraController(private val context: Context, private val listener: Liste
             if (cap != null) cap.raw = copy
             else { parkedRaw[ts] = copy; while (parkedRaw.size > 2) parkedRaw.remove(parkedRaw.keys.first()) }
         }
-        catch (e: Exception) { Log.e(TAG, "RAW copy failed", e); cap?.rawFailed = true }
+        // Throwable: out of memory too. The photo is then developed from the phone's JPEG; the app must not close (1.5.194).
+        catch (e: Throwable) { Log.e(TAG, "RAW copy failed", e); cap?.rawFailed = true }
         finally { img.close() }
         deliverReady()
     }
@@ -2279,7 +2281,7 @@ class CameraController(private val context: Context, private val listener: Liste
                     if (cap.screen && cap.flashWb != null && dng != null) screenFrameWb(frame, cap)
                     else if (!cap.flash && dng != null) rebalanceToFrame(frame, dngNeutrals[dng], cap.chars)
                     else if (cap.flash && dng != null && res.get(CaptureResult.FLASH_STATE).let { it == CaptureResult.FLASH_STATE_FIRED || it == CaptureResult.FLASH_STATE_PARTIAL || it == null }) flashFrameWb(frame, dngNeutrals[dng], cap)
-                } catch (e: Exception) { Log.e(TAG, "RAW handling failed", e) }
+                } catch (e: Throwable) { Log.e(TAG, "RAW handling failed", e); if (e is OutOfMemoryError) { frame = null; dng = null } }
                 val shot = Shot(jb, frame, dng, cap.rotation, cap.front, res.get(CaptureResult.SENSOR_EXPOSURE_TIME), res.get(CaptureResult.SENSOR_SENSITIVITY), cap.ratio, resultCompEv(res), decodeOf(res))
                 shot.ownStillNr = !cap.useRaw && res.get(CaptureResult.NOISE_REDUCTION_MODE).let { it == CaptureResult.NOISE_REDUCTION_MODE_MINIMAL || it == CaptureResult.NOISE_REDUCTION_MODE_OFF }
                 val fired = res.get(CaptureResult.FLASH_STATE).let { it == CaptureResult.FLASH_STATE_FIRED || it == CaptureResult.FLASH_STATE_PARTIAL || it == null }

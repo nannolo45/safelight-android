@@ -7,7 +7,11 @@ import kotlinx.coroutines.withContext
 
 /** Loads base LUTs (film from assets, others generated) and renders small previews of a recipe. */
 object Luts {
-    private val cache = HashMap<String, Lut>()
+    /** 1.5.194: only the stocks used last stay in memory (about 1 MB each; browsing the looks used to keep every one). */
+    private const val KEEP = 12
+    private val cache = object : LinkedHashMap<String, Lut>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Lut>?) = size > KEEP
+    }
 
     /** 1.3.9 film finish: "scan" (a lab scan: paper black and white set by the scanner) or "print" (the optical print as is). */
     const val FINISH_SCAN = "scan"

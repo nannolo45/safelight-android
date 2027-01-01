@@ -60,12 +60,14 @@ class OverlayView(context: Context) : View(context) {
     private var listening = false
     private var lastNs = 0L
     private var isLevel = false
+    private var drawnTilt = Float.NaN
+    private var drawnLevel = false
     /** Shown angle: changes in 0.1° steps only when the smoothed angle has moved 0.15° away, so the number doesn't flicker. */
     private var shown = Float.NaN
     private val sensorListener = object : SensorEventListener {
         override fun onSensorChanged(e: SensorEvent) {
             val ax = e.values[0]; val ay = e.values[1]
-            if (hypot(ax, ay) < 2f) { tilt = Float.NaN; shown = Float.NaN; postInvalidateOnAnimation(); return } // lying flat: no horizon
+            if (hypot(ax, ay) < 2f) { if (!tilt.isNaN()) postInvalidateOnAnimation(); tilt = Float.NaN; shown = Float.NaN; drawnTilt = Float.NaN; return } // lying flat: no horizon
             var t = Math.toDegrees(atan2(ax.toDouble(), ay.toDouble())).toFloat()
             t -= (t / 90f).roundToInt() * 90f // upright or sideways: tilt from the nearest edge
             // Low-pass with a ~0.15 s time constant, whatever the sensor rate.
@@ -75,7 +77,8 @@ class OverlayView(context: Context) : View(context) {
             tilt = if (tilt.isNaN() || abs(t - tilt) > 45f) t else tilt + k * (t - tilt)
             if (shown.isNaN() || abs(tilt - shown) > 0.15f) shown = (tilt * 10f).roundToInt() / 10f
             isLevel = if (isLevel) abs(tilt) < 0.8f else abs(tilt) < 0.4f
-            postInvalidateOnAnimation()
+            // 1.5.194: a still phone redraws nothing (it was redrawn ~50 times a second).
+            if (drawnTilt.isNaN() || abs(tilt - drawnTilt) > 0.05f || isLevel != drawnLevel) { drawnTilt = tilt; drawnLevel = isLevel; postInvalidateOnAnimation() }
         }
         override fun onAccuracyChanged(s: Sensor?, accuracy: Int) {}
     }
