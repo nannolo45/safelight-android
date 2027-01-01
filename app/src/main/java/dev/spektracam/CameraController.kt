@@ -166,7 +166,7 @@ class CameraController(private val context: Context, private val listener: Liste
     private var rawWanted = true
 
     private var device: CameraDevice? = null
-    private var session: CameraCaptureSession? = null
+    @Volatile private var session: CameraCaptureSession? = null
     private var chars: CameraCharacteristics? = null
     /** 1.5.124: focal length over the sensor's long side (for the gyro stabiliser's projection); 0 = unknown. */
     val focalOverLong: Float get() {
@@ -176,7 +176,7 @@ class CameraController(private val context: Context, private val listener: Liste
         return f / maxOf(ps.width, ps.height)
     }
     private var previewSurface: Surface? = null
-    private var jpegReader: ImageReader? = null
+    @Volatile private var jpegReader: ImageReader? = null
     private var rawReader: ImageReader? = null
     private var rawInSession = false
 
@@ -1356,7 +1356,19 @@ class CameraController(private val context: Context, private val listener: Liste
     // Closing (and opening another camera, which closes this one) now waits until every shot has arrived.
     private val delivered = Delivered({ inFlight.isEmpty() && !settingUp }, { android.os.SystemClock.uptimeMillis() }) { ms, run -> handler!!.postDelayed(run, ms) }
     /** A capture was asked for but isn't requested yet (its pre-flash is running). */
-    private var settingUp = false
+    @Volatile private var settingUp = false
+
+    // 1.5.197: a press is taken at once, also while the last photo's exposure runs, or refused; never kept.
+    /** When the exposures asked for so far are over (uptime). */
+    @Volatile private var sensorFreeAt = 0L
+    /** Milliseconds until the sensor could start another photo; [ShutterGate.UNKNOWN] while a photo is being prepared. */
+    fun sensorWait(): Long = if (settingUp || unstarted >= ShutterGate.MAX_UNSTARTED) ShutterGate.UNKNOWN else (sensorFreeAt - android.os.SystemClock.uptimeMillis()).coerceAtLeast(0L)
+    /** Photos can be taken: the camera is open with its photo outputs. */
+    val ready get() = session != null && jpegReader != null
+    /** Photos asked for whose exposure hasn't begun: more than a few means the camera is behind, and another would come late. */
+    @Volatile private var unstarted = 0
+    private fun countUnstarted() { unstarted = inFlight.count { it.ts < 0 } }
+    private fun sensorBusy(ns: Long?) { sensorFreeAt = ShutterGate.freeAt(sensorFreeAt, android.os.SystemClock.uptimeMillis(), ns) }
 
     private fun whenDelivered(run: () -> Unit) {
         delivered.whenDone(CLOSE_WAIT_MS + (manualExposureNs ?: 0L) / 1_000_000L, run)
@@ -1401,7 +1413,7 @@ class CameraController(private val context: Context, private val listener: Liste
             if (inFlight.isNotEmpty()) Log.w(TAG, "camera closed with ${inFlight.size} shot(s) unfinished")
             inFlight.clear(); inFlightCount = 0
         }
-        settingUp = false
+        settingUp = false; unstarted = 0; sensorFreeAt = 0L
         parkedJpeg.clear(); parkedRaw.clear()
         try { session?.close() } catch (_: Exception) {}
         try { device?.close() } catch (_: Exception) {}
@@ -1928,10 +1940,12 @@ class CameraController(private val context: Context, private val listener: Liste
     /** [deviceOrientation]: OrientationEventListener degrees, rounded to 0/90/180/270. [press] comes back as [Shot.press]. */
     fun capture(deviceOrientation: Int, wantRaw: Boolean, press: Long = 0L, screenLit: Boolean = false) {
         val h = handler ?: return
+        if (session != null) settingUp = true  // seen by a press that follows before the camera thread gets here
         h.post {
             pressNow = press
             screenNext = screenLit
             settingUp = session != null
+            if (session == null) { main.post { listener.onError("The camera is still starting") }; return@post }
             // 1.5.27: our own flash: one request with our shutter / ISO and the flash pulse, fired at once (no pre-flash
             // sequence between the press and the picture). A pre-flash still running is cut short.
             // 1.5.31 (Tom's flowers: blown out without a tap): the flash photo needs a reading of how close the subject
@@ -2033,7 +2047,7 @@ class CameraController(private val context: Context, private val listener: Liste
             cap.screen = screen; cap.sceneEv = ambientEv(); cap.cameraId = cameraId
             inFlight.addLast(cap)
             settingUp = false
-            inFlightCount = inFlight.size
+            inFlightCount = inFlight.size; countUnstarted()
             jpegReader!!.setOnImageAvailableListener(jpegListener, h)
             if (useRaw) setRawStill(rawReader, rawStillHandler, h)
 
@@ -2073,10 +2087,13 @@ class CameraController(private val context: Context, private val listener: Liste
                 val freeShutter = { if (freed.compareAndSet(false, true)) main.post { listener.onExposureDone() } }
                 val built = b.build()
                 val knownExp = if (built.get(CaptureRequest.CONTROL_AE_MODE) == CaptureRequest.CONTROL_AE_MODE_OFF && !fire) built.get(CaptureRequest.SENSOR_EXPOSURE_TIME) else null
+                val exposure = if (built.get(CaptureRequest.CONTROL_AE_MODE) == CaptureRequest.CONTROL_AE_MODE_OFF) built.get(CaptureRequest.SENSOR_EXPOSURE_TIME) else null
+                sensorBusy(exposure)
                 s.capture(built, object : CameraCaptureSession.CaptureCallback() {
                     override fun onCaptureStarted(ss: CameraCaptureSession, req: CaptureRequest, timestamp: Long, frameNumber: Long) {
                         if (useRaw) stillStarted(timestamp)
                         captureStarted(cap, timestamp)
+                        if (cap === inFlight.lastOrNull()) sensorFreeAt = ShutterGate.freeAt(0L, android.os.SystemClock.uptimeMillis(), exposure)
                         if (knownExp != null) main.postDelayed({ freeShutter() }, knownExp / 1_000_000L + EXPOSURE_READOUT_MS)
                     }
                     override fun onCaptureCompleted(ss: CameraCaptureSession, req: CaptureRequest, res: TotalCaptureResult) {
@@ -2138,7 +2155,7 @@ class CameraController(private val context: Context, private val listener: Liste
         val fl = InFlight(useRaw, rotation, 1f, c, front, true).also { it.trail = join; it.trailPart = 1; it.press = pressNow }
         inFlight.addLast(amb); inFlight.addLast(fl)
         settingUp = false
-        inFlightCount = inFlight.size
+        inFlightCount = inFlight.size; countUnstarted(); sensorBusy(plan[0] + plan[2])
         jpegReader!!.setOnImageAvailableListener(jpegListener, h)
         if (useRaw) setRawStill(rawReader, rawStillHandler, h)
         try {
@@ -2259,7 +2276,7 @@ class CameraController(private val context: Context, private val listener: Liste
 
     /** 1.5.145: its exposure started at [ts] (camera thread): images that came first are given to it. */
     private fun captureStarted(cap: InFlight, ts: Long) {
-        cap.ts = ts
+        cap.ts = ts; countUnstarted()
         parkedJpeg.remove(ts)?.let { if (cap.jpeg == null) cap.jpeg = it }
         parkedRaw.remove(ts)?.let { if (cap.useRaw && cap.raw == null) cap.raw = it }
         deliverReady()
@@ -2288,7 +2305,7 @@ class CameraController(private val context: Context, private val listener: Liste
 
     private fun dropCapture(cap: InFlight) {
         inFlight.remove(cap)
-        inFlightCount = inFlight.size
+        inFlightCount = inFlight.size; countUnstarted()
     }
 
     /** Hands finished shots to the listener, oldest first (camera thread). */
