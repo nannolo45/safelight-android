@@ -894,13 +894,13 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         !capturing && burstLeft == 0 && night == null && composite == null && timerJob == null && tour == null
 
     private var heatTick = 0
-    /** 1.5.199: fewer frames while nobody moves the phone, a photo develops or the phone is hot ([ViewRate]). */
+    /** 1.5.199: fewer frames while nobody moves the phone ([ViewRate]). */
     private fun applyViewRate(now: Long = android.os.SystemClock.uptimeMillis()) {
         if (powerTest != null) return
         val fixed = store.videoOn || store.creative != "off" || store.drive == "night" || night != null || composite != null
         val idle = viewIdle(now)
         renderer.sparse = idle
-        camera.setViewFps(ViewRate.pick(idle, DevelopProgress.step != null, thermalStatus, fixed))
+        camera.setViewFps(ViewRate.pick(idle, thermalStatus, fixed))
     }
 
     // 1.5.199: Camera info's battery test. Each part of the live picture is switched off in turn.
@@ -955,19 +955,18 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     delay(1000)
                 }
                 h0 = heat()
-                fun back() { renderer.bypass = wasBypass; renderer.testNoNr = false; renderer.sparse = false; camera.setViewFps(ViewRate.FULL) }
+                fun back() { renderer.bypass = wasBypass; renderer.testNoNr = false; renderer.sparse = false; camera.withoutIdle(false); camera.setViewFps(ViewRate.FULL) }
                 val steps = listOf(
                     PowerTest.Step("live picture, 30 fps") { back() },
-                    PowerTest.Step("20 fps") { back(); camera.setViewFps(ViewRate.EASY) },
-                    PowerTest.Step("15 fps") { back(); camera.setViewFps(ViewRate.SLOW) },
+                    PowerTest.Step("15 fps asked") { back(); camera.setViewFps(ViewRate.SLOW) },
                     PowerTest.Step("30 fps without noise cleaning") { back(); renderer.testNoNr = true },
                     PowerTest.Step("30 fps without noise cleaning and film") { back(); renderer.bypass = true },
-                    PowerTest.Step("30 fps, phone's own stream small") { back(); camera.smallIdle = true; reopenCamera() },
+                    PowerTest.Step("30 fps without the phone's own stream") { back(); camera.withoutIdle(true) },
                     PowerTest.Step("camera off, screen on") { back(); cameraUp = false; viewWatch.disarm(); camera.close() },
                 )
                 val done = ArrayList<PowerTest.Step>()
                 val total = steps.size * (PowerTest.SETTLE_MS + PowerTest.READ_MS); var spent = 0L
-                val r = PowerTest.run(steps.map { s -> PowerTest.Step(s.name) { done += s; s.on() } }, { powerLog.now() }, wait = { ms ->
+                val r = PowerTest.run(steps.map { s -> PowerTest.Step(s.name) { done += s; s.on() } }, { powerLog.now() }, { renderer.framesDrawn }, wait = { ms ->
                     var left = ms
                     while (left > 0) {
                         card.show("Battery test ${done.size} of ${steps.size}: don't touch the phone", spent.toFloat() / total)
@@ -978,7 +977,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 finished = true
                 card.result(powerLog.test())
             } finally {
-                renderer.bypass = wasBypass; renderer.testNoNr = false; camera.smallIdle = false
+                renderer.bypass = wasBypass; renderer.testNoNr = false; camera.withoutIdle(false)
                 powerTest = null
                 if (!finished) { card.close(); flash("Battery test stopped") }
                 if (wasVideo) setVideo(true)

@@ -296,6 +296,11 @@ class FilmRenderer(
     private var tnrFrame = Long.MIN_VALUE
     private var drawTs = 0L
     private var tnrHalf = true
+    private var tnrTen = false
+    private var tenBroken = false
+    /** Camera frames drawn so far (battery test). */
+    @Volatile var framesDrawn = 0
+        private set
     private var tnrBroken = false
     private var nrProgram = 0
     /** 1.4.3: our preview noise reduction is wanted (photo and video preview; the camera's NR is then off). */
@@ -356,14 +361,18 @@ class FilmRenderer(
         // 1.5.198 (Tom: the battery): this pass reads 25 pixels for each one it makes. For the live picture it makes as many
         // as the screen shows, not the sensor's twice as many; the same noise is left (simulated: 0.0022 either way).
         val (imgW, imgH) = if (spatial && rec == null) nrSize(srcW, srcH, viewW, viewH) else srcW to srcH
-        if (tnrW != imgW || tnrH != imgH || tnrTex[0] == 0) {
+        // 1.5.201: 10 bits a channel are plenty for the cleaned 8-bit picture and half the memory traffic of half floats.
+        val ten = spatial && rec == null && !tenBroken
+        if (tnrW != imgW || tnrH != imgH || tnrTex[0] == 0 || tnrTen != ten) {
+            tnrTen = ten
             if (tnrTex[0] != 0) { GLES30.glDeleteTextures(2, tnrTex, 0); GLES30.glDeleteFramebuffers(2, tnrFbo, 0) }
             tnrW = imgW; tnrH = imgH
             GLES30.glGenTextures(2, tnrTex, 0); GLES30.glGenFramebuffers(2, tnrFbo, 0)
             for (i in 0..1) {
                 GLES30.glActiveTexture(GLES30.GL_TEXTURE5)
                 GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tnrTex[i])
-                if (tnrHalf) GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA16F, imgW, imgH, 0, GLES30.GL_RGBA, GLES30.GL_HALF_FLOAT, null)
+                if (ten) GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGB10_A2, imgW, imgH, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_INT_2_10_10_10_REV, null)
+                else if (tnrHalf) GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA16F, imgW, imgH, 0, GLES30.GL_RGBA, GLES30.GL_HALF_FLOAT, null)
                 else GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, imgW, imgH, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null)
                 GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
                 GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
@@ -376,7 +385,8 @@ class FilmRenderer(
                     GLES30.glDeleteTextures(2, tnrTex, 0); GLES30.glDeleteFramebuffers(2, tnrFbo, 0)
                     tnrTex[0] = 0; tnrTex[1] = 0; tnrW = 0
                     // Half-float targets aren't renderable everywhere: fall back to 8 bits, then give up.
-                    if (tnrHalf) { tnrHalf = false; Log.w(TAG, "TNR: RGBA16F not renderable, using RGBA8") } else tnrBroken = true
+                    if (ten) tenBroken = true
+                    else if (tnrHalf) { tnrHalf = false; Log.w(TAG, "TNR: RGBA16F not renderable, using RGBA8") } else tnrBroken = true
                     tnrFresh = true
                     return false
                 }
@@ -533,18 +543,21 @@ class FilmRenderer(
     private var dirW = 0
     private var dirH = 0
 
+    private fun tailW() = (dirW + 1) / 2
+    private fun tailH() = (dirH + 1) / 2
     private fun ensureDirTargets() {
         if (!dirDirty && dirW > 0) return
         dirDirty = false
         if (dirTex[0] != 0) { GLES30.glDeleteTextures(3, dirTex, 0); GLES30.glDeleteFramebuffers(3, dirFbo, 0) }
         val cell = EdgeEffects.cell(minOf(bufferW, bufferH))
+        // 1.5.201: the tail (a wide blur with a 6 % share) is made on half the grid, a quarter of the work.
         dirW = (bufferW + cell - 1) / cell
         dirH = (bufferH + cell - 1) / cell
         GLES30.glGenTextures(3, dirTex, 0)
         GLES30.glGenFramebuffers(3, dirFbo, 0)
         for (i in 0..2) {
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, dirTex[i])
-            GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, dirW, dirH, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null)
+            GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, if (i == 0) dirW else tailW(), if (i == 0) dirH else tailH(), 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null)
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
@@ -569,7 +582,8 @@ class FilmRenderer(
         bindQuad(program)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         val short = minOf(bufferW, bufferH)
-        val r = minOf(EdgeEffects.tailRadius(short, EdgeEffects.cell(short)), 16)
+        val r = minOf(EdgeEffects.tailRadius(short, 2 * EdgeEffects.cell(short)), 16)
+        GLES30.glViewport(0, 0, tailW(), tailH())
         GLES30.glUseProgram(boxProgram)
         GLES30.glUniform1i(GLES30.glGetUniformLocation(boxProgram, "uSrc"), 0)
         GLES30.glUniform3i(GLES30.glGetUniformLocation(boxProgram, "uR3"), r, r, r)
@@ -582,7 +596,7 @@ class FilmRenderer(
             GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, dirTex[src])
             GLES30.glUniform2f(GLES30.glGetUniformLocation(boxProgram, "uStep"),
-                if (dir == 0) 1f / dirW else 0f, if (dir == 1) 1f / dirH else 0f)
+                if (dir == 0) 1f / tailW() else 0f, if (dir == 1) 1f / tailH() else 0f)
             GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         }
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
@@ -711,6 +725,7 @@ class FilmRenderer(
         // film look with edge effects had set the last two. Every sampler gets its own unit from the start.
         GLES30.glUseProgram(program)
         for ((name, unit) in SAMPLER_UNITS) GLES30.glUniform1i(GLES30.glGetUniformLocation(program, name), unit)
+        NoiseTex.create(NOISE_UNIT)
         meterProgram = buildProgram(VS, METER_FS)
         haloProgram = buildProgram(VS, HALO_FS)
         diffSrcProgram = buildProgram(VS, DIFF_FS)
@@ -791,7 +806,7 @@ class FilmRenderer(
         var ok = false
         for (i in 0 until n) try { st.updateTexImage(); ok = true } catch (e: Exception) { Log.w(TAG, "updateTexImage failed", e) }
         if (every) waitingFrames.set(0)
-        if (ok && st.timestamp != before) lastFrameAt = android.os.SystemClock.uptimeMillis()
+        if (ok && st.timestamp != before) { lastFrameAt = android.os.SystemClock.uptimeMillis(); framesDrawn++ }
         return ok
     }
 
@@ -1583,7 +1598,8 @@ class FilmRenderer(
         private const val MAX_QUEUE = 64
         /** 1.5.153: the texture unit of every sampler in [FS]; no two kinds of sampler may share one. */
         internal val SAMPLER_UNITS = mapOf("uCam" to 0, "uLut" to 1, "uHalo" to 2, "uDec" to 3, "uLut2" to 4, "uAcc" to 5,
-            "uDiffA" to 6, "uDiffB" to 7, "uDiffC" to 8, "uDiffD" to 9, "uDirN" to 10, "uDirT" to 11)
+            "uDiffA" to 6, "uDiffB" to 7, "uDiffC" to 8, "uDiffD" to 9, "uDirN" to 10, "uDirT" to 11, "uNoise" to NOISE_UNIT)
+        private const val NOISE_UNIT = 12
         const val DEAD_STOPS_PREVIEW = 0.12
         const val SETTLED_STOPS = 0.03
         const val RATE_STOPS_S = 2.5
@@ -1743,8 +1759,7 @@ out vec4 fragColor;
 void main() {
     vec3 acc = vec3(0.0);
     int rm = max(uR3.x, max(uR3.y, uR3.z));
-    for (int k = -16; k <= 16; k++) {
-        if (k < -rm || k > rm) continue;
+    for (int k = -rm; k <= rm; k++) {
         int ak = abs(k);
         vec3 e = texture(uSrc, vRaw + uStep * float(k)).rgb;
         acc += e * vec3(ak <= uR3.x ? 1.0 : 0.0, ak <= uR3.y ? 1.0 : 0.0, ak <= uR3.z ? 1.0 : 0.0);
@@ -1854,39 +1869,39 @@ void main() {
             minOf(viewW.toFloat() / srcW, viewH.toFloat() / srcH).let { k ->
                 if (viewW < 64 || viewH < 64 || k >= 1f) srcW to srcH else Math.round(srcW * k) to Math.round(srcH * k)
             }
+        // 1.5.201: in half precision (distances in sigmas, sums of differences, so nothing is lost), which costs the GPU
+        // about half; positions stay in full precision.
         private const val NR_FS = """#version 300 es
 #extension GL_OES_EGL_image_external_essl3 : require
-precision highp float;
+precision mediump float;
 uniform highp samplerExternalOES uCam;
-uniform mat4 uTexMatrix;
-uniform vec2 uTexel;
-uniform float uSig;
+uniform highp mat4 uTexMatrix;
+uniform highp vec2 uTexel;
+uniform highp float uSig;
 uniform float uAmtY;
 uniform int uSkip;
-in vec2 vRaw;
+in highp vec2 vRaw;
 out vec4 fragColor;
 const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
-vec3 cur(vec2 p) { return clamp(texture(uCam, (uTexMatrix * vec4(p, 0.0, 1.0)).xy).rgb, 0.0, 1.0); }
+vec3 cur(highp vec2 p) { return clamp(texture(uCam, (uTexMatrix * vec4(p, 0.0, 1.0)).xy).rgb, 0.0, 1.0); }
 void main() {
     vec3 c = cur(vRaw);
     float yc = dot(c, LUM);
-    float iy = 0.5 / (uSig * uSig);
-    float ic = 0.5 / (4.0 * uSig * uSig);
-    float wy = 0.0, sy = 0.0, wc = 0.0;
+    float ks = 0.70710678 / uSig;
+    float wy = 0.0, dy = 0.0, wc = 0.0;
     vec3 sc = vec3(0.0);
     for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
         if (uSkip == 1 && ((i + j) & 1) != 0) continue;
         vec3 s = cur(vRaw + vec2(float(i), float(j)) * uTexel * 1.5);
         float ys = dot(s, LUM);
         float d = ys - yc;
-        float r2 = float(i * i + j * j);
-        float w1 = exp(-r2 / 2.88 - d * d * iy);
-        float w2 = exp(-d * d * ic);
-        wy += w1; sy += w1 * ys;
+        float t = min(abs(d) * ks, 16.0);
+        float w1 = exp(-float(i * i + j * j) / 2.88 - t * t);
+        float w2 = exp(-0.25 * t * t);
+        wy += w1; dy += w1 * d;
         wc += w2; sc += w2 * (s - ys);
     }
-    float yf = mix(yc, sy / wy, uAmtY);
-    fragColor = vec4(clamp(vec3(yf) + sc / wc, 0.0, 1.0), 1.0);
+    fragColor = vec4(clamp(vec3(yc + uAmtY * dy / wy) + sc / wc, 0.0, 1.0), 1.0);
 }"""
         /** 1.5.100: Develop's temporal share (≈ the last 6–7 frames where nothing moved). */
         const val DEV_TNR_K = 0.85f
@@ -2076,6 +2091,13 @@ uniform vec2 uSharpStep;
 uniform float uGrainCell;
 // 1.5.192: grain as the shrunk photo shows it (PreviewGrain): sizes and strengths of fine grain, clumps, colour.
 uniform int uShrunk;
+uniform highp sampler2D uNoise;
+const float NOISE_SIZE = 512.0; // = NoiseTex.SIZE
+// Triangular dither of +-1 for the viewfinder (clips keep [tri]).
+vec3 triTile(ivec2 a, ivec2 b) {
+    ivec2 p = ivec2(gl_FragCoord.xy);
+    return texelFetch(uNoise, (p + a) & 511, 0).rgb + texelFetch(uNoise, (p + b) & 511, 0).gba - 1.0;
+}
 uniform vec3 uGrainCells;
 uniform vec3 uGrainAmps;
 // 1.5.102: grain weight per layer (R, G, B) of the base stock (Look.grainLayerR…; Developer gl0…).
@@ -2116,6 +2138,7 @@ float tri(uvec2 p, uint ch) {
     return float(h & 65535u) / 65536.0 + float(h >> 16u) / 65536.0 - 1.0;
 }
 vec3 dither(vec3 o) {
+    if (uShrunk == 1) return o + triTile(ivec2(0, 0), ivec2(171, 293)) / 255.0;
     uvec2 p = uvec2(gl_FragCoord.xy);
     return o + vec3(tri(p, 0u), tri(p, 1u), tri(p, 2u)) / 255.0;
 }
@@ -2131,6 +2154,7 @@ vec3 camSrgb(vec3 c) {
 vec3 camLin(vec3 c) { return dec(camSrgb(c)); }
 vec3 inDither(vec3 c) {
     if (uNoDither == 1) return c;
+    if (uShrunk == 1) return clamp(c + triTile(ivec2(89, 401), ivec2(347, 67)) * (DITHER_IN / 255.0), 0.0, 1.0);
     uvec2 p = uvec2(gl_FragCoord.xy) + uvec2(7u, 3u);
     return clamp(c + vec3(tri(p, 3u), tri(p, 4u), tri(p, 5u)) * (DITHER_IN / 255.0), 0.0, 1.0);
 }
@@ -2192,10 +2216,11 @@ float vnoise(vec2 p, float s) {
 // The grid moves every frame, so it can't show as a pattern.
 vec2 grainAt() { return gl_FragCoord.xy + vec2(fract(uSeed * 7.31), fract(uSeed * 3.77)) * 32.0; }
 vec3 shrunkGrain(vec2 p) {
-    float n = uGrainAmps.x * vnoise(p / uGrainCells.x, 0.0);
-    if (uGrainAmps.y > 0.0) n += uGrainAmps.y * vnoise(p / uGrainCells.y, 5.0);
-    vec2 q = p / uGrainCells.z;
-    return vec3(n) + uGrainAmps.z * vec3(vnoise(q, 17.0), vnoise(q, 41.0), vnoise(q, 73.0));
+    // 1.5.201: value noise read from the tile (NoiseTex), shifted anew every frame.
+    vec2 o = vec2(fract(uSeed * 7.31), fract(uSeed * 3.77));
+    float n = uGrainAmps.x * (texture(uNoise, p / (uGrainCells.x * NOISE_SIZE) + o).r - 0.5);
+    if (uGrainAmps.y > 0.0) n += uGrainAmps.y * (texture(uNoise, p / (uGrainCells.y * NOISE_SIZE) + o.yx + 0.29).g - 0.5);
+    return vec3(n) + uGrainAmps.z * (texture(uNoise, p / (uGrainCells.z * NOISE_SIZE) + o + 0.53).rgb - 0.5);
 }
 vec3 filmGrain(vec3 d) {
     float y0 = dot(printOf(d), LUM);
@@ -2288,8 +2313,8 @@ void main() {
     // 1.3.18: where the camera clipped there is no colour left; the WB gains tinted that white cyan under lamps.
     // Near clip the gains fade to their neutral (luminance) mean (Developer.LookProcessor.shade, same rule: the
     // camera's own level, before the highlight stretch and without the dither).
-    vec3 c0 = camLin(raw);
-    float cw = smoothstep(CLIP_LO, 1.0, max(c0.r, max(c0.g, c0.b))) * uClipN;
+    float cw = 0.0;
+    if (uClipN > 0.0) { vec3 c0 = dec(c); cw = smoothstep(CLIP_LO, 1.0, max(c0.r, max(c0.g, c0.b))) * uClipN; }
     if (uHl == 1) cl = hl(cl);
     vec3 lin = max(uCal * (cl * cg) - uFloor, 0.0) * mix(uWb, vec3(dot(uWb, LUM)), cw);
     if (uGnd.z > 0.0) {
