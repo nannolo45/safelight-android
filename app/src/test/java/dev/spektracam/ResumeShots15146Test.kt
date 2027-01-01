@@ -109,6 +109,40 @@ class ResumeShots15146Test {
             ShotStore.Conditions(1.8f, 90, true, "Auto", "4:3", false, "off")), null)
     }
 
+    private fun field(o: Any, n: String) = o.javaClass.getDeclaredField(n).apply { isAccessible = true }
+    private fun lastPress() = field(DevelopJobs, "lastPress").getLong(DevelopJobs)
+
+    /** 1.5.197 (Tom: a photo pressed earlier came late): a press fires now or never. */
+    @Test fun aPressIsTakenAtOnceOrNotAtAll() {
+        val cam = field(a, "camera").get(a)!!
+        val unsafe = Class.forName("sun.misc.Unsafe"); val u = unsafe.getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null)
+        fun blank(c: Class<*>) = unsafe.getMethod("allocateInstance", Class::class.java).invoke(u, c)
+        field(a, "camInfo").set(a, blank(CameraController.Info::class.java))
+        val main = shadowOf(Looper.getMainLooper())
+        fun tick(ms: Long) { main.idleFor(java.time.Duration.ofMillis(ms)) }
+        fun fired(what: String, yes: Boolean, press: () -> Unit) {
+            tick(50); val before = lastPress()
+            // There is no GL here: fire() ends where it asks the live picture for a copy, after the press counted.
+            try { press() } catch (e: java.lang.reflect.InvocationTargetException) { if (e.cause?.stackTrace?.firstOrNull()?.className?.startsWith("android.opengl") != true) throw e }
+            assertEquals(what, yes, lastPress() != before)
+            val after = lastPress(); tick(3000)
+            assertEquals("$what: nothing comes later", after, lastPress())
+        }
+        fired("camera closed", false) { call("shutterPressed") }
+        field(cam, "session").set(cam, blank(Class.forName("android.hardware.camera2.impl.CameraCaptureSessionImpl")))
+        field(cam, "jpegReader").set(cam, android.media.ImageReader.newInstance(8, 8, android.graphics.ImageFormat.JPEG, 2))
+        field(a, "phoneSwitching").setBoolean(a, true)
+        fired("camera reopening", false) { call("shutterPressed") }
+        field(a, "phoneSwitching").setBoolean(a, false)
+        field(a, "capturing").setBoolean(a, true)
+        field(cam, "settingUp").setBoolean(cam, true)
+        fired("the last photo is being prepared", false) { call("shutterPressed"); field(cam, "settingUp").setBoolean(cam, false); a.onExposureDone() }
+        field(a, "capturing").setBoolean(a, true)
+        field(cam, "sensorFreeAt").setLong(cam, android.os.SystemClock.uptimeMillis() + 30)
+        fired("a short exposure is running", true) { call("shutterPressed") }
+        field(cam, "session").set(cam, null)
+    }
+
     @Test fun tenShotsInARowAreAllSavedAndDevelopedWithoutPhoneJpegs() {
         val shots = List(10) { shot(it) }
         for (s in shots) a.onShot(s)
@@ -223,6 +257,8 @@ class ResumeShots15146Test {
     }
 
     @Test fun theReminderComesOnlyForPhotosStillWaiting() {
+        // Screens that other tests left open (in the same process) count as Safelight being in front.
+        field(Updater, "resumed").setInt(Updater, 0)
         val nm = shadowOf(a.getSystemService(android.app.NotificationManager::class.java))
         DevelopReminder.remind(a); assertEquals(0, nm.size())
         save(1); DevelopReminder.remind(a); assertEquals(1, nm.size())

@@ -1,4 +1,6 @@
-Safelight 1.5.196
+Safelight 1.5.197
 
-- Flash pre-flashes again when you point the phone somewhere else or the room's light changes, instead of reusing the last reading.
-- One odd flash reading (say, a photo of a coloured wall) can no longer throw off the flash's colour and turn later flash photos yellow.
+- A press of the shutter takes the photo at that moment. A press is never kept and taken later, when you already frame something else.
+- You can press again while the last photo is still being exposed or saved.
+- If a photo can't be taken right then (a flash or a long exposure still running, the camera starting), the screen says so and nothing is taken.
+- In a very long fast series, photos that no longer fit in memory as RAW are still taken and developed from the JPEG.

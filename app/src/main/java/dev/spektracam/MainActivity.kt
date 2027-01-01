@@ -1006,7 +1006,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     override fun onOpened(info: CameraController.Info) {
         camInfo = info
         cameraUp = true
-        if (phoneSwitching) { phoneSwitching = false; glView.post { fireHeldTap() } }
+        phoneSwitching = false
         // 1.5.71: some ultra-wides and macros take no manual shutter or ISO.
         if (!info.manualSensor && (manualShutterNs() != null || manualIso() != null)) flash("This lens keeps its own auto exposure")
         syncScreenTorch()
@@ -1101,7 +1101,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         phoneSwitching = false
         Tr.toast(this, message, Toast.LENGTH_LONG).show()
         capturing = false
-        heldTapAt = 0L
         burstLeft = 0
         night?.abort()
         composite?.let { stopComposite(it, now = true) }
@@ -1120,7 +1119,12 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
      * 1.5.146: why no photo can be taken now, or null. Waiting photos are on storage, so any number of them may wait:
      * only shots still in memory and the free storage limit a series.
      */
-    private fun savingFull() = burstLeft == 0 && unsaved + camera.inFlightCount >= roomForShots()
+    private fun savingFull() = burstLeft == 0 && unsaved + camera.inFlightCount >= roomForShots() + if (singleShots()) ShutterGate.JPEG_EXTRA else 0
+
+    /** 1.5.197: no memory for another RAW just now: the photo is still taken, from the phone's JPEG (a fraction of the size). */
+    private fun rawFull() = unsaved + camera.inFlightCount >= roomForShots()
+    /** One ordinary photo per press (not a series, a merge or a multiple exposure). */
+    private fun singleShots() = store.creative == "off" && store.drive !in setOf("burst", "night")
 
     /** Bytes of the last RAW taken (a 12.6 MP frame until there is one). */
     private var rawBytes = 25L shl 20
@@ -1216,19 +1220,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         // Dimmed only when it really can't take more, not for the moment of each shot.
         val block = shutterBlock()
         shutter.alpha = if (block == null) 1f else 0.5f
-        // 1.5.194: a tap that came while the last photos were being saved is taken now.
-        if (block == null && heldTapAt != 0L) fireHeldTap()
-    }
-
-    /** 1.5.141: a tap made while the last photo was still being exposed, fired as soon as the sensor is free. */
-    private var heldTapAt = 0L
-
-    private fun fireHeldTap() {
-        val at = heldTapAt
-        if (at == 0L || capturing || phoneSwitching) return
-        heldTapAt = 0L
-        // A tap from long ago (a slow shutter still running) isn't wanted any more.
-        if (android.os.SystemClock.uptimeMillis() - at <= HELD_TAP_MS) shutterPressed()
     }
 
     private var shutterSound: android.media.MediaActionSound? = null
@@ -1250,10 +1241,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     override fun onExposureDone() {
         // 1.5.19: free the shutter as soon as the sensor is done; the picture is fetched and developed in the background.
-        if (burstLeft == 0 && night == null && capturing) { capturing = false; updateBusy() }
+        if (burstLeft == 0 && night == null && capturing && camera.sensorWait() == 0L) { capturing = false; updateBusy() }
         endScreenFlash()
         camera.flashNote?.let { camera.flashNote = null; flash(it) }
-        fireHeldTap()
     }
 
     private var lastStamp = ""
@@ -5887,20 +5877,20 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     /** Shutter button and volume keys: a second press during the self-timer cancels it. */
     private fun shutterPressed() {
-        // 1.5.149: the camera is reopening for the look just picked: the tap is kept until it's there.
-        if (phoneSwitching) { heldTapAt = android.os.SystemClock.uptimeMillis(); return }
+        // 1.5.197 (Tom: a photo came late, while another picture was being framed): a press takes the photo now or not at
+        // all. No press is ever kept for later.
+        if (phoneSwitching) { flash("The camera is still starting"); return }
         if (store.videoOn) { if (recorder != null) stopRecording() else startRecording(); return }
         if (timerJob != null) { cancelTimer(); flash("Timer cancelled"); return }
         composite?.let { stopComposite(it); return }
         if (camInfo == null) return
-        if (capturing) {
-            // 1.5.141: a plain photo still exposing: keep the tap and take it the moment the sensor is free.
-            val plain = store.creative in setOf("off", "multi") && store.drive !in setOf("burst", "night") && burstLeft == 0 && night == null
-            if (plain) heldTapAt = android.os.SystemClock.uptimeMillis() else flash("Wait for the photo to finish")
-            return
-        }
+        if (!camera.ready) { flash("The camera is still starting"); return }
+        val plain = store.creative in setOf("off", "multi") && store.drive !in setOf("burst", "night") && burstLeft == 0 && night == null
+        // A flash photo in the making changes the light: nothing can be taken beside it.
+        val lit = camera.flashWillFire || screenFlashWillFire() || screenFlashView != null
+        if (!ShutterGate.canTake(capturing, plain, lit, camera.sensorWait())) { flash("Wait for the photo to finish"); return }
         val burstKind = creativeBurst() != null || (store.creative == "off" && store.drive in setOf("burst", "night"))
-        shutterBlock()?.let { if (savingFull() && !burstKind) heldTapAt = android.os.SystemClock.uptimeMillis(); flash(it); return }
+        shutterBlock()?.let { flash(it); return }
         if (((creativeBurst() != null || (store.creative == "off" && store.drive == "night")) && pending > 0)) { flash("Still developing…"); return }
         // Burst and night mode read the camera's streams themselves: let single shots still on their way arrive first.
         if (burstKind && camera.inFlightCount > 0) { flash("Saving the last photo…"); return }
@@ -5918,7 +5908,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             overlay.countdown = 0
             timerJob = null
             val block = shutterBlock()
-            if (camInfo != null && !capturing && !phoneSwitching && block == null) fire() else flash(block ?: "Still developing…")
+            if (camInfo != null && !capturing && !phoneSwitching && camera.ready && block == null) fire() else flash(block ?: "Still developing…")
         }
     }
 
@@ -5930,7 +5920,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     private fun fire() {
         capturing = true
-        heldTapAt = 0L
         val press = android.os.SystemClock.uptimeMillis()
         DevelopJobs.pressed(press)
         makeRoom()
@@ -5956,8 +5945,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             // A flash photo isn't lit like the preview: no training pair from it.
             // 1.5.149: the phone's own look isn't developed, so it teaches nothing.
             if (useRaw && !camera.phoneSession && prefs.getBoolean("calLearn", true) && !camera.flashWillFire) grabPreviewForCalibration()
+            val raw = useRaw && !rawFull()
+            if (useRaw && !raw) flash("No memory for a RAW: this photo is developed from the JPEG")
             viewfinderToGallery(press)
-            camera.capture(deviceOrientation, useRaw, press)
+            camera.capture(deviceOrientation, raw, press)
         }
         updateBusy()
     }
@@ -6848,7 +6839,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         private const val GONE = "gone"
         /** 1.5.147: the quick gallery picture has half the photo's width and height. */
         private const val QUICK_BIN = 2
-        private const val HELD_TAP_MS = 2500L
         /** 1.5.194: no touch, key or photo for this long: the camera rests. */
         private const val REST_MS = 120_000L
         /** 1.5.195: no touch and no turning of the phone for this long: half the viewfinder frames. */
