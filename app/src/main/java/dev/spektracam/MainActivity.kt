@@ -540,6 +540,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         applyFaceAf()
         setupDiag()
         watchMotion(true)
+        calmDisplay()
         // 1.5.195: the waiting photos go on by themselves here ([applyDevelopLater]), each with the look and settings it was
         // shot with; under Develop later a tap on the reminder starts them.
         DevelopReminder.cancel(this)
@@ -860,6 +861,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     /** The camera, the film on the live picture and the screen ran for as long as Safelight was open, also on a table. */
     private var resting = false
+    private val powerLog by lazy { PowerLog(this) }
     private var restNote: TextView? = null
     private var lastUse = android.os.SystemClock.uptimeMillis()
 
@@ -873,7 +875,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private val motion = object : android.hardware.SensorEventListener {
         override fun onSensorChanged(e: android.hardware.SensorEvent) {
             val w = e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]
-            if (w > TURN * TURN) { lastTurn = android.os.SystemClock.uptimeMillis(); camera.setSlowView(false) }
+            if (w > TURN * TURN) { lastTurn = android.os.SystemClock.uptimeMillis(); camera.setSlowView(false); renderer.sparse = false }
         }
         override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) {}
     }
@@ -886,7 +888,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     }
     private fun touched() {
         lastUse = android.os.SystemClock.uptimeMillis(); lastTouch = lastUse
-        if (::camera.isInitialized) camera.setSlowView(false)
+        if (::camera.isInitialized) { camera.setSlowView(false); renderer.sparse = false }
     }
     private fun viewIdle(now: Long) = now - maxOf(lastTouch, lastTurn) > SLOW_VIEW_MS && !store.videoOn && store.creative == "off" &&
         !capturing && burstLeft == 0 && night == null && composite == null && timerJob == null && tour == null
@@ -5719,8 +5721,19 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         } catch (e: Exception) { Log.w(TAG, "display rate", e) }
     }
 
+    /** 1.5.198: back to the shoot screen's own rate: the live picture has 30 frames a second, so a 90 or 120 Hz screen only costs battery. */
     private fun releaseDisplayRate() {
-        try { window.attributes = window.attributes.also { it.preferredDisplayModeId = 0 } } catch (_: Exception) {}
+        window.attributes = window.attributes.also { it.preferredDisplayModeId = 0 }
+        calmDisplay()
+    }
+    private fun calmDisplay() {
+        try {
+            val d = display ?: return
+            val cur = d.mode
+            val best = d.supportedModes.filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight && it.refreshRate > 59f }
+                .minByOrNull { it.refreshRate } ?: return
+            window.attributes = window.attributes.also { it.preferredDisplayModeId = best.modeId }
+        } catch (e: Exception) { Log.w(TAG, "display rate", e) }
     }
 
     /** 1.5.124: the gyro of the current recording (stabilisation and / or the Gyroflow log). */
@@ -5863,7 +5876,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             glView.postDelayed(this, ViewfinderWatch.TICK_MS)
             if (resting) return
             val t = android.os.SystemClock.uptimeMillis()
-            camera.setSlowView(viewIdle(t))
+            val idle = viewIdle(t)
+            camera.setSlowView(idle); renderer.sparse = idle
+            powerLog.sample(if (DevelopProgress.step != null) "developing" else if (!cameraUp || store.videoOn) null else if (idle) "live picture, slow" else "live picture")
             if (inUse()) lastUse = t else if (t - lastUse > REST_MS) { rest(); return }
             val busy = capturing || burstLeft > 0 || recorder != null || night != null || composite != null || camera.inFlightCount > 0
             if (!viewWatch.stalled(android.os.SystemClock.uptimeMillis(), renderer.lastFrameAt, busy)) return
@@ -6842,7 +6857,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         /** 1.5.194: no touch, key or photo for this long: the camera rests. */
         private const val REST_MS = 120_000L
         /** 1.5.195: no touch and no turning of the phone for this long: half the viewfinder frames. */
-        private const val SLOW_VIEW_MS = 15_000L
+        private const val SLOW_VIEW_MS = 5_000L
         /** Turning faster than this (rad/s, ~12°/s) is framing, not hand shake. */
         private const val TURN = 0.2f
         /** 1.5.45 Live ND: frames waiting to be merged before further ones are dropped (each ~24 MB). */

@@ -303,6 +303,9 @@ class FilmRenderer(
     /** It ran on the last frame (false if its render target failed: the camera keeps its own NR). */
     @Volatile var nrWorking = false
         private set
+    /** 1.5.198: nobody is moving the phone: the noise cleaning takes every second sample (a little more noise left). */
+    @Volatile var sparse = false
+
     /** Range sigma (camera codes) for [NR_FS]: grows with the square root of ISO; 0 = off. */
     private fun nrSigma(): Float = if (!ownNr) 0f else nrSigmaFor(frameIso) * (if (rawInput) maxOf(nrBoost, RAW_NR_BOOST) else nrBoost)
     /**
@@ -338,7 +341,7 @@ class FilmRenderer(
      * wherever the local mean hasn't changed by more than noise (so moving things follow the new frame at once).
      * Returns false (main pass reads the camera directly) when it isn't needed.
      */
-    private fun renderTnr(imgW: Int, imgH: Int): Boolean {
+    private fun renderTnr(srcW: Int, srcH: Int): Boolean {
         // 1.5.48: Live ND preview: a running average of the last ~[motionAvg] frames, everywhere (moving things blur
         // the way the merged frames will).
         val nd = motionAvg > 1
@@ -348,6 +351,9 @@ class FilmRenderer(
         val spatial = !nd && !dev && !TNR_ENABLED && sig > 0f
         if (!dev && (!spatial && (k <= 0f || !(TNR_ENABLED || nd))) || bypass || tnrBroken) { tnrFresh = true; nrWorking = false; return false }
         if (tnrFrame == drawTs) return true          // already done for this camera frame (diagnostics draw twice)
+        // 1.5.198 (Tom: the battery): this pass reads 25 pixels for each one it makes. For the live picture it makes as many
+        // as the screen shows, not the sensor's twice as many; the same noise is left (simulated: 0.0022 either way).
+        val (imgW, imgH) = if (spatial && rec == null) nrSize(srcW, srcH, viewW, viewH) else srcW to srcH
         if (tnrW != imgW || tnrH != imgH || tnrTex[0] == 0) {
             if (tnrTex[0] != 0) { GLES30.glDeleteTextures(2, tnrTex, 0); GLES30.glDeleteFramebuffers(2, tnrFbo, 0) }
             tnrW = imgW; tnrH = imgH
@@ -408,9 +414,10 @@ class FilmRenderer(
             GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTex)
             GLES30.glUniform1i(GLES30.glGetUniformLocation(nrProgram, "uCam"), 0)
             GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(nrProgram, "uTexMatrix"), 1, false, texMatrix, 0)
-            GLES30.glUniform2f(GLES30.glGetUniformLocation(nrProgram, "uTexel"), 1f / imgW, 1f / imgH)
+            GLES30.glUniform2f(GLES30.glGetUniformLocation(nrProgram, "uTexel"), 1f / srcW, 1f / srcH)
             GLES30.glUniform1f(GLES30.glGetUniformLocation(nrProgram, "uSig"), sig)
             GLES30.glUniform1f(GLES30.glGetUniformLocation(nrProgram, "uAmtY"), NR_LUMA)
+            GLES30.glUniform1i(GLES30.glGetUniformLocation(nrProgram, "uSkip"), if (sparse) 1 else 0)
             bindQuad(nrProgram)
             GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
@@ -1840,6 +1847,11 @@ void main() {
         const val NR_SIG = 0.004f
         const val NR_LUMA = 0.6f
         fun nrSigmaFor(iso: Int): Float = if (iso <= 0) 0f else NR_SIG * kotlin.math.sqrt(iso / 100f)
+        /** 1.5.198: the size the live picture is cleaned at: fitted into the view, never above the source's. */
+        fun nrSize(srcW: Int, srcH: Int, viewW: Int, viewH: Int): Pair<Int, Int> =
+            minOf(viewW.toFloat() / srcW, viewH.toFloat() / srcH).let { k ->
+                if (viewW < 64 || viewH < 64 || k >= 1f) srcW to srcH else Math.round(srcW * k) to Math.round(srcH * k)
+            }
         private const val NR_FS = """#version 300 es
 #extension GL_OES_EGL_image_external_essl3 : require
 precision highp float;
@@ -1848,6 +1860,7 @@ uniform mat4 uTexMatrix;
 uniform vec2 uTexel;
 uniform float uSig;
 uniform float uAmtY;
+uniform int uSkip;
 in vec2 vRaw;
 out vec4 fragColor;
 const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
@@ -1860,6 +1873,7 @@ void main() {
     float wy = 0.0, sy = 0.0, wc = 0.0;
     vec3 sc = vec3(0.0);
     for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+        if (uSkip == 1 && ((i + j) & 1) != 0) continue;
         vec3 s = cur(vRaw + vec2(float(i), float(j)) * uTexel * 1.5);
         float ys = dot(s, LUM);
         float d = ys - yc;
