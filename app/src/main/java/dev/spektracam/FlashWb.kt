@@ -141,6 +141,33 @@ object FlashWb {
     const val REUSE_MIN_EV = 2f
     fun canCompare(sceneEv: Float): Boolean = sceneEv >= REUSE_MIN_EV
 
+    /**
+     * 1.5.196 (Tom: the flash fired at once although the scene had completely changed): a new subject under the same
+     * room light can keep the room's brightness and white balance. So a reading also needs the phone to point where it
+     * did (within [AIM_DEG]) and the room's light as the meter reads it (the gains' neutral moved by the cast still
+     * seen, [lightNeutral], so the loop's own moves don't count) to match within [CAST_DRIFT] ln. Unknown = no objection.
+     */
+    const val AIM_DEG = 12f
+    const val CAST_DRIFT = 0.12f
+    fun sameView(aimDeg: Float?, roomThen: FloatArray?, roomNow: FloatArray?): Boolean {
+        if (aimDeg != null && aimDeg > AIM_DEG) return false
+        if (roomThen != null && roomNow != null &&
+            (abs(ln(roomNow[0] / roomThen[0])) > CAST_DRIFT || abs(ln(roomNow[2] / roomThen[2])) > CAST_DRIFT)) return false
+        return true
+    }
+
+    /**
+     * 1.5.196 (Tom: a flash photo came out completely yellow): one odd measurement (a blue wall read as the light)
+     * moved the learned LED colour by a quarter each time. Once [OUTLIER_AFTER] measurements agree, one further from
+     * the learned colour than [OUTLIER] ln (R or B) is ignored.
+     */
+    const val OUTLIER_AFTER = 3
+    const val OUTLIER = 0.25
+    fun plausible(learned: FloatArray?, count: Int, new: FloatArray): Boolean {
+        if (learned == null || count < OUTLIER_AFTER) return true
+        return abs(ln(new[0] / learned[0].toDouble())) <= OUTLIER && abs(ln(new[2] / learned[2].toDouble())) <= OUTLIER
+    }
+
     /** A pre-flash reading taken [ageMs] ago at room product [prodThen] and gains [gainsThen] still holds now. */
     fun stillValid(ageMs: Long, prodNow: Double, prodThen: Double, gainsNow: FloatArray?, gainsThen: FloatArray?): Boolean {
         if (ageMs < 0 || ageMs > MAX_AGE_MS) return false

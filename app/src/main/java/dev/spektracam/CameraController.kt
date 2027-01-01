@@ -297,7 +297,10 @@ class CameraController(private val context: Context, private val listener: Liste
     /** The room's scene EV from the preview's exposure (as the activity's sceneEv). */
     private fun ambientEv(): Float = AutoExposure.sceneEv(lastMeteredExp, lastMeteredIso, fNumber) + compEv
     /** A tap's pre-flash: the torch's light on this scene (rate, see [OwnFlash]) and when it was measured. */
-    private class TorchReading(val rate: Double, val at: Long, val ambProduct: Double, val roomGains: FloatArray?, val led: FloatArray?)
+    private class TorchReading(val rate: Double, val at: Long, val ambProduct: Double, val roomGains: FloatArray?, val led: FloatArray?,
+                               val room: FloatArray? = null, val aim: FloatArray? = null)
+    /** 1.5.196: where the phone points while a pre-flash reading is kept ([Aim]). */
+    private val aim by lazy { Aim(context) }
     @Volatile private var torchReading: TorchReading? = null
     /**
      * 1.5.65: the pre-flash reading, if it still fits the scene ([FlashWb.stillValid]: same brightness and room white
@@ -310,13 +313,24 @@ class CameraController(private val context: Context, private val listener: Liste
         // it is still the same scene, so the shutter measures again.
         if (!FlashWb.canCompare(ambientEv())) return null
         val ok = FlashWb.stillValid(android.os.SystemClock.uptimeMillis() - r.at, ae.product * meterOffset(), r.ambProduct, pwb?.gains?.copyOf(), r.roomGains)
-        return if (ok) r else null
+        if (!ok) { if (android.os.SystemClock.uptimeMillis() - r.at > FlashWb.MAX_AGE_MS) aim.stop(); return null }
+        // 1.5.196: a new subject under the same light: the phone turned away, or the room's colour on the meter moved.
+        val now = aim.now
+        val deg = if (r.aim != null && now != null) Aim.degrees(r.aim, now) else null
+        val roomNow = pwb?.let { w -> lastAmbCast?.let { c -> FlashWb.lightNeutral(w.neutral(), c[0], c[1]) } }
+        if (!FlashWb.sameView(deg, r.room, roomNow)) {
+            Log.i(TAG, "pre-flash reading not reused: view changed (turned %s°, cast %s → %s)".format(java.util.Locale.US,
+                deg?.let { "%.0f".format(java.util.Locale.US, it) } ?: "?", r.room?.let { "%.3f/%.3f".format(java.util.Locale.US, it[0], it[2]) } ?: "-",
+                roomNow?.let { "%.3f/%.3f".format(java.util.Locale.US, it[0], it[2]) } ?: "-"))
+            return null
+        }
+        return r
     }
     /**
      * 1.5.171 (Tom: switched Portra → CineStill and the flash didn't pre-flash again): a new look forgets the
      * pre-flash reading, so the next flash photo measures first.
      */
-    fun forgetPreflash() { handler?.post { if (torchReading != null) { torchReading = null; Log.i(TAG, "pre-flash reading dropped: look changed") } } }
+    fun forgetPreflash() { handler?.post { if (torchReading != null) { torchReading = null; aim.stop(); Log.i(TAG, "pre-flash reading dropped: look changed") } } }
     /** 1.5.65: the meter's last cast on the room (no torch), and the casts read on torch-lit pre-flash frames. */
     private var lastAmbCast: FloatArray? = null
     private var torchAmbCast: FloatArray? = null
@@ -371,6 +385,11 @@ class CameraController(private val context: Context, private val listener: Liste
         // lit mostly by the flash teaches both, within [FlashWb.bound]. Older learned values (flash_led2, held at
         // daylight's green and at most +0.3 warm) are dropped.
         val m = FlashWb.bound(if (keepGm) FlashWb.withGm(n, led.value ?: ref, ref) else n, ref)
+        if (!FlashWb.plausible(led.value, led.count, m)) {
+            Log.i(TAG, "flash LED colour from %s ignored: %.3f/%.3f is far from the learned %.3f/%.3f".format(java.util.Locale.US,
+                from, m[0], m[2], led.value!![0], led.value!![2]))
+            return
+        }
         led.learn(m)
         val l = led.value!!
         Log.i(TAG, "flash LED colour from %s: %.3f/1/%.3f (clamped %.3f/%.3f, D65 %.3f/%.3f) → learned %.3f/%.3f after %d".format(java.util.Locale.US,
@@ -450,6 +469,7 @@ class CameraController(private val context: Context, private val listener: Liste
         torchRoomGains = pwb?.gains?.copyOf()
         torchRoomNeutral = pwb?.let { w -> torchAmbCast?.let { c -> FlashWb.lightNeutral(w.neutral(), c[0], c[1]) } ?: w.neutral() }
         torchStart = android.os.SystemClock.uptimeMillis()
+        aim.start()   // 1.5.196: so the reading knows where the phone pointed
         torchMetering = true
         updateRepeating()
         h.postAtTime({ endTorchMetering(null) }, TORCH_TOKEN, torchStart + 900)
@@ -483,7 +503,8 @@ class CameraController(private val context: Context, private val listener: Liste
             if (led != null) learnFlashLed(led, "pre-flash", keepGm = true)
         }
         torchCasts.clear()
-        torchReading = if (pTorch != null) TorchReading(rate, android.os.SystemClock.uptimeMillis(), torchAmbient, gains, led) else null
+        torchReading = if (pTorch != null) TorchReading(rate, android.os.SystemClock.uptimeMillis(), torchAmbient, gains, led, room?.copyOf(), aim.now) else null
+        if (torchReading != null) aim.start() else aim.stop()
         Log.i(TAG, "pre-flash: room %.0f, torch %s → rate %.3g".format(java.util.Locale.US, torchAmbient, pTorch?.let { "%.0f".format(java.util.Locale.US, it) } ?: "no reading", rate))
         updateRepeating()
         torchThen?.let { t -> torchThen = null; t() }
@@ -1328,7 +1349,7 @@ class CameraController(private val context: Context, private val listener: Liste
     }
 
     fun close() {
-        handler!!.post { whenDelivered { generation++; closeOnThread() } }
+        handler!!.post { whenDelivered { generation++; closeOnThread(); aim.stop() } }
     }
 
     // 1.5.148 (Tom opens the gallery right after the shutter): closing the camera threw away a shot still on its way.
