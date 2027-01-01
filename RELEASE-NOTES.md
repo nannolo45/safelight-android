@@ -1,5 +1,5 @@
-Safelight 1.5.202
+Safelight 1.5.203
 
-- The live picture now really slows to 15 frames a second when nobody touches or moves the phone. The camera ignored this before, so it saved nothing.
-- Noise cleaning in the live picture reads far fewer pixels for nearly the same result.
-- The battery test measures 15 frames a second in two ways.
+- New in Settings, App & Tutorial: Battery saving. Choose a slower live picture when the phone is very hot, a live picture without noise cleaning, and how soon the unused camera pauses. All off or as before until you change them.
+- When nobody touches or moves the phone, the camera sensor now slows down too: 354 mA instead of 433 in your battery test.
+- Touching or turning the phone brings back the full 30 frames a second at once.

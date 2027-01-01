@@ -899,7 +899,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         if (powerTest != null) return
         val fixed = store.videoOn || store.creative != "off" || store.drive == "night" || night != null || composite != null
         val idle = viewIdle(now)
-        camera.setViewFps(ViewRate.pick(idle, thermalStatus, fixed))
+        renderer.noNr = store.viewNoNr
+        // The sensor itself slows only while nobody holds the phone: framing when hot, a press mustn't wait for a long frame.
+        camera.setViewFps(ViewRate.pick(idle, thermalStatus, store.slowWhenHot, fixed), sensor = idle)
     }
 
     // 1.5.199: Camera info's battery test. Each part of the live picture is switched off in turn.
@@ -954,12 +956,11 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     delay(1000)
                 }
                 h0 = heat()
-                fun back() { renderer.bypass = wasBypass; renderer.testNoNr = false; camera.withoutIdle(false); camera.slowSensor(false); camera.setViewFps(ViewRate.FULL) }
+                fun back() { renderer.bypass = wasBypass; renderer.noNr = false; camera.withoutIdle(false); camera.setViewFps(ViewRate.FULL) }
                 val steps = listOf(
                     PowerTest.Step("live picture, 30 fps") { back() },
-                    PowerTest.Step("15 fps") { back(); camera.setViewFps(ViewRate.SLOW) },
-                    PowerTest.Step("15 fps, sensor too") { back(); camera.setViewFps(ViewRate.SLOW); camera.slowSensor(true) },
-                    PowerTest.Step("30 fps without noise cleaning") { back(); renderer.testNoNr = true },
+                    PowerTest.Step("15 fps") { back(); camera.setViewFps(ViewRate.SLOW, sensor = true) },
+                    PowerTest.Step("30 fps without noise cleaning") { back(); renderer.noNr = true },
                     PowerTest.Step("30 fps without noise cleaning and film") { back(); renderer.bypass = true },
                     PowerTest.Step("30 fps without the phone's own stream") { back(); camera.withoutIdle(true) },
                     PowerTest.Step("camera off, screen on") { back(); cameraUp = false; viewWatch.disarm(); camera.close() },
@@ -977,7 +978,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 finished = true
                 card.result(powerLog.test())
             } finally {
-                renderer.bypass = wasBypass; renderer.testNoNr = false; camera.withoutIdle(false); camera.slowSensor(false)
+                renderer.bypass = wasBypass; renderer.noNr = false; camera.withoutIdle(false)
                 powerTest = null
                 if (!finished) { card.close(); flash("Battery test stopped") }
                 if (wasVideo) setVideo(true)
@@ -5976,7 +5977,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             applyViewRate(t)
             if (prefs.getBoolean("powerTestRequest", false)) { prefs.edit().remove("powerTestRequest").apply(); startPowerTest() }
             powerLog.sample(if (!cameraUp || powerTest != null) null else PowerLog.doing(store.videoOn, recorder != null, negRecorder != null, DevelopProgress.step != null, camera.viewFps))
-            if (inUse()) lastUse = t else if (t - lastUse > REST_MS) { rest(); return }
+            if (inUse()) lastUse = t else if (t - lastUse > store.restAfter * 1000L) { rest(); return }
             val busy = capturing || burstLeft > 0 || recorder != null || night != null || composite != null || camera.inFlightCount > 0
             if (!viewWatch.stalled(android.os.SystemClock.uptimeMillis(), renderer.lastFrameAt, busy)) return
             Log.w(TAG, "no picture in the viewfinder: starting the camera again")
@@ -6933,7 +6934,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val p2 = (0..2).map { c -> val v = px.map { (it shr (16 - 8 * c)) and 255 }.sorted(); v[v.size / 50] }
             return "darkest 20 % mean R/G/B ${mean(dark)} · brightest 25 % ${mean(light)} · 2nd percentile ${p2.joinToString("/")}"
         }
-        const val VERSION = "1.5.196"
+        /** From the build itself (1.5.203): written by hand, it had stayed at 1.5.196. */
+        val VERSION: String get() = BuildConfig.VERSION_NAME
         private val EXPOSURE_IDS = listOf("ev", "shutter", "iso")
         /** Night mode: one folder per shot in here, kept out of galleries. */
         const val NIGHT_DIR = "Documents/Safelight/Night"
@@ -6953,7 +6955,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         /** 1.5.147: the quick gallery picture has half the photo's width and height. */
         private const val QUICK_BIN = 2
         /** 1.5.194: no touch, key or photo for this long: the camera rests. */
-        private const val REST_MS = 120_000L
         /** 1.5.195: no touch and no turning of the phone for this long: half the viewfinder frames. */
         private const val SLOW_VIEW_MS = 5_000L
         /** Turning faster than this (rad/s, ~12°/s) is framing, not hand shake. */

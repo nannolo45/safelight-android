@@ -55,7 +55,7 @@ class SettingsTour15135Test {
         a.startTour(); idle()
         val root = a.window.decorView
         val expected = listOf("Settings", "Your screen", "Gestures", "Quick menus", "Feel", "DISP views", "Appearance", "The Look editor", "Library",
-            "Swipe views", "Global adjustments", "Develop again", "Development", "Files", "Creative modes", "Video", "Tutorial", "Updates", "Safelight", "That's it")
+            "Swipe views", "Global adjustments", "Develop again", "Development", "Files", "Creative modes", "Video", "Tutorial", "Battery saving", "Updates", "Safelight", "That's it")
         val seen = ArrayList<String>()
         for ((k, t) in expected.withIndex()) {
             draw(root, "settings-%02d.png".format(k))

@@ -6,11 +6,12 @@ import org.junit.Test
 
 /** 1.5.199 (Tom's numbers: 1332 mA live, heat severe). */
 class ViewRate15199Test {
-    @Test fun fewerFramesOnlyWhenNobodyMovesThePhone() {
-        assertEquals(30, ViewRate.pick(idle = false, heat = 3, fixed = false))
-        assertEquals(15, ViewRate.pick(true, heat = 0, fixed = false))
-        assertEquals(15, ViewRate.pick(false, heat = 4, fixed = false))
-        assertEquals("merges and video keep every frame", 30, ViewRate.pick(true, heat = 4, fixed = true))
+    @Test fun fewerFramesWhenNobodyMovesThePhoneAndWhenHotOnlyIfChosen() {
+        assertEquals("off by default", 30, ViewRate.pick(idle = false, heat = 5, saveHot = false, fixed = false))
+        assertEquals(15, ViewRate.pick(false, heat = 3, saveHot = true, fixed = false))
+        assertEquals("only warm", 30, ViewRate.pick(false, heat = 2, saveHot = true, fixed = false))
+        assertEquals(15, ViewRate.pick(true, heat = 0, saveHot = false, fixed = false))
+        assertEquals("merges and video keep every frame", 30, ViewRate.pick(true, heat = 4, saveHot = true, fixed = true))
     }
     @Test fun framesAreLeftOutWhenTheCameraGivesTooMany() {
         fun shown(every: Long, fps: Int): Int { var last = 0L; var n = 0; for (i in 1..90) { val t = 5_000_000_000L + i * every + (i % 3) * 400_000L; if (ViewRate.show(last, t, fps)) { last = t; n++ } }; return n }
@@ -18,6 +19,11 @@ class ViewRate15199Test {
         assertEquals("a camera that does keep to 15", 90, shown(66_666_666L, 15))
         assertEquals("all of them", 90, shown(33_333_333L, 30))
         assertEquals("the clock started again", true, ViewRate.show(9_000_000_000L, 1_000L, 15))
+    }
+    @Test fun theSensorSlowsOnlyWhereItOffersThatRate() {
+        assertEquals(15..15, ViewRate.sensorRange(listOf(5..15, 15..15, 15..30, 30..30)))
+        assertEquals(5..15, ViewRate.sensorRange(listOf(5..30, 5..15)))
+        assertEquals(null, ViewRate.sensorRange(listOf(15..30, 30..30)))
     }
     @Test fun theLogNamesVideoToo() {
         assertEquals("recording RAW video", PowerLog.doing(true, true, true, false, 30))

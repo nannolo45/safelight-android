@@ -59,6 +59,8 @@ object WhatsNew {
         "labScans" to 276,
         // 1.5.191: redeveloped photos as bright as the original.
         "matchBrightness" to 277,
+        // 1.5.203: the battery saving measures.
+        "settings:battery" to 289,
     ) + LOOKS_SINCE.map { (name, l) -> LOOK + name to l.first }
 
     fun since(key: String) = STEPS[key] ?: 0
