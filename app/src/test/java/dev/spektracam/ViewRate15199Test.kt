@@ -12,6 +12,13 @@ class ViewRate15199Test {
         assertEquals(15, ViewRate.pick(false, heat = 4, fixed = false))
         assertEquals("merges and video keep every frame", 30, ViewRate.pick(true, heat = 4, fixed = true))
     }
+    @Test fun framesAreLeftOutWhenTheCameraGivesTooMany() {
+        fun shown(every: Long, fps: Int): Int { var last = 0L; var n = 0; for (i in 1..90) { val t = 5_000_000_000L + i * every + (i % 3) * 400_000L; if (ViewRate.show(last, t, fps)) { last = t; n++ } }; return n }
+        assertEquals("a 30 fps camera, 15 wanted", 45, shown(33_333_333L, 15))
+        assertEquals("a camera that does keep to 15", 90, shown(66_666_666L, 15))
+        assertEquals("all of them", 90, shown(33_333_333L, 30))
+        assertEquals("the clock started again", true, ViewRate.show(9_000_000_000L, 1_000L, 15))
+    }
     @Test fun theLogNamesVideoToo() {
         assertEquals("recording RAW video", PowerLog.doing(true, true, true, false, 30))
         assertEquals("live picture, video mode + developing", PowerLog.doing(true, false, false, true, 30))

@@ -303,17 +303,16 @@ class FilmRenderer(
         private set
     private var tnrBroken = false
     private var nrProgram = 0
+    private var nr2Program = 0
     /** 1.4.3: our preview noise reduction is wanted (photo and video preview; the camera's NR is then off). */
     @Volatile var ownNr = true
     /** It ran on the last frame (false if its render target failed: the camera keeps its own NR). */
     @Volatile var nrWorking = false
         private set
-    /** 1.5.198: nobody is moving the phone: the noise cleaning takes every second sample (a little more noise left). */
-    @Volatile var sparse = false
     /** 1.5.199, battery test: the live picture without its noise cleaning. */
     @Volatile var testNoNr = false
 
-    /** Range sigma (camera codes) for [NR_FS]: grows with the square root of ISO; 0 = off. */
+    /** Range sigma (camera codes) for [nrFs]: grows with the square root of ISO; 0 = off. */
     private fun nrSigma(): Float = if (!ownNr || testNoNr) 0f else nrSigmaFor(frameIso) * (if (rawInput) maxOf(nrBoost, RAW_NR_BOOST) else nrBoost)
     /**
      * 1.5.116 (Tom's 1.5.115 viewfinder next to Unspektrawesome's: ours ~1.5× noisier on the flat ceiling and wall):
@@ -421,17 +420,23 @@ class FilmRenderer(
         }
         if (spatial) {
             // 1.4.3: our own spatial noise reduction (the phone's is off on the preview stream).
-            GLES30.glUseProgram(nrProgram)
-            GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
-            GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTex)
-            GLES30.glUniform1i(GLES30.glGetUniformLocation(nrProgram, "uCam"), 0)
-            GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(nrProgram, "uTexMatrix"), 1, false, texMatrix, 0)
-            GLES30.glUniform2f(GLES30.glGetUniformLocation(nrProgram, "uTexel"), 1f / srcW, 1f / srcH)
-            GLES30.glUniform1f(GLES30.glGetUniformLocation(nrProgram, "uSig"), sig)
-            GLES30.glUniform1f(GLES30.glGetUniformLocation(nrProgram, "uAmtY"), NR_LUMA)
-            GLES30.glUniform1i(GLES30.glGetUniformLocation(nrProgram, "uSkip"), if (sparse) 1 else 0)
-            bindQuad(nrProgram)
-            GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+            for (pass in 0..1) {
+                val pr = if (pass == 0) nrProgram else nr2Program
+                GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, tnrFbo[if (pass == 0) prev else next])
+                GLES30.glUseProgram(pr)
+                GLES30.glActiveTexture(GLES30.GL_TEXTURE5)
+                GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, if (pass == 0) 0 else tnrTex[prev])
+                GLES30.glUniform1i(GLES30.glGetUniformLocation(pr, "uPass"), 5)
+                GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+                GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTex)
+                GLES30.glUniform1i(GLES30.glGetUniformLocation(pr, "uCam"), 0)
+                GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(pr, "uTexMatrix"), 1, false, texMatrix, 0)
+                GLES30.glUniform2f(GLES30.glGetUniformLocation(pr, "uTexel"), 1f / srcW, 1f / srcH)
+                GLES30.glUniform1f(GLES30.glGetUniformLocation(pr, "uSig"), sig)
+                GLES30.glUniform1f(GLES30.glGetUniformLocation(pr, "uAmtY"), NR_LUMA)
+                bindQuad(pr)
+                GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+            }
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
             tnrCur = next; tnrFresh = false; tnrFrame = drawTs; nrWorking = true
             return true
@@ -732,7 +737,7 @@ class FilmRenderer(
         diffBoxProgram = buildProgram(VS, DBOX_FS)
         diffDirty = true
         tnrProgram = buildProgram(VS, TNR_FS)
-        nrProgram = buildProgram(VS, NR_FS)
+        nrProgram = buildProgram(VS, nrFs(true)); nr2Program = buildProgram(VS, nrFs(false))
         tnrTex[0] = 0; tnrTex[1] = 0; tnrW = 0; tnrH = 0
         boxProgram = buildProgram(VS, BOX_FS)
         blitProgram = buildProgram(VS, BLIT_FS)
@@ -1869,44 +1874,46 @@ void main() {
             minOf(viewW.toFloat() / srcW, viewH.toFloat() / srcH).let { k ->
                 if (viewW < 64 || viewH < 64 || k >= 1f) srcW to srcH else Math.round(srcW * k) to Math.round(srcH * k)
             }
-        // 1.5.201: in half precision (distances in sigmas, sums of differences, so nothing is lost), which costs the GPU
-        // about half; positions stay in full precision.
-        private const val NR_FS = """#version 300 es
+        // 1.5.201: in half precision (distances in sigmas, sums of differences, so nothing is lost); positions stay in full.
+        // 1.5.202 (Tom's battery test: still 184 mA): 5 samples across, then 5 down on that result, instead of 25 at once;
+        // the second pass also reads the camera's own pixel, whose luminance keeps its share ([NR_LUMA]).
+        private fun nrFs(first: Boolean) = """#version 300 es
 #extension GL_OES_EGL_image_external_essl3 : require
 precision mediump float;
 uniform highp samplerExternalOES uCam;
+uniform highp sampler2D uPass;
 uniform highp mat4 uTexMatrix;
 uniform highp vec2 uTexel;
 uniform highp float uSig;
 uniform float uAmtY;
-uniform int uSkip;
 in highp vec2 vRaw;
 out vec4 fragColor;
 const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
-vec3 cur(highp vec2 p) { return clamp(texture(uCam, (uTexMatrix * vec4(p, 0.0, 1.0)).xy).rgb, 0.0, 1.0); }
 void main() {
-    vec3 c = cur(vRaw);
+    highp vec2 q = (uTexMatrix * vec4(vRaw, 0.0, 1.0)).xy;
+""" + (if (first) "    highp vec2 p = q, o = uTexMatrix[0].xy * uTexel.x * 1.5;\n" else "    highp vec2 p = vRaw, o = vec2(0.0, uTexel.y * 1.5);\n") + """    vec3 c = texture(SRC, p).rgb;
     float yc = dot(c, LUM);
     float ks = 0.70710678 / uSig;
-    float wy = 0.0, dy = 0.0, wc = 0.0;
-    vec3 sc = vec3(0.0);
-    for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
-        if (uSkip == 1 && ((i + j) & 1) != 0) continue;
-        vec3 s = cur(vRaw + vec2(float(i), float(j)) * uTexel * 1.5);
+    float wy = 1.0, dy = 0.0, wc = 1.0;
+    vec3 sc = c - yc;
+    for (int i = -2; i <= 2; i++) {
+        if (i == 0) continue;
+        vec3 s = texture(SRC, p + o * float(i)).rgb;
         float ys = dot(s, LUM);
         float d = ys - yc;
         float t = min(abs(d) * ks, 16.0);
-        float w1 = exp(-float(i * i + j * j) / 2.88 - t * t);
+        float w1 = exp(-float(i * i) / 2.88 - t * t);
         float w2 = exp(-0.25 * t * t);
         wy += w1; dy += w1 * d;
         wc += w2; sc += w2 * (s - ys);
     }
-    fragColor = vec4(clamp(vec3(yc + uAmtY * dy / wy) + sc / wc, 0.0, 1.0), 1.0);
+    float y = yc + dy / wy;
+""".replace("SRC", if (first) "uCam" else "uPass") + (if (first) "" else "    y = mix(dot(texture(uCam, q).rgb, LUM), y, uAmtY);\n") + """    fragColor = vec4(clamp(vec3(y) + sc / wc, 0.0, 1.0), 1.0);
 }"""
         /** 1.5.100: Develop's temporal share (≈ the last 6–7 frames where nothing moved). */
         const val DEV_TNR_K = 0.85f
         /**
-         * 1.5.100: Develop's noise reduction: the spatial pass of [NR_FS], then a running blend with the previous result.
+         * 1.5.100: Develop's noise reduction: the spatial pass of [nrFs], then a running blend with the previous result.
          * Motion: 3×3 local means (2 texels apart) of the raw current frame vs. the previous result, in units of the
          * mean's noise (uNoise / 3): under 2 keeps [uK] of the previous, over 4.5 takes the new frame only.
          * Tried on SFN_20261217_112249 in numpy: frame-to-frame flicker 0.037 → 0.002, edges kept on a slow pan.

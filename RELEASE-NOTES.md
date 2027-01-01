@@ -1,5 +1,5 @@
-Safelight 1.5.201
+Safelight 1.5.202
 
-- The live picture should take clearly less battery: the phone's own hidden picture stream is now tiny, and the film look, grain and noise cleaning are computed more cheaply. The picture should look the same.
-- The live picture is back to 30 frames a second while photos develop or the phone is warm: your test showed that fewer frames saved nothing.
-- The battery test also counts the frames really shown.
+- The live picture now really slows to 15 frames a second when nobody touches or moves the phone. The camera ignored this before, so it saved nothing.
+- Noise cleaning in the live picture reads far fewer pixels for nearly the same result.
+- The battery test measures 15 frames a second in two ways.

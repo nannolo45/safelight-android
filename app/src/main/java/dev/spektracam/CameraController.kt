@@ -774,7 +774,7 @@ class CameraController(private val context: Context, private val listener: Liste
                 if (!rv.start()) { Log.w(TAG, "RAW viewfinder failed: ${rv.firstError}"); rawViewError = rv.firstError; rv.stop(); rv = null }
                 else rawViewError = null
             }
-            rawView = rv
+            rawView = rv; rv?.fps = viewFps
             stillTs.clear(); stillAwaiting = 0; heldRaw.clear()
             if (rv != null) {
                 // 1.5.201 (Tom's battery test: 178 mA): nobody looks at this stream, so for photos it is as small as it gets.
@@ -1440,18 +1440,21 @@ class CameraController(private val context: Context, private val listener: Liste
     }
 
     /**
-     * 1.5.195 (Tom: a cheaper live picture after some time unused): the sensor gives every second frame, so reading it,
-     * copying it and drawing the film on it all halve. The exposure stays the same. Photo mode only.
+     * 1.5.195 (Tom: a cheaper live picture after some time unused): every second frame is used, so copying
+     * it and drawing the film on it halve (1.5.202: left out in [RawViewfinder], as the camera keeps giving 30). The exposure stays the same. Photo mode only.
      */
     @Volatile var viewFps = 30
         private set
     /** 1.5.199: frames a second of the live picture ([ViewRate]). */
     fun setViewFps(fps: Int) {
         if (viewFps == fps) return
-        viewFps = fps
+        viewFps = fps; rawView?.fps = fps
         handler?.post { if (session != null && video == null) updateRepeating() }
     }
     private fun viewFrameNs() = if (video == null) 1_000_000_000L / viewFps else 33_333_333L
+    /** 1.5.202, battery test: the slow rate asked of the camera's own auto-exposure range too, as it ignores the frame length. */
+    private var askSensor = false
+    fun slowSensor(on: Boolean) { handler?.post { if (askSensor != on) { askSensor = on; updateRepeating() } } }
     /** 1.5.201, battery test: the live picture without asking for the phone's own preview stream at all. */
     private var skipIdle = false
     fun withoutIdle(on: Boolean) { handler?.post { if (skipIdle != on) { skipIdle = on; updateRepeating() } } }
@@ -1593,7 +1596,7 @@ class CameraController(private val context: Context, private val listener: Liste
         // 1.3.9: no phone sharpening on the preview stream (and so on video): photos are developed from RAW without it,
         // and its haloed edges were part of what made the film looks read as digital. Stills keep the phone's choice.
         if (preview && !phoneSession) {
-            // 1.4.3: our own noise reduction runs on the preview (FilmRenderer NR_FS): the camera's is off there.
+            // 1.4.3: our own noise reduction runs on the preview (FilmRenderer.nrFs): the camera's is off there.
             // Not in high-speed video (no GL pass budget). Stills keep the camera's (JPEG); RAW has its own.
             val nrModes = chars?.get(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES) ?: intArrayOf()
             if (ownPreviewNr && video == null && !highSpeed && CaptureRequest.NOISE_REDUCTION_MODE_OFF in nrModes)
@@ -1761,6 +1764,8 @@ class CameraController(private val context: Context, private val listener: Liste
             applyCommon(b, preview = true)
             applyExposure(b, preview = true)
             if (vs != null) applyVideo(b, vs)
+            else if (askSensor) chars?.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)?.filter { it.upper == ViewRate.SLOW }?.maxByOrNull { it.lower }
+                ?.let { b.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it) }
             addNegative(b)
             applyFlashPreview(b)
             if (faceWanted && faceMode > 0 && !highSpeed) b.set(CaptureRequest.STATISTICS_FACE_DETECT_MODE, faceMode)

@@ -95,10 +95,21 @@ class RawViewfinder(
         repeat(2) { offer(ByteBuffer.allocateDirect(rawW * 2 * rawH).order(ByteOrder.nativeOrder())) }
     }
 
+    /**
+     * 1.5.202 (Tom's battery test: 15 frames asked for, 30 still shown): the camera doesn't keep to the frame length it is
+     * given, so frames above [fps] are handed back here, before they are copied, sent to the GPU and drawn.
+     */
+    @Volatile var fps = 30
+    private var lastTs = 0L
+    @Volatile var skipped = 0
+        private set
+
     /** Camera thread: a RAW frame of the repeating stream. Always closes [img]. */
     fun onImage(img: Image) {
         try {
             if (!running) return
+            if (!ViewRate.show(lastTs, img.timestamp, fps)) { skipped++; return }
+            lastTs = img.timestamp
             val buf = pool.poll() ?: run { dropped++; return }
             val plane = img.planes[0]
             val rs = plane.rowStride
@@ -118,7 +129,7 @@ class RawViewfinder(
         } finally { img.close() }
     }
 
-    val diag get() = "RAW viewfinder ${outW}×$outH from ${rawW}×$rawH: $drawn drawn, $dropped dropped" + (firstError?.let { " · error: $it" } ?: "")
+    val diag get() = "RAW viewfinder ${outW}×$outH from ${rawW}×$rawH: $drawn drawn, $dropped dropped, $skipped skipped" + (firstError?.let { " · error: $it" } ?: "")
 
     // ---------- GPU ----------
 
