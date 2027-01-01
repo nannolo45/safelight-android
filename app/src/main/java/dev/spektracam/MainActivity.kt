@@ -905,17 +905,56 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     // 1.5.199: Camera info's battery test. Each part of the live picture is switched off in turn.
     private var powerTest: kotlinx.coroutines.Job? = null
+    /** 1.5.200 (Tom: "include some progress bar"): what the test is doing and how far it is; then its result. */
+    private inner class PowerCard : LinearLayout(this@MainActivity) {
+        private val label = TextView(context).apply { textSize = 14f; typeface = Fonts.sansSemi; setTextColor(Ui.PAPER) }
+        private val bar = android.widget.ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100; progressTintList = android.content.res.ColorStateList.valueOf(Ui.ACCENT)
+        }
+        init {
+            orientation = VERTICAL; setPadding(dp(16f), dp(12f), dp(16f), dp(12f))
+            background = Ui.rounded(Ui.CHIP, dp(12f).toFloat(), Ui.ACCENT, dp(1f))
+            addView(label); addView(bar, LayoutParams(LayoutParams.MATCH_PARENT, dp(14f)).apply { topMargin = dp(6f) })
+            uiHost.addView(this, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP)
+                .apply { topMargin = dp(56f); marginStart = dp(16f); marginEnd = dp(16f) })
+            setOnClickListener { powerTest?.cancel() }
+        }
+        fun show(text: String, part: Float) { label.text = Tr.t(text) + "\n" + Tr.t("Tap here to stop"); bar.progress = Math.round(part * 100) }
+        fun result(text: String) {
+            bar.visibility = View.GONE
+            label.text = Tr.t("Battery test done. Tap to copy the result.") + "\n\n" + text
+            setOnClickListener {
+                (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Safelight battery test", text))
+                flash("Copied"); close()
+            }
+        }
+        fun close() { (parent as? ViewGroup)?.removeView(this) }
+    }
+    private var powerCard: PowerCard? = null
+
     private fun startPowerTest() {
         if (powerTest != null) return
-        if (powerLog.charging) { flash("Unplug the charger first, then start the battery test again"); return }
-        if (pending > 0 || DevelopProgress.step != null || store.videoOn || capturing || night != null || composite != null) {
-            flash("Let the photos finish developing first, then start the battery test again"); return
-        }
+        // Camera info always says what became of the test (Tom's first try was refused in video mode and left no trace).
+        if (powerLog.charging) { powerLog.saveTest("not run, the phone was charging"); flash("Unplug the charger first, then start the battery test again"); return }
+        if (recorder != null) { powerLog.saveTest("not run, a video was being recorded"); flash("Stop recording first"); return }
+        val wasVideo = store.videoOn
         val heat = { try { (getSystemService(POWER_SERVICE) as android.os.PowerManager).currentThermalStatus } catch (e: Exception) { -1 } }
         val wasBypass = renderer.bypass
         powerTest = lifecycleScope.launch {
-            val h0 = heat()
+            var h0 = heat()
+            powerCard?.close()
+            val card = PowerCard(); powerCard = card
+            var finished = false
+            val got = ArrayList<Pair<String, Double?>>()
             try {
+                // The live picture of photo mode is what is measured; the photos waiting are developed first.
+                powerLog.saveTest("started, not finished")
+                while (store.videoOn || pending > 0 || DevelopProgress.step != null || capturing || night != null || composite != null || !camera.ready) {
+                    card.show("The battery test starts when the photos are developed", 0f)
+                    if (store.videoOn) setVideo(false)
+                    delay(1000)
+                }
+                h0 = heat()
                 fun back() { renderer.bypass = wasBypass; renderer.testNoNr = false; renderer.sparse = false; camera.setViewFps(ViewRate.FULL) }
                 val steps = listOf(
                     PowerTest.Step("live picture, 30 fps") { back() },
@@ -927,12 +966,22 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     PowerTest.Step("camera off, screen on") { back(); cameraUp = false; viewWatch.disarm(); camera.close() },
                 )
                 val done = ArrayList<PowerTest.Step>()
-                val r = PowerTest.run(steps.map { s -> PowerTest.Step(s.name) { done += s; flash("Battery test ${done.size} of ${steps.size}: don't touch the phone"); s.on() } }, { powerLog.now() })
-                powerLog.saveTest("$h0, ${heat()}\n" + PowerTest.text(r))
-                flash("Battery test done: see Settings › Camera info")
+                val total = steps.size * (PowerTest.SETTLE_MS + PowerTest.READ_MS); var spent = 0L
+                val r = PowerTest.run(steps.map { s -> PowerTest.Step(s.name) { done += s; s.on() } }, { powerLog.now() }, wait = { ms ->
+                    var left = ms
+                    while (left > 0) {
+                        card.show("Battery test ${done.size} of ${steps.size}: don't touch the phone", spent.toFloat() / total)
+                        val d = minOf(left, 1000L); delay(d); left -= d; spent += d
+                    }
+                }) { got += it; powerLog.saveTest("heat $h0, not finished\n" + PowerTest.text(got)) }
+                powerLog.saveTest("heat $h0 at the start, ${heat()} at the end\n" + PowerTest.text(r))
+                finished = true
+                card.result(powerLog.test())
             } finally {
                 renderer.bypass = wasBypass; renderer.testNoNr = false; camera.smallIdle = false
                 powerTest = null
+                if (!finished) { card.close(); flash("Battery test stopped") }
+                if (wasVideo) setVideo(true)
                 lastUse = android.os.SystemClock.uptimeMillis()
                 if (resumed) { reopenCamera(); viewWatch.arm(android.os.SystemClock.uptimeMillis()) }
                 applyViewRate()
@@ -1126,7 +1175,6 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             prefs.edit().remove("diagRequest").apply()
             window.decorView.postDelayed({ saveDiag() }, 2000)
         }
-        if (prefs.getBoolean("powerTestRequest", false)) { prefs.edit().remove("powerTestRequest").apply(); startPowerTest() }
         val now = System.currentTimeMillis()
         if (now - lastMeterUi < 250) return
         lastMeterUi = now
@@ -5927,6 +5975,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val t = android.os.SystemClock.uptimeMillis()
             if (recorder == null && ++heatTick % 5 == 0) thermalStatus = try { (getSystemService(POWER_SERVICE) as android.os.PowerManager).currentThermalStatus } catch (e: Exception) { 0 }
             applyViewRate(t)
+            if (prefs.getBoolean("powerTestRequest", false)) { prefs.edit().remove("powerTestRequest").apply(); startPowerTest() }
             powerLog.sample(if (!cameraUp || powerTest != null) null else PowerLog.doing(store.videoOn, recorder != null, negRecorder != null, DevelopProgress.step != null, camera.viewFps))
             if (inUse()) lastUse = t else if (t - lastUse > REST_MS) { rest(); return }
             val busy = capturing || burstLeft > 0 || recorder != null || night != null || composite != null || camera.inFlightCount > 0
@@ -5943,7 +5992,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private fun shutterPressed() {
         // 1.5.197 (Tom: a photo came late, while another picture was being framed): a press takes the photo now or not at
         // all. No press is ever kept for later.
-        powerTest?.let { it.cancel(); flash("Battery test stopped"); return }
+        powerTest?.let { it.cancel(); return }
         if (phoneSwitching) { flash("The camera is still starting"); return }
         if (store.videoOn) { if (recorder != null) stopRecording() else startRecording(); return }
         if (timerJob != null) { cancelTimer(); flash("Timer cancelled"); return }

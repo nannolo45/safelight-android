@@ -12,12 +12,12 @@ object PowerTest {
     class Step(val name: String, val on: () -> Unit)
 
     /** Mean mA of each step, in order; null where the phone told nothing. */
-    suspend fun run(steps: List<Step>, read: () -> Double?, wait: suspend (Long) -> Unit = { delay(it) }): List<Pair<String, Double?>> = steps.map { s ->
+    suspend fun run(steps: List<Step>, read: () -> Double?, wait: suspend (Long) -> Unit = { delay(it) }, each: (Pair<String, Double?>) -> Unit = {}): List<Pair<String, Double?>> = steps.map { s ->
         s.on()
         wait(SETTLE_MS)
         val got = ArrayList<Double>()
         repeat((READ_MS / EVERY_MS).toInt()) { read()?.let { got += it }; wait(EVERY_MS) }
-        s.name to (if (got.isEmpty()) null else got.average())
+        (s.name to (if (got.isEmpty()) null else got.average())).also(each)
     }
 
     fun text(r: List<Pair<String, Double?>>): String {

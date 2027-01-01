@@ -1953,7 +1953,8 @@ No memory for a RAW: this photo is developed from the JPEG	Kein Speicher für ei
 TEST BATTERY USE (90 S)	AKKUVERBRAUCH TESTEN (90 S)
 The test runs on the camera screen: put the phone down and wait until it says done	Der Test läuft auf dem Kamerabildschirm: Telefon hinlegen und warten, bis er fertig ist
 Unplug the charger first, then start the battery test again	Erst das Ladegerät abziehen, dann den Akkutest neu starten
-Let the photos finish developing first, then start the battery test again	Erst die Fotos fertig entwickeln lassen, dann den Akkutest neu starten
 Battery test stopped	Akkutest abgebrochen
-Battery test done: see Settings › Camera info	Akkutest fertig: siehe Einstellungen › Kamera-Info
 Battery test {1} of {2}: don't touch the phone	Akkutest {1} von {2}: Telefon nicht berühren
+The battery test starts when the photos are developed	Der Akkutest startet, sobald die Fotos entwickelt sind
+Tap here to stop	Zum Abbrechen hier tippen
+Battery test done. Tap to copy the result.	Akkutest fertig. Tippen, um das Ergebnis zu kopieren.
