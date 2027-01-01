@@ -173,6 +173,44 @@ class Store(private val context: Context) {
     }
 
     /**
+     * 1.5.205 (Tom): his own views are the defaults, for photo and video. The styled packs (Jamtuna moods, the film packs,
+     * bleach bypass, film physics) move into one folder, "Custom looks"; that folder and the Leica-inspired one stay in the
+     * library but are off as views. Once: a photo list someone arranged keeps its order and switches, and video gets
+     * the same list; without one, both get [StripViews.defaults].
+     */
+    fun defaultViews15205() {
+        if (prefs.getBoolean("views15205", false)) return
+        try {
+            val lib = loadLibrary()
+            val photo = StripViews.parseOrder(prefs.getString(stripKey("stripViews", false), null))
+            val packs = CUSTOM_PACKS.mapNotNull { f -> lib.folders.firstOrNull { !it.builtIn && it.parent == null && it.name == importFolderName(f) } }
+            if (packs.isNotEmpty()) {
+                val top = lib.folders.firstOrNull { !it.builtIn && it.parent == null && it.name == CUSTOM_LOOKS } ?: lib.addFolder(CUSTOM_LOOKS)
+                packs.forEach { lib.moveFolderTo(it.id, top.id) }
+                saveLibrary(lib)
+            }
+            if (photo.isEmpty()) {
+                val mine = smartViews
+                val added = StripViews.DEFAULT_SMARTS.filter { d -> mine.none { it.id == d.id } }
+                smartViews = added + mine
+                StripViews.defaults(lib, smartViews).let { setViewItems(it, video = false); setViewItems(it, video = true) }
+            } else StripViews.foldersOff(StripViews.effective(photo, lib, smartViews), lib).let { setViewItems(it, video = false); setViewItems(it, video = true) }
+        } catch (e: Exception) { android.util.Log.w("Store", "default views", e) }
+        prefs.edit().putBoolean("views15205", true).apply()
+    }
+
+    /**
+     * 1.5.205 (Tom): the two-finger defaults swapped (up / down = flip, sideways = photo / video). A direction saved with
+     * its old default takes the new one; anything else someone chose stays.
+     */
+    fun twoFingers15205() {
+        if (prefs.getBoolean("two15205", false)) return
+        val e = prefs.edit()
+        for (d in "urdl") if (prefs.getString("two_$d", null) == (if (d == 'l' || d == 'r') "flip" else "video")) e.remove("two_$d")
+        e.putBoolean("two15205", true).apply()
+    }
+
+    /**
      * 1.5.157 (Tom: "pick one look from each category to put in the initial favorites ... Portra 400, Cinestill 800,
      * Tri-x"; Standard camera not among them): on a new install only, Favourites (the Quick folder) holds one look per
      * film type, and the first is the look in use. Anyone who already has a library keeps their favourites.
@@ -689,8 +727,8 @@ class Store(private val context: Context) {
         get() = prefs.getInt("afSize", 3).coerceIn(1, AF_SIZES.size)
         set(v) = prefs.edit().putInt("afSize", v.coerceIn(1, AF_SIZES.size)).apply()
     /** Action of a long press on the preview. */
-    /** 1.5.43 (Tom): each two-finger swipe direction (u r d l, as the phone is held) has its own action. Defaults: sideways = flip, up/down = photo ↔ video. */
-    fun two(dir: Char): String = Controls.migrate(prefs.getString("two_$dir", null), if (dir == 'l' || dir == 'r') "flip" else "video")
+    /** 1.5.43 (Tom): each two-finger swipe direction (u r d l, as the phone is held) has its own action. Defaults (swapped in 1.5.205, Tom): up/down = flip, sideways = photo ↔ video. */
+    fun two(dir: Char): String = Controls.migrate(prefs.getString("two_$dir", null), if (dir == 'l' || dir == 'r') "video" else "flip")
     fun setTwo(dir: Char, action: String) = prefs.edit().putString("two_$dir", action).apply()
     var longPress: String
         get() = Controls.migrate(prefs.getString("longPress", null), "afcentre")
@@ -919,6 +957,10 @@ class Store(private val context: Context) {
         }
 
         /** The packs bundled since 1.5.53 (seeded under the old single flag). */
+        /** 1.5.205 (Tom): packs filed under "Custom looks", and packs whose folder is a view from the start. A new pack belongs in one of them. */
+        const val CUSTOM_LOOKS = "Custom looks"
+        val CUSTOM_PACKS = listOf("Safelight-jamtuna-moods.txt", "Safelight-film-pack-3.txt", "Safelight-film-pack-4.txt", "Safelight-bleach-bypass.txt", "Safelight-film-physics.txt")
+        val VIEW_PACKS = listOf("Safelight-infrared-and-odd-films.txt", "Safelight-lab-scans.txt")
         val PACKS_1553 = listOf("Safelight-Leica-looks-v3.txt", "Safelight-film-pack-3.txt", "Safelight-film-pack-4.txt")
 
         val RESTS = listOf(30, 60, 120, 300)

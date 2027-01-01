@@ -556,7 +556,7 @@ swaps with {0}	меняется с {0}
 Photo / Video switch in the top bar	Переключатель Фото / Видео в верхней панели
 Shrink the live view above open menus	Уменьшать изображение над открытыми меню
 Gestures	Жесты
-Swipe on the preview in a direction to run that key's action; the centre is double tap. Long press is a hold on the preview. Tap a key, double-tap it to change it, hold and drag one key onto another to swap them. “Hold to compare” shows the photo without the look while you hold. Two fingers: each direction has its own action (sideways flips the camera and up / down switches photo / video unless you change them).	Проведите по изображению в нужную сторону, чтобы выполнить действие этой кнопки; центр — двойное касание. Долгое нажатие — удержание на изображении. Коснитесь кнопки, двойным касанием измените её; удерживайте и перетащите одну на другую, чтобы поменять местами. «Удерживать для сравнения» показывает фото без стиля, пока вы держите палец. Два пальца: у каждого направления своё действие (вбок — смена камеры, вверх / вниз — фото / видео, если вы это не изменили).
+Swipe on the preview in a direction to run that key's action; the centre is double tap. Long press is a hold on the preview. Tap a key, double-tap it to change it, hold and drag one key onto another to swap them. “Hold to compare” shows the photo without the look while you hold. Two fingers: each direction has its own action (up / down flips the camera and sideways switches photo / video unless you change them).	Проведите по изображению в нужную сторону, чтобы выполнить действие этой кнопки; центр — двойное касание. Долгое нажатие — удержание на изображении. Коснитесь кнопки, двойным касанием измените её; удерживайте и перетащите одну на другую, чтобы поменять местами. «Удерживать для сравнения» показывает фото без стиля, пока вы держите палец. Два пальца: у каждого направления своё действие (вверх / вниз — смена камеры, вбок — фото / видео, если вы это не изменили).
 HOLD	УДЕРЖ.
 Long press	Долгое нажатие
 {0} runs	{0} выполняет
@@ -1186,7 +1186,7 @@ Kept for the phone's own camera app	Только для собственной �
 This phone doesn't let other apps open these lenses.	Этот телефон не даёт другим приложениям открывать эти объективы.
 Allow the camera on the page before to also look for lenses the phone doesn't list.	Разрешите камеру на предыдущей странице, чтобы искать и объективы, которых нет в списке телефона.
 What this phone lets Safelight use. On the shoot screen, tap the 1× button next to the flip button for the next lens, or hold it to pick one. RAW, manual exposure, focus and flash follow each lens.	Что этот телефон разрешает использовать Safelight. На экране съёмки коснитесь кнопки 1× рядом с кнопкой смены камеры, чтобы перейти к следующему объективу, или удерживайте её, чтобы выбрать. RAW, ручная экспозиция, фокус и вспышка зависят от объектива.
-This phone lets apps use one camera on each side, so there is no lens button. Flip between back and front with the button at the top or a two-finger sideways swipe.	Этот телефон даёт приложениям по одной камере с каждой стороны, поэтому кнопки объектива нет. Переключайте заднюю и переднюю кнопкой вверху или смахиванием двумя пальцами вбок.
+This phone lets apps use one camera on each side, so there is no lens button. Flip between back and front with the button at the top or a two-finger swipe up or down.	Этот телефон даёт приложениям по одной камере с каждой стороны, поэтому кнопки объектива нет. Переключайте заднюю и переднюю кнопкой вверху или смахиванием двумя пальцами вверх или вниз.
 Next lens	Следующий объектив
 Lens	Объектив
 This lens keeps its own auto exposure	У этого объектива своя автоэкспозиция
@@ -1683,7 +1683,7 @@ Right of the shutter	Справа от затвора
 Far right	Крайняя справа
 Photo or video	Фото или видео
 Flip	Смена камеры
-Front or back camera. A two-finger sideways swipe does the same.	Передняя или задняя камера. Смахивание двумя пальцами вбок делает то же самое.
+Front or back camera. A two-finger swipe up or down does the same.	Передняя или задняя камера. Смахивание двумя пальцами вверх или вниз делает то же самое.
 Everything else, including how to change all of the above. The last part of this tour goes there.	Всё остальное, в том числе как изменить всё перечисленное. Последняя часть экскурсии проходит там.
 Change them in Settings › Controls › Gestures.	Изменить их можно в Настройки › Управление › Жесты.
 Open Settings	Открыть настройки

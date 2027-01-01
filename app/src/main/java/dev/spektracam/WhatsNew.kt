@@ -61,6 +61,8 @@ object WhatsNew {
         "matchBrightness" to 277,
         // 1.5.203: the battery saving measures.
         "settings:battery" to 289,
+        // 1.5.205: two fingers up / down = front or back camera, sideways = photo or video.
+        "twoFingers" to 291,
     ) + LOOKS_SINCE.map { (name, l) -> LOOK + name to l.first }
 
     fun since(key: String) = STEPS[key] ?: 0
