@@ -150,6 +150,7 @@ class RawViewfinder(
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, shadeTex)
         params(GLES30.GL_LINEAR)
         uploadShade(floatArrayOf(1f, 1f, 1f, 1f), 1, 1)
+        NoiseTex.create(2)
         quad = ByteBuffer.allocateDirect(8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply {
             put(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)); position(0)
         }
@@ -199,7 +200,9 @@ class RawViewfinder(
         GLES30.glUniform2f(u("uFull"), rawW.toFloat(), rawH.toFloat())
         GLES30.glUniform1i(u("uOutH"), outH)
         GLES30.glUniform3f(u("uLog"), NegLog.K, NegLog.MAX, NegLog.RANGE)
-        GLES30.glUniform1ui(u("uSeed"), (seed++ * 7919) and 0xFFFF)
+        GLES30.glUniform1i(u("uNoise"), 2)
+        seed++
+        GLES30.glUniform2i(u("uShift"), (seed * 197) and 511, (seed * 331) and 511)
         val q = quad!!
         val aPos = GLES30.glGetAttribLocation(program, "aPos")
         GLES30.glVertexAttribPointer(aPos, 2, GLES30.GL_FLOAT, false, 8, q)
@@ -260,14 +263,9 @@ uniform mat3 uCcm;
 uniform vec2 uFull;
 uniform int uOutH;
 uniform vec3 uLog;
-uniform uint uSeed;
+uniform sampler2D uNoise;
+uniform ivec2 uShift;
 out vec4 fragColor;
-float hash(uvec2 p, uint s) {
-    uint h = p.x * 1973u + p.y * 9277u + s * 26699u + uSeed * 104729u;
-    h = (h ^ (h >> 13u)) * 1274126177u;
-    h = h ^ (h >> 16u);
-    return float(h & 65535u) / 65535.0;
-}
 void main() {
     ivec2 q = ivec2(gl_FragCoord.xy);
     int row = uOutH - 1 - q.y;
@@ -289,8 +287,8 @@ void main() {
     c = c / max(cnt, vec3(1.0));
     vec3 l = clamp(uCcm * c, vec3(0.0), vec3(uLog.y));
     vec3 code = log2(vec3(1.0) + l / uLog.x) / uLog.z;
-    uvec2 p = uvec2(q);
-    vec3 d = vec3(hash(p, 1u) + hash(p, 2u) - 1.0, hash(p, 3u) + hash(p, 4u) - 1.0, hash(p, 5u) + hash(p, 6u) - 1.0);
+    // 1.5.201: the dither's random numbers come from a tile (NoiseTex), shifted every frame.
+    vec3 d = texelFetch(uNoise, (q + uShift) & 511, 0).rgb + texelFetch(uNoise, (q + uShift.yx + ivec2(171, 293)) & 511, 0).gba - 1.0;
     fragColor = vec4(clamp(code + d / 255.0, 0.0, 1.0), 1.0);
 }
 """

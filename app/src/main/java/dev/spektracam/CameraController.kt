@@ -777,7 +777,8 @@ class CameraController(private val context: Context, private val listener: Liste
             rawView = rv
             stillTs.clear(); stillAwaiting = 0; heldRaw.clear()
             if (rv != null) {
-                val idle = if (smallIdle) pick43(map.getOutputSizes(SurfaceTexture::class.java), 640) else previewSize
+                // 1.5.201 (Tom's battery test: 178 mA): nobody looks at this stream, so for photos it is as small as it gets.
+                val idle = if (vs == null) pick43(map.getOutputSizes(SurfaceTexture::class.java), 640) else previewSize
                 idleReader = ImageReader.newInstance(idle.width, idle.height, ImageFormat.PRIVATE, 3,
                     android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE).also { ir ->
                     ir.setOnImageAvailableListener({ r -> while (true) { val img = try { r.acquireNextImage() } catch (e: Exception) { null } ?: break; img.close() } }, handler)
@@ -1451,8 +1452,9 @@ class CameraController(private val context: Context, private val listener: Liste
         handler?.post { if (session != null && video == null) updateRepeating() }
     }
     private fun viewFrameNs() = if (video == null) 1_000_000_000L / viewFps else 33_333_333L
-    /** 1.5.199, battery test: the phone's own preview stream, which nobody looks at, at its smallest useful size. */
-    @Volatile var smallIdle = false
+    /** 1.5.201, battery test: the live picture without asking for the phone's own preview stream at all. */
+    private var skipIdle = false
+    fun withoutIdle(on: Boolean) { handler?.post { if (skipIdle != on) { skipIdle = on; updateRepeating() } } }
 
     val isManual get() = manualSensor && (manualExposureNs != null || manualIso != null)
 
@@ -1749,7 +1751,7 @@ class CameraController(private val context: Context, private val listener: Liste
         try {
             val vs = video
             val b = cd.createCaptureRequest(if (vs != null) CameraDevice.TEMPLATE_RECORD else CameraDevice.TEMPLATE_PREVIEW)
-            b.addTarget(previewSurface!!)
+            if (!(skipIdle && rawView != null && rawInSession)) b.addTarget(previewSurface!!)
             // 1.5.115: the RAW viewfinder's frames come with every preview frame.
             val rrView = rawReader
             if (rawView != null && rawInSession && rrView != null) {
