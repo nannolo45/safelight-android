@@ -20,15 +20,20 @@ class PowerLog(private val c: Context) {
     fun sample(doing: String?) {
         val same = doing == last; last = doing
         if (doing == null || !same) return
-        val b = bm ?: return
-        if (b.isCharging) return
-        val ma = milliamps(b.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)) ?: return
+        val ma = now() ?: return
         val a = sums.getOrPut(doing) { DoubleArray(2) }
         a[0] += ma; a[1] += 1.0
         if (++n % 15 == 0) save()
     }
 
-    private fun save() {
+    val charging get() = bm?.isCharging == true
+    /** The draw right now in mA; null while charging or if the phone doesn't tell. */
+    fun now(): Double? = bm?.takeIf { !it.isCharging }?.let { milliamps(it.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)) }
+    fun saveTest(text: String) = c.getSharedPreferences("spektracam", Context.MODE_PRIVATE).edit().putString("powerTest", "$version, heat at the start and end: $text").apply()
+
+    /** Also when the screen is left, so short uses count too. */
+    fun save() {
+        if (sums.isEmpty()) return
         val p = c.getSharedPreferences("power", Context.MODE_PRIVATE)
         val e = p.edit()
         for ((k, a) in sums) {
@@ -39,6 +44,13 @@ class PowerLog(private val c: Context) {
     }
 
     companion object {
+        /** What the phone is doing, as Camera info lists it (1.5.199, Tom: "the log is missing video"). */
+        fun doing(video: Boolean, recording: Boolean, rawVideo: Boolean, developing: Boolean, fps: Int): String = when {
+            video && recording -> if (rawVideo) "recording RAW video" else "recording video"
+            video -> "live picture, video mode"
+            else -> "live picture, $fps fps"
+        } + if (developing) " + developing" else ""
+
         private fun parse(s: String?): DoubleArray = s?.split(";")?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == 2 }?.toDoubleArray() ?: DoubleArray(2)
 
         /** Android asks for microamps, minus while discharging; some phones give milliamps or the other sign. Null = not told. */

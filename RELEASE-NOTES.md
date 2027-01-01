@@ -1,6 +1,5 @@
-Safelight 1.5.198
+Safelight 1.5.199
 
-- The live picture takes less battery: its noise cleaning, the heaviest step, now works at the screen's size instead of twice that, and looks the same.
-- After 5 seconds without touching or turning the phone the live picture slows down (it was 15), and comes back at once when you move.
-- The camera screen no longer asks for more than 60 pictures a second from the display.
-- Settings, Camera info shows what the phone draws with the live picture on and while developing.
+- Less battery and heat: the live picture shows 20 frames a second while a photo develops or the phone gets warm, and 15 when it is very hot. Photos are not affected.
+- The battery figures in Settings, Camera info now include video.
+- Settings, Camera info has a 90-second battery test that measures what each part of the live picture costs.

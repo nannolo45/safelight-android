@@ -865,7 +865,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private var restNote: TextView? = null
     private var lastUse = android.os.SystemClock.uptimeMillis()
 
-    private fun inUse() = capturing || burstLeft > 0 || recorder != null || night != null || composite != null || timerJob != null ||
+    private fun inUse() = capturing || burstLeft > 0 || recorder != null || night != null || composite != null || timerJob != null || powerTest != null ||
         camera.inFlightCount > 0 || unsaved > 0 || (pending > 0 && !DevelopJobs.hold) || tour != null || screenTorchView != null
 
     // 1.5.195 (Tom: approximate the live picture more after a time without use): half the frames while nobody touches the
@@ -875,7 +875,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private val motion = object : android.hardware.SensorEventListener {
         override fun onSensorChanged(e: android.hardware.SensorEvent) {
             val w = e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]
-            if (w > TURN * TURN) { lastTurn = android.os.SystemClock.uptimeMillis(); camera.setSlowView(false); renderer.sparse = false }
+            if (w > TURN * TURN) { lastTurn = android.os.SystemClock.uptimeMillis(); applyViewRate() }
         }
         override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) {}
     }
@@ -888,10 +888,57 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     }
     private fun touched() {
         lastUse = android.os.SystemClock.uptimeMillis(); lastTouch = lastUse
-        if (::camera.isInitialized) { camera.setSlowView(false); renderer.sparse = false }
+        if (::camera.isInitialized) applyViewRate()
     }
     private fun viewIdle(now: Long) = now - maxOf(lastTouch, lastTurn) > SLOW_VIEW_MS && !store.videoOn && store.creative == "off" &&
         !capturing && burstLeft == 0 && night == null && composite == null && timerJob == null && tour == null
+
+    private var heatTick = 0
+    /** 1.5.199: fewer frames while nobody moves the phone, a photo develops or the phone is hot ([ViewRate]). */
+    private fun applyViewRate(now: Long = android.os.SystemClock.uptimeMillis()) {
+        if (powerTest != null) return
+        val fixed = store.videoOn || store.creative != "off" || store.drive == "night" || night != null || composite != null
+        val idle = viewIdle(now)
+        renderer.sparse = idle
+        camera.setViewFps(ViewRate.pick(idle, DevelopProgress.step != null, thermalStatus, fixed))
+    }
+
+    // 1.5.199: Camera info's battery test. Each part of the live picture is switched off in turn.
+    private var powerTest: kotlinx.coroutines.Job? = null
+    private fun startPowerTest() {
+        if (powerTest != null) return
+        if (powerLog.charging) { flash("Unplug the charger first, then start the battery test again"); return }
+        if (pending > 0 || DevelopProgress.step != null || store.videoOn || capturing || night != null || composite != null) {
+            flash("Let the photos finish developing first, then start the battery test again"); return
+        }
+        val heat = { try { (getSystemService(POWER_SERVICE) as android.os.PowerManager).currentThermalStatus } catch (e: Exception) { -1 } }
+        val wasBypass = renderer.bypass
+        powerTest = lifecycleScope.launch {
+            val h0 = heat()
+            try {
+                fun back() { renderer.bypass = wasBypass; renderer.testNoNr = false; renderer.sparse = false; camera.setViewFps(ViewRate.FULL) }
+                val steps = listOf(
+                    PowerTest.Step("live picture, 30 fps") { back() },
+                    PowerTest.Step("20 fps") { back(); camera.setViewFps(ViewRate.EASY) },
+                    PowerTest.Step("15 fps") { back(); camera.setViewFps(ViewRate.SLOW) },
+                    PowerTest.Step("30 fps without noise cleaning") { back(); renderer.testNoNr = true },
+                    PowerTest.Step("30 fps without noise cleaning and film") { back(); renderer.bypass = true },
+                    PowerTest.Step("30 fps, phone's own stream small") { back(); camera.smallIdle = true; reopenCamera() },
+                    PowerTest.Step("camera off, screen on") { back(); cameraUp = false; viewWatch.disarm(); camera.close() },
+                )
+                val done = ArrayList<PowerTest.Step>()
+                val r = PowerTest.run(steps.map { s -> PowerTest.Step(s.name) { done += s; flash("Battery test ${done.size} of ${steps.size}: don't touch the phone"); s.on() } }, { powerLog.now() })
+                powerLog.saveTest("$h0, ${heat()}\n" + PowerTest.text(r))
+                flash("Battery test done: see Settings › Camera info")
+            } finally {
+                renderer.bypass = wasBypass; renderer.testNoNr = false; camera.smallIdle = false
+                powerTest = null
+                lastUse = android.os.SystemClock.uptimeMillis()
+                if (resumed) { reopenCamera(); viewWatch.arm(android.os.SystemClock.uptimeMillis()) }
+                applyViewRate()
+            }
+        }
+    }
 
     /** Camera off; the screen may go dark after the phone's own time. */
     private fun rest() {
@@ -936,6 +983,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     }
 
     override fun onPause() {
+        powerTest?.cancel(); powerLog.save()
         endScreenFlash()
         watchMotion(false)
         if (unsaved > 0 || ShotStore.list(ShotStore.root(this)).isNotEmpty()) DevelopReminder.schedule(this)
@@ -1078,6 +1126,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             prefs.edit().remove("diagRequest").apply()
             window.decorView.postDelayed({ saveDiag() }, 2000)
         }
+        if (prefs.getBoolean("powerTestRequest", false)) { prefs.edit().remove("powerTestRequest").apply(); startPowerTest() }
         val now = System.currentTimeMillis()
         if (now - lastMeterUi < 250) return
         lastMeterUi = now
@@ -5876,9 +5925,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             glView.postDelayed(this, ViewfinderWatch.TICK_MS)
             if (resting) return
             val t = android.os.SystemClock.uptimeMillis()
-            val idle = viewIdle(t)
-            camera.setSlowView(idle); renderer.sparse = idle
-            powerLog.sample(if (DevelopProgress.step != null) "developing" else if (!cameraUp || store.videoOn) null else if (idle) "live picture, slow" else "live picture")
+            if (recorder == null && ++heatTick % 5 == 0) thermalStatus = try { (getSystemService(POWER_SERVICE) as android.os.PowerManager).currentThermalStatus } catch (e: Exception) { 0 }
+            applyViewRate(t)
+            powerLog.sample(if (!cameraUp || powerTest != null) null else PowerLog.doing(store.videoOn, recorder != null, negRecorder != null, DevelopProgress.step != null, camera.viewFps))
             if (inUse()) lastUse = t else if (t - lastUse > REST_MS) { rest(); return }
             val busy = capturing || burstLeft > 0 || recorder != null || night != null || composite != null || camera.inFlightCount > 0
             if (!viewWatch.stalled(android.os.SystemClock.uptimeMillis(), renderer.lastFrameAt, busy)) return
@@ -5894,6 +5943,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private fun shutterPressed() {
         // 1.5.197 (Tom: a photo came late, while another picture was being framed): a press takes the photo now or not at
         // all. No press is ever kept for later.
+        powerTest?.let { it.cancel(); flash("Battery test stopped"); return }
         if (phoneSwitching) { flash("The camera is still starting"); return }
         if (store.videoOn) { if (recorder != null) stopRecording() else startRecording(); return }
         if (timerJob != null) { cancelTimer(); flash("Timer cancelled"); return }
