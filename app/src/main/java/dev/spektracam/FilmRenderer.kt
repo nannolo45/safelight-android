@@ -901,8 +901,11 @@ class FilmRenderer(
         val n = if (every) 1 else waitingFrames.getAndSet(0).coerceIn(1, MAX_QUEUE)
         var ok = false
         for (i in 0 until n) try { st.updateTexImage(); ok = true } catch (e: Exception) { Log.w(TAG, "updateTexImage failed", e) }
-        if (every) waitingFrames.set(0)
-        if (ok && st.timestamp != before) { lastFrameAt = android.os.SystemClock.uptimeMillis(); framesDrawn++ }
+        val new = ok && st.timestamp != before
+        // 1.5.210: two frames that come during one slow draw ask for only one more: the second stayed in the queue for the rest
+        // of the clip, and with a few of them the camera had no room left and dropped new ones. Draw until the queue is empty.
+        if (every) { if (rec != null && new && waitingFrames.updateAndGet { (it - 1).coerceIn(0, MAX_QUEUE) } > 0) view.requestRender() else waitingFrames.set(0) }
+        if (new) { lastFrameAt = android.os.SystemClock.uptimeMillis(); framesDrawn++ }
         return ok
     }
 
@@ -1059,6 +1062,8 @@ class FilmRenderer(
         drawLook(texelX, texelY, aids = false) {
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, videoFbo)
             GLES30.glViewport(0, 0, videoW, videoH)
+            // Every pixel is drawn anew: the GPU needn't read the last frame back first.
+            if (k == 0) GLES30.glInvalidateFramebuffer(GLES30.GL_FRAMEBUFFER, 1, COLOR0, 0)
             if (k > 0) {
                 GLES30.glEnable(GLES30.GL_BLEND)
                 GLES30.glBlendColor(0f, 0f, 0f, 1f / (k + 1))
@@ -1295,7 +1300,7 @@ class FilmRenderer(
     /** What makes drawing the film heavy: the next clip like this starts where this one ended up. */
     private fun loadKey(m: VideoMode): String {
         val lk = effLook()
-        return "vload209_${m.id}_" + listOf(lutTwo, lk.edge > 0f, lk.halation > 0.001f, lk.sharpen > 0f, !noGrain && lk.grain > 0.001f, lk.mixOn, rawInput).joinToString("") { if (it) "1" else "0" } + diffuse.count { it.on }
+        return "vload210_${m.id}_" + listOf(lutTwo, lk.edge > 0f, lk.halation > 0.001f, lk.sharpen > 0f, !noGrain && lk.grain > 0.001f, lk.mixOn, rawInput).joinToString("") { if (it) "1" else "0" } + diffuse.count { it.on }
     }
     private var videoW = 0
     private var videoH = 0
@@ -1350,7 +1355,7 @@ class FilmRenderer(
         blendIdx = 0L
         val p = loadPrefs
         loadKey = loadKey(r.mode)
-        load = if (p != null) VideoLoad(r.mode.fps, p.getFloat(loadKey, 1f)) else null
+        load = if (p != null) VideoLoad(r.mode.fps, p.getFloat(loadKey, 1f), p.getFloat(loadKey + "_max", 1f)) else null
         videoScale = load?.scale ?: 1f
         // Don't let the display's refresh hold back the encoder (matters at 60 fps and above).
         EGL14.eglSwapInterval(dpy, 0)
@@ -1363,7 +1368,7 @@ class FilmRenderer(
         if (encSurface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(dpy, encSurface)
         encSurface = EGL14.EGL_NO_SURFACE
         rec = null
-        load?.let { l -> if (l.frames > l.fpsWorth) loadPrefs?.edit()?.putFloat(loadKey, l.keep())?.apply() }
+        load?.let { l -> if (l.frames > l.fpsWorth) loadPrefs?.edit()?.putFloat(loadKey, l.keep())?.putFloat(loadKey + "_max", l.top)?.apply() }
         EGL14.eglSwapInterval(dpy, 1)
         if (videoTex != 0) {
             GLES30.glDeleteTextures(1, intArrayOf(videoTex), 0); GLES30.glDeleteFramebuffers(1, intArrayOf(videoFbo), 0)
@@ -1717,6 +1722,7 @@ class FilmRenderer(
         const val MEDIAN_NS = 400_000_000L
         /** 1.5.152: more frames than a camera queue ever holds. */
         private const val MAX_QUEUE = 64
+        private val COLOR0 = intArrayOf(GLES30.GL_COLOR_ATTACHMENT0)
         /** 1.5.153: the texture unit of every sampler in [FS]; no two kinds of sampler may share one. */
         internal val SAMPLER_UNITS = mapOf("uCam" to 0, "uLut" to 1, "uHalo" to 2, "uDec" to 3, "uLut2" to 4, "uAcc" to 5,
             "uDiffA" to 6, "uDiffB" to 7, "uDiffC" to 8, "uDiffD" to 9, "uDirN" to 10, "uDirT" to 11, "uNoise" to NOISE_UNIT)

@@ -115,7 +115,7 @@ class VideoRecorder(
                 val buf = c.getOutputBuffer(index)
                 if (buf != null && bi.size > 0 && bi.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
                     synchronized(lock) {
-                        if (muxing) { muxer!!.writeSampleData(videoTrack, buf, bi); samples++ }
+                        if (muxing) { muxer!!.writeSampleData(videoTrack, buf, bi); samples++; note(bi) }
                         else if (earlyVideo.size < 240) {
                             val b = ByteArray(bi.size); buf.position(bi.offset); buf.get(b)
                             earlyVideo += b to MediaCodec.BufferInfo().apply { set(0, bi.size, bi.presentationTimeUs, bi.flags) }
@@ -268,11 +268,16 @@ class VideoRecorder(
         handler.postDelayed({ synchronized(lock) { videoDone = true; audioDone = true }; maybeFinish() }, 4000)
     }
 
+    private var held = 0; private var heldFrom = -1L; private var heldTo = -1L
+    private fun note(bi: MediaCodec.BufferInfo) { held++; if (heldFrom < 0) heldFrom = bi.presentationTimeUs; heldTo = maxOf(heldTo, bi.presentationTimeUs) }
+    /** 1.5.210: frames a second in the file itself so far (battery test); 0 while it has none. */
+    val fileRate: Double get() = synchronized(lock) { if (held > 1 && heldTo > heldFrom) (held - 1) * 1e6 / (heldTo - heldFrom) else 0.0 }
+
     private fun maybeStartMuxer() {
         if (muxing || videoTrack < 0 || (withAudio && audioTrack < 0)) return
         muxer!!.start()
         muxing = true
-        for ((data, bi) in earlyVideo) { muxer!!.writeSampleData(videoTrack, ByteBuffer.wrap(data), bi); samples++ }
+        for ((data, bi) in earlyVideo) { muxer!!.writeSampleData(videoTrack, ByteBuffer.wrap(data), bi); samples++; note(bi) }
         earlyVideo.clear()
         for ((data, bi) in early) writeAudio(ByteBuffer.wrap(data), bi)
         early.clear()

@@ -865,7 +865,9 @@ class CameraController(private val context: Context, private val listener: Liste
             stillTs.clear(); stillAwaiting = 0; heldRaw.clear()
             if (rv != null) {
                 // 1.5.201 (Tom's battery test: 178 mA): nobody looks at this stream, so for photos it is as small as it gets.
-                val idle = if (vs == null) pick43(map.getOutputSizes(SurfaceTexture::class.java), 640) else previewSize
+                val idle = pick43(map.getOutputSizes(SurfaceTexture::class.java), if (vs == null) 640 else 1920)
+                // 1.5.210 (Tom's video test: 0 frames from RAW): 4:3 for video too. Next to a 16:9 stream his phone sends no RAW
+                // frame at all and stalls: 1.5.36's finding for the RAW negative, missed here since 1.5.122.
                 idleReader = ImageReader.newInstance(idle.width, idle.height, ImageFormat.PRIVATE, 3,
                     android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE).also { ir ->
                     ir.setOnImageAvailableListener({ r -> while (true) { val img = try { r.acquireNextImage() } catch (e: Exception) { null } ?: break; img.close() } }, handler)
@@ -977,6 +979,18 @@ class CameraController(private val context: Context, private val listener: Liste
         }
     }
 
+    /** 1.5.210: accepted, but no RAW frame comes: the phone's stream instead of a picture that stands still. */
+    private fun watchRawVideo(s: CameraCaptureSession) {
+        val rv = rawView ?: return
+        handler?.postDelayed({
+            if (session !== s || rawView !== rv || rv.drawn > 0) return@postDelayed
+            Log.w(TAG, "no RAW frames for video; phone stream"); rawVideoRefused = true
+            rawViewError = "no RAW frames in video: ${rv.diag}"
+            main.post { listener.onError("Film video from RAW isn't possible in this mode; using the phone's video stream") }
+            main.post { listener.onReopen() }
+        }, RAW_VIDEO_WAIT_MS)
+    }
+
     private fun createVideoSession(vs: VideoSetup, info: Info) {
         val cd = device ?: return
         val hs = vs.mode.highSpeed
@@ -998,6 +1012,7 @@ class CameraController(private val context: Context, private val listener: Liste
                     vaeFrames = 0; vaeMeanAt = 0L
                     main.post { listener.onOpened(info.withoutRaw(if (hs) 0 else info.faceDetectMode)) }
                     updateRepeating()
+                    if (rawVid) watchRawVideo(s)
                 }
                 override fun onConfigureFailed(s: CameraCaptureSession) {
                     if (beautyInSession) {
@@ -2886,6 +2901,7 @@ class CameraController(private val context: Context, private val listener: Liste
     }
 
     companion object {
+        private const val RAW_VIDEO_WAIT_MS = 2500L
         /** 1.5.206: the light viewfinder's stream, at most this wide; how long a RAW frame for it may take. */
         private const val LIGHT_WIDTH = 1440
         private const val MATCH_WAIT_MS = 1500L

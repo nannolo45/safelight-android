@@ -990,7 +990,11 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     runs.flatMap { (m, r) -> listOf(
                         PowerTest.Step("${m.label} video mode", open) { view(r, m) },
                         PowerTest.Step("${m.label} recording") { back(); startRecording(askMic = false) },
-                    ) } + off
+                    ) } + listOfNotNull(
+                        // Drift of the phone itself, as in the photo test.
+                        runs.firstOrNull()?.let { (m, r) -> PowerTest.Step("${m.label} video mode, once more", open) { view(r, m) } },
+                        off,
+                    )
                 } else listOf(
                     PowerTest.Step("live picture", open) { view(false) },
                     PowerTest.Step("15 fps") { back(); camera.setViewFps(ViewRate.SLOW, sensor = true) },
@@ -1004,7 +1008,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 )
                 val done = ArrayList<PowerTest.Step>()
                 val total = PowerTest.length(steps); var spent = 0L
-                val state = { if (!cameraUp) "" else camera.source + if (recorder != null) ", film drawn at ${renderer.videoPercent} %" else "" }
+                val state = { if (!cameraUp) "" else camera.source + (recorder?.let { ", clip has ${Math.round(it.fileRate)} a second, film drawn at ${renderer.videoPercent} %" } ?: "") }
                 val r = PowerTest.run(steps.map { s -> PowerTest.Step(s.name, s.settle) { done += s; s.on() } }, { powerLog.now() }, { renderer.framesDrawn }, state, wait = { ms ->
                     var left = ms
                     while (left > 0) {
@@ -1127,6 +1131,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     override fun onPreviewSize(width: Int, height: Int) = renderer.setBufferSize(width, height)
     override fun onRawViewfinder(on: Boolean) {
         renderer.rawInput = on
+        // The camera may change its source while a clip runs: the clip's band of the 4:3 RAW frame, or all of the phone's 16:9 one.
+        if (recorder != null && negRecorder == null) recMode?.let { m -> val c = if (on) rawVideoCrop(m) else 0f; glView.queueEvent { if (renderer.recording) renderer.recordCrop = c } }
         // 1.5.206: the phone's stream is shown as the RAW would be; without RAW photos it stays like the phone's own pictures.
         matcher.open(!on && !camera.phoneSession && (camera.matching || camera.inVideo), camera.matching, front, lens?.takeIf { !it.isMain }?.key)
         renderer.look = look()
