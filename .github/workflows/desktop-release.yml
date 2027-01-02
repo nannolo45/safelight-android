@@ -1,0 +1,104 @@
+# Safelight for computers (desktop/): builds the Windows, Mac and Linux installers and publishes them as the GitHub
+# release desktop-<versionName>. It runs only when something the computer app is made of changed since its last release.
+# These releases are never "latest": the phone's updater and the README's link look for android- releases.
+name: Desktop release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      build: ${{ steps.v.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: v
+        run: |
+          v=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          last=$(git tag -l 'desktop-*' --sort=-version:refname | head -1)
+          # The developing files the computer app takes from the phone app, as listed in desktop/build.gradle.kts.
+          files=$(sed -n '/^val engine = listOf(/,/)$/p' desktop/build.gradle.kts | grep -oP '"\K\w+(?=")' | sed 's|.*|app/src/main/java/dev/spektracam/&.kt|')
+          [ -n "$files" ] || { echo "No engine files found in desktop/build.gradle.kts"; exit 1; }
+          build=true
+          if [ "$last" = "desktop-$v" ]; then echo "$last is already released"; build=false
+          elif [ -n "$last" ] && git diff --quiet "$last" HEAD -- desktop app/src/main/assets/film .github/workflows/desktop-release.yml $files; then
+            echo "Nothing the computer app is made of changed since $last"; build=false
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
+  installer:
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, task: packageMsi, ext: msi, name: Windows }
+          - { os: macos-latest, task: packageDmg, ext: dmg, name: Mac-Apple-silicon }
+          - { os: macos-15-intel, task: packageDmg, ext: dmg, name: Mac-Intel }
+          - { os: ubuntu-22.04, task: packageDeb, ext: deb, name: Linux }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -yq fakeroot
+      - name: Test and package
+        working-directory: desktop
+        run: gradle --no-daemon test ${{ matrix.task }}
+      - name: Name the installer
+        run: |
+          f=$(find desktop/build/compose/binaries -name '*.${{ matrix.ext }}' | head -1)
+          cp "$f" "Safelight-${{ needs.check.outputs.version }}-${{ matrix.name }}.${{ matrix.ext }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.name }}
+          path: Safelight-*.${{ matrix.ext }}
+          if-no-files-found: error
+
+  release:
+    needs: [check, installer]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=${{ needs.check.outputs.version }}
+          cat > notes.md <<'N'
+          Safelight for computers: develops photos from the phone over a NAS folder.
+
+          The installers are not signed. Windows: More info, then Run anyway. Mac: open it once, then System Settings, Privacy & Security, Open Anyway.
+          N
+          gh release create "desktop-$v" Safelight-* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Safelight for computers $v" --notes-file notes.md --latest=false

@@ -22,10 +22,10 @@ object Luts {
         if (prefs.getString("filmFinish", FINISH_SCAN) == FINISH_PRINT) FINISH_PRINT else FINISH_SCAN
 
     /** Asset path of a film stock's LUT (baked by tools/lutbake). */
-    fun assetPath(id: String, p3: Boolean, fin: String = finish) = "film/$fin/${if (p3) "p3" else "srgb"}/$id.lut"
+    fun assetPath(id: String, p3: Boolean, fin: String = finish) = LutFiles.film(id, p3, fin)
 
     /** 1.5.117: asset path of a stock's print table on another paper ([paperFor]). */
-    fun paperPath(id: String, paper: String, p3: Boolean, fin: String = finish) = "film/$fin/${if (p3) "p3" else "srgb"}/paper/$paper/$id.lut"
+    fun paperPath(id: String, paper: String, p3: Boolean, fin: String = finish) = LutFiles.paper(id, paper, p3, fin)
 
     suspend fun get(context: Context, baseId: String, p3: Boolean = false, paper: Int = 0): Lut = withContext(Dispatchers.IO) {
         val base = baseById(baseId)
