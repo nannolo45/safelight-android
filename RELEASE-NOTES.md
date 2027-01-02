@@ -1,7 +1,6 @@
-Safelight 1.5.212
+Safelight 1.5.213
 
-- The photo battery test also measures taking and developing a photo, as mAh per photo, with your film look and with Standard camera. The test photos are deleted.
-- Both battery tests also measure the live picture, and in video recording, with Standard camera. Your look and settings come back afterwards.
-- The video battery test films and develops a short HEVC + RAW clip and says what that takes, as mAh per minute of clip. It also shows how much of a recording is the film look. All test clips are deleted.
-- Developing RAW videos: the noise cleaning takes roughly a third less computing, with the same result.
-- Each test now takes about 3 minutes.
+- New: Safelight's own gallery, with its own icon on the home screen. Every shot is one tile: its looks, RAW, phone picture and video stay together. Filter by RAW or video, search by look or date, and allow other apps' photos if you want them in it too.
+- Your last photo now opens there. Swipe sideways for the next shot, up or down for its other looks. Compare two looks with a line you can drag, zoom to the pixels, or develop a new look.
+- Files shows everything a shot is made of: share single files, choose the cover, or move files to the bin. Undo, or put them back from the bin.
+- Videos play with single frames back and forth, slower or faster, on repeat, and you can save a frame as a picture.

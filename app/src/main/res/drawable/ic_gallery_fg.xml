@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Safelight's gallery: three prints of one shot, the front one in safelight red -->
+    <path android:fillColor="#2E1F1C" android:pathData="M42,28h24v5h-24z"/>
+    <path android:fillColor="#4A3631" android:pathData="M36,35h36v5h-36z"/>
+    <path android:fillColor="#F2EDE4" android:pathData="M30,42h48v38h-48z"/>
+    <path android:fillColor="#C4402F" android:pathData="M34,46h40v30h-40z"/>
+    <path android:fillColor="#180D0B" android:pathData="M34,76V68L45,57L54,66L61,60L74,71V76z"/>
+    <path android:fillColor="#F2EDE4" android:pathData="M63,50a3.5,3.5 0,1 0,0.01 0z"/>
+</vector>

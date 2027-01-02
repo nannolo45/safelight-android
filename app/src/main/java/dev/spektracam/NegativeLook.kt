@@ -45,7 +45,12 @@ data class NegativeLook(val recipe: Recipe, val title: String, val response: Int
         fun of(c: Context, name: String): NegativeLook? = try { decode(file(c, name).takeIf { it.exists() }?.readText()) } catch (e: java.io.IOException) { null }
 
         /** Developed once, with whatever look: it no longer waits. */
-        fun developed(c: Context, name: String) { try { dir(c).mkdirs(); doneFile(c, name).createNewFile() } catch (e: java.io.IOException) { Log.w(TAG, "mark $name", e) } }
+        fun developed(c: Context, name: String, clip: Uri? = null) { try { dir(c).mkdirs(); doneFile(c, name).let { it.createNewFile(); nameOf(c, clip)?.let { n -> it.appendText(n + "\n") } } } catch (e: java.io.IOException) { Log.w(TAG, "mark $name", e) } }
+        private fun nameOf(c: Context, clip: Uri?): String? = clip?.let { u -> c.contentResolver.query(u, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }
+        /** 1.5.213: developed clip → the negative it was made from, so the gallery keeps them together. */
+        fun links(c: Context): Map<String, String> = try {
+            dir(c).listFiles { f -> f.name.endsWith(".done") }.orEmpty().flatMap { f -> f.readLines().filter { it.isNotBlank() }.map { it to f.name.removeSuffix(".done") } }.toMap()
+        } catch (e: java.io.IOException) { emptyMap() }
         fun waits(c: Context, name: String) = file(c, name).exists() && !doneFile(c, name).exists()
 
         class Clip(val uri: Uri, val name: String, val durationMs: Long)

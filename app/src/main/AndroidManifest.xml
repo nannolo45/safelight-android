@@ -16,6 +16,14 @@
     <!-- 1.5.177: keeps the hourly update check scheduled after the phone restarts. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- 1.5.213: the gallery: photos and videos of other apps (asked for in the gallery, never at the camera), and the
+         bin without Android's question each time (switched on by hand in Android's settings). -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.MANAGE_MEDIA" />
+
     <!-- 1.5.35: see the stock camera and OPPO's capability service (LensProbe). -->
     <queries>
         <package android:name="com.oplus.camera" />
@@ -59,6 +67,38 @@
             android:name=".DevelopPhotosActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
+        <!-- 1.5.213: the gallery, with its own icon and its own place in the recent apps. -->
+        <activity
+            android:name=".GalleryActivity"
+            android:exported="true"
+            android:icon="@mipmap/ic_gallery"
+            android:label="Safelight Gallery"
+            android:taskAffinity="dev.spektracam.gallery"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.APP_GALLERY" />
+            </intent-filter>
+        </activity>
+        <!-- One shot: from the gallery, the camera's last photo, or another app that opens a photo or video. -->
+        <activity
+            android:name=".GalleryViewActivity"
+            android:exported="true"
+            android:icon="@mipmap/ic_gallery"
+            android:label="Safelight Gallery"
+            android:colorMode="wideColorGamut"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="com.android.camera.action.REVIEW" />
+                <action android:name="android.provider.action.REVIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".GrainZoomActivity"
             android:exported="false"
