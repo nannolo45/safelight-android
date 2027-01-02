@@ -45,4 +45,15 @@ class ViewRate15199Test {
         assertEquals("live [0 shown a second, Lightweight]: 470 mA\nlive [0 shown a second, RAW sensor]: 650 mA (+180)\nlive [0 shown a second, Lightweight]: 480 mA (+10)", PowerTest.text(r))
         assertEquals(PowerTest.length(steps), waited)
     }
+    /** 1.5.212 (Tom: are development cycles counted?): 6 s at 400 mA more than before = 0.67 mAh. */
+    @Test fun developingIsReadAsWhatItTakesOnTop() = runBlocking {
+        var ma = 500.0; var t = 0L
+        val w = PowerTest.Work(6_000L, "photo") { val end = t + 6_000L; ma = 900.0; while (t < end) kotlinx.coroutines.yield(); ma = 500.0; 1.0 }
+        val bad = PowerTest.Work(1_000L, "photo") { error("no photo") }
+        val r = PowerTest.run(listOf(PowerTest.Step("live") { }, PowerTest.Step("a photo", work = w) { }, PowerTest.Step("another", work = bad) { }), { ma }, { 0 }, wait = { t += it }, now = { t })
+        val s = PowerTest.text(r).lines()
+        val mah = Regex("a photo: ([0-9.]+) mAh per photo on top of 500 mA, 6 s each").matchEntire(s[1])?.groupValues?.get(1)?.toDouble()
+        assertEquals(s[1], 0.67, mah ?: 0.0, 0.07)
+        assertEquals("another: failed (no photo)", s[2])
+    }
 }

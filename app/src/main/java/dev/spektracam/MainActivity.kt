@@ -944,6 +944,66 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     }
     private var powerCard: PowerCard? = null
 
+    private fun dropNegative(c: Pair<Uri?, String>) {
+        c.first?.let { try { contentResolver.delete(it, null, null) } catch (e: Exception) { Log.w(TAG, "test clip", e) } }
+        if (c.second.isNotEmpty()) NegativeLook.dir(this).listFiles { f -> f.name.startsWith(c.second + ".") }?.forEach { it.delete() }
+    }
+    /** 1.5.212, battery test: develops the RAW clip just filmed, as the lab does, and deletes the result. Minutes of clip. */
+    private suspend fun testDevelop(): Double {
+        val (uri, name) = kotlinx.coroutines.withTimeout(15_000L) { (testNegClip ?: error("no RAW clip")).await() }
+        checkNotNull(uri) { "no RAW clip" }
+        val v = android.opengl.GLSurfaceView(this)
+        val tex = CompletableDeferred<android.graphics.SurfaceTexture>()
+        val r = FilmRenderer(v) { tex.complete(it) }
+        v.setEGLContextClientVersion(3); v.setEGLConfigChooser(FilmRenderer.configChooser()); v.setZOrderMediaOverlay(true)
+        v.setRenderer(r); v.renderMode = android.opengl.GLSurfaceView.RENDERMODE_WHEN_DIRTY
+        r.forNegatives(!store.videoGrain)
+        try {
+            uiHost.addView(v, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, uiHost.height / 2, Gravity.CENTER))
+            val dev = NegativeDeveloper(this, v, r, kotlinx.coroutines.withTimeout(5_000L) { tex.await() })
+            dev.setLook(NegativeLook.of(this, name) ?: NegativeLook.now(store, lib))
+            val res = kotlinx.coroutines.coroutineScope {
+                val j = async { dev.run(uri, name, "test", encode = true, keep = false) }
+                try { j.await() } catch (e: kotlinx.coroutines.CancellationException) { dev.cancel(); throw e }
+            }
+            check(res.done && res.frames > 0) { res.error ?: "stopped" }
+            return res.frames / 60.0 / (testMode?.fps ?: 30)
+        } finally { uiHost.removeView(v); r.release() }
+    }
+
+    /** 1.5.212, battery test: takes the next photo instead of the development queue. */
+    private var testShot: CompletableDeferred<ShotStore.Job>? = null
+    /** Takes [n] photos one after the other as the shutter does, develops them as they would be, and throws them away. */
+    private suspend fun testPhotos(n: Int): Double {
+        val tmp = java.io.File(cacheDir, "powertest")
+        try {
+            repeat(n) {
+                val d = CompletableDeferred<ShotStore.Job>()
+                testShot = d
+                camera.capture(deviceOrientation, useRaw, android.os.SystemClock.uptimeMillis())
+                val job = kotlinx.coroutines.withTimeout(15_000L) { d.await() }
+                DevelopJobs.queue.withLock { withContext(Dispatchers.Default) {
+                    val raw = job.shot.raw; val creator = job.shot.dng
+                    val dir = ShotStore.write(tmp, job, if (raw != null && creator != null) { out -> CameraController.writeDng(creator, raw, out) } else null)
+                    creator?.close(); job.shot.release()
+                    val j = ShotStore.read(dir); val out = java.io.File(tmp, "photo.jpg"); val r = j.shot.raw
+                    if (j.recipe.phone && j.shot.jpeg.isNotEmpty()) out.writeBytes(phoneFile(j.shot, optionsOf(j), j.look).first)
+                    else {
+                        val bm = if (r == null) ShotPicture.quick(this@MainActivity, j, 1) else {
+                            val lk = j.look; val iso = j.shot.iso ?: 100
+                            val res = ShotPicture.raw(r.also { it.take() }, j.shot, j.recipe, lk, lk.copy(grain = lk.grain * Look.isoGrain(iso.toFloat(), lk.filmIso)), Luts.get(this@MainActivity, j.recipe.base, j.p3, j.recipe.paper),
+                                1, ShotPicture.sceneEv(j.shot, j.cond.fNumber), j.p3, j.cond.autoWb, j.cond.sensorOrientation, 1f, match = true, crystal = j.cond.crystal, drop = true, report = false)
+                            if (!res.lumaSharpened) Sharpen.apply(res.pixels, res.width, res.height, lk.sharpen * Sharpen.isoScale(iso.toFloat()), lk.sharpenRadius)
+                            ShotPicture.crop(ShotPicture.bitmap(res.pixels, res.width, res.height, j.p3), j.frameRatio)
+                        }
+                        out.outputStream().use { bm.compress(Bitmap.CompressFormat.JPEG, j.quality, it) }; bm.recycle()
+                    }
+                } }
+            }
+            return n.toDouble()
+        } finally { testShot = null; withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { tmp.deleteRecursively() } }
+    }
+
     /**
      * [video] (1.5.208, Tom: "does it test video as well?"): video mode and recording instead of photo mode; its clips are
      * deleted. Both tests open the camera both ways (RAW sensor and the phone's stream), and every line says which one ran.
@@ -963,15 +1023,24 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             powerCard?.close()
             val card = PowerCard(); powerCard = card
             var finished = false
-            val got = ArrayList<Pair<String, Double?>>()
+            val got = ArrayList<PowerTest.Line>()
+            // 1.5.212: a film look and the Standard camera look are both measured, whichever is on. Nothing of it is saved.
+            val wasId = lib.activeId; val wasLook = lib.working
+            val film = if (!wasLook.phone) wasId to wasLook else LookLibrary.FILM_LOOKS.first().let { it.id to it.recipe }
+            fun wear(id: String?, r: Recipe) {
+                if (lib.activeId == id && lib.working == r) return
+                lib.activeId = id; lib.working = r
+                // The caller opens the camera for it.
+                cameraUp = false; lookChanged(save = false)
+            }
             fun back() {
                 if (recorder != null) stopRecording()
                 renderer.bypass = wasBypass; renderer.noNr = false; camera.testNoMatch = false; camera.setViewFps(ViewRate.FULL)
             }
             /** Opens the camera with the live picture from the RAW sensor or the phone's stream, after a clip has let go of it. */
-            fun view(raw: Boolean, mode: VideoMode? = null) {
-                back(); camera.testRaw = raw; testMode = mode
-                glView.queueEvent { runOnUiThread { if (powerTest != null) { reopenCamera(); viewWatch.arm(android.os.SystemClock.uptimeMillis()) } } }
+            fun view(raw: Boolean, mode: VideoMode? = null, phone: Boolean = false, neg: Boolean = false) {
+                back(); camera.testRaw = raw; testMode = mode; testNeg = neg
+                glView.queueEvent { runOnUiThread { if (powerTest != null) { if (phone) LookLibrary.PHONE_ENTRY.let { wear(it.id, it.recipe) } else wear(film.first, film.second); reopenCamera(); viewWatch.arm(android.os.SystemClock.uptimeMillis()) } } }
             }
             try {
                 // The photos waiting are developed first.
@@ -982,6 +1051,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                     delay(1000)
                 }
                 h0 = heat()
+                camera.flashMode = "off"
                 val open = PowerTest.OPEN_MS
                 val off = PowerTest.Step("camera off, screen on") { back(); cameraUp = false; viewWatch.disarm(); camera.close() }
                 val set = if (video) videoMode() else null
@@ -992,22 +1062,37 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 val steps = if (video) {
                     val raw = prefs.getString("videoSource", "raw") != "phone"
                     val runs = if (set != null && small == null && camera.rawVideoFits(set)) listOf(set to raw, set to !raw)
-                        else listOfNotNull(set?.let { it to false }, small?.let { it to false }, small?.let { it to true })
-                    runs.flatMap { (m, r) -> listOf(
+                        else listOfNotNull(set?.let { it to false }, small?.let { it to true })
+                    val std = runs.firstOrNull()?.first?.let { m -> listOf(
+                        PowerTest.Step("${m.label} video mode, Standard camera", open) { view(false, m, phone = true) },
+                        PowerTest.Step("${m.label} recording, Standard camera") { back(); startRecording(askMic = false) },
+                    ) }.orEmpty()
+                    val hd = modes.firstOrNull { it.w == 1920 && it.h == 1080 && it.fps == (set?.fps ?: 30) && camera.rawVideoFits(it) } ?: modes.firstOrNull { it.w == 1920 && it.h == 1080 && camera.rawVideoFits(it) }
+                    runs.flatMapIndexed { i, (m, r) -> listOfNotNull(
                         PowerTest.Step("${m.label} video mode", open) { view(r, m) },
                         PowerTest.Step("${m.label} recording") { back(); startRecording(askMic = false) },
-                    ) } + listOfNotNull(
+                        // How much of a recording is the film, and how much the camera and the encoder.
+                        if (i == 0) PowerTest.Step("${m.label} recording without the film") { back(); renderer.bypass = true
+                            // The clip before it must be finished first: the phone may not have two 4K encoders.
+                            glView.postDelayed({ if (powerTest != null) startRecording(askMic = false) }, 1500L) } else null,
+                    ) } + std + listOfNotNull(
+                        // 1.5.212 (Tom: are development cycles counted?): the RAW negative, filmed and developed.
+                        hd?.let { m -> PowerTest.Step("${m.label} HEVC + RAW video mode", open) { view(false, m, neg = true) } },
+                        hd?.let { m -> PowerTest.Step("${m.label} HEVC + RAW recording") { back(); startRecording(askMic = false) } },
+                        hd?.let { PowerTest.Step("developing that RAW clip, camera off", work = PowerTest.Work(30_000L, "minute of clip") { testDevelop() }) { back(); cameraUp = false; viewWatch.disarm(); camera.close() } },
                         // Drift of the phone itself, as in the photo test.
                         runs.firstOrNull()?.let { (m, r) -> PowerTest.Step("${m.label} video mode, once more", open) { view(r, m) } },
                         off,
                     )
                 } else listOf(
                     PowerTest.Step("live picture", open) { view(false) },
+                    PowerTest.Step("a photo with ${baseById(film.second.base).name}", work = PowerTest.Work(25_000L, "photo") { testPhotos(1) }) { back() },
                     PowerTest.Step("15 fps") { back(); camera.setViewFps(ViewRate.SLOW, sensor = true) },
-                    PowerTest.Step("without comparing to the RAW") { back(); camera.testNoMatch = true },
                     PowerTest.Step("without noise cleaning") { back(); renderer.noNr = true },
                     PowerTest.Step("without noise cleaning and film") { back(); renderer.bypass = true },
                     PowerTest.Step("live picture from the RAW sensor", open) { view(true) },
+                    PowerTest.Step("live picture, Standard camera", open) { view(false, phone = true) },
+                    PowerTest.Step("photos, Standard camera", work = PowerTest.Work(8_000L, "photo") { testPhotos(3) }) { back() },
                     // Drift of the phone itself: the first and this one should agree.
                     PowerTest.Step("live picture, once more", open) { view(false) },
                     off,
@@ -1015,7 +1100,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 val done = ArrayList<PowerTest.Step>()
                 val total = PowerTest.length(steps); var spent = 0L
                 val state = { if (!cameraUp) "" else camera.source + (recorder?.let { ", clip has ${Math.round(it.fileRate)} a second, film drawn at ${renderer.videoPercent} %" } ?: "") }
-                val r = PowerTest.run(steps.map { s -> PowerTest.Step(s.name, s.settle) { done += s; s.on() } }, { powerLog.now() }, { renderer.framesDrawn }, state, wait = { ms ->
+                val r = PowerTest.run(steps.map { s -> PowerTest.Step(s.name, s.settle, s.work) { done += s; s.on() } }, { powerLog.now() }, { renderer.framesDrawn }, state, wait = { ms ->
                     var left = ms
                     while (left > 0) {
                         card.show("Battery test ${done.size} of ${steps.size}: don't touch the phone", spent.toFloat() / total)
@@ -1027,7 +1112,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 finished = true
                 card.result(powerLog.test(video))
             } finally {
-                back(); camera.testRaw = null; testMode = null
+                back(); camera.testRaw = null; testMode = null; testNeg = false; testShot = null
+                testNegClip?.let { d -> testNegClip = null; DevelopJobs.scope.launch(Dispatchers.IO) { kotlinx.coroutines.withTimeoutOrNull(15_000L) { d.await() }?.let { dropNegative(it) } } }
+                wear(wasId, wasLook); syncFlash()
                 powerTest = null
                 if (!finished) { card.close(); flash("Battery test stopped") }
                 if (store.videoOn != wasVideo) { setVideo(wasVideo); closeMenu() }
@@ -1466,7 +1553,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         if (shot.warm == null && !screenLit && !shot.flashLit) shot.warm = renderer.autoWarm
         // 1.5.7: centre/spot metering as on screen (the photo is metered over the whole frame, then shifted by this).
         shot.meterBias = renderer.meterBias
-        if (store.creative == "multi" && !store.videoOn && burstLeft == 0 && multiAdd(shot)) return
+        if (testShot == null && store.creative == "multi" && !store.videoOn && burstLeft == 0 && multiAdd(shot)) return
         // 1.5.148: the look that was on at the press, also if it was changed while the camera delivered the photo.
         val pressed = presses.remove(shot.press)
         if (pressed != null) shot.stamp = pressed.stamp
@@ -1493,6 +1580,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         shot.raw?.let { if (it.data.isNotEmpty()) rawBytes = it.data.size * 2L }
         // 1.5.195: only the first photos of the queue keep the viewfinder copy that trains the preview.
         if (pending >= DevelopJobs.PIPELINE) { shot.previewGrab?.recycle(); shot.previewGrab = null }
+        testShot?.let { t ->
+            testShot = null; shot.previewGrab?.recycle(); shot.previewGrab = null; updateBusy()
+            t.complete(ShotStore.Job(shot, recipe, name, lk, Math.round(lk.ev * 3f), saveOrig, keepDng, saveSample, opts.p3, opts.quality, opts.calKey, opts.frameRatio, opts.cond!!)); return
+        }
         pending++
         updateBusy()
         // 1.5.125 (Tom: "Development failed: job was cancelled"): development ran in the screen's own scope, so anything
@@ -5553,13 +5644,16 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     /** What the camera needs for video, or null in photo mode (or if this camera can't record). */
     /** 1.5.209, battery test: this mode instead of the one that is set. */
     private var testMode: VideoMode? = null
+    /** 1.5.212, battery test: with a RAW negative, whatever codec is set; and the clip that came of it. */
+    private var testNeg = false
+    private var testNegClip: CompletableDeferred<Pair<Uri?, String>>? = null
     private fun videoSetup(): CameraController.VideoSetup? {
         if (!store.videoOn) return null
         val caps = VideoCaps.get(this, front, lens?.id)
         // 1.5.76: switched cameras while recording: the nearest mode to the clip's own (same shape and speed).
         val mode = testMode ?: recMode?.let { VideoPlan.switchMode(it, caps.modes) } ?: VideoPlan.resolve(store.videoMode, caps.modes) ?: return null
         // 1.5.27: no electronic stabilisation with the RAW negative (it would steady the preview but not the RAW frames).
-        val neg = store.videoNegative && !front && !mode.highSpeed && powerTest == null
+        val neg = (if (powerTest == null) store.videoNegative else testNeg) && !front && !mode.highSpeed
         // 1.5.149 (Tom: "just have the standard video processing besides the raw"): with the Standard camera look the phone's
         // own stabilisation, noise reduction and exposure make the clip; the RAW negative beside it is unchanged.
         val phone = camera.phoneWanted
@@ -5825,9 +5919,12 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         val chars = camera.characteristics
         if (vs.negative && rawSize != null && chars != null) {
             val filmOk = java.util.concurrent.atomic.AtomicBoolean(false)
-            val nr = NegativeRecorder(this, vs.mode.fps, store.videoAudio && micOk, VideoPlan.orientationHint(deviceOrientation), chars, camera.fNumber,
+            val test = if (powerTest != null) CompletableDeferred<Pair<Uri?, String>>().also { testNegClip = it } else null
+            lateinit var nr: NegativeRecorder
+            nr = NegativeRecorder(this, vs.mode.fps, store.videoAudio && micOk, VideoPlan.orientationHint(deviceOrientation), chars, camera.fNumber,
                 rawSize.width, rawSize.height) { uri, err ->
                 // 1.5.94 (Tom: the thumbnail played the ungraded negative): with a film clip alongside, the thumbnail shows the film clip.
+                if (test != null) { test.complete(uri to nr.video.displayName); updateBusy(); return@NegativeRecorder }
                 countNegatives()
                 if (filmOk.get()) { if (uri == null) flash("RAW negative: ${err ?: "not saved"}"); updateBusy() } else onVideoSaved(uri, err)
             }
@@ -5844,7 +5941,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             camera.setNegative(nr)
             // 1.5.41 "HEVC + RAW" (1.5.43 also H.264 + RAW), like JPEG + RAW: also the clip with the look, 1080p in the chosen codec, cut to the negative's 16:9 band.
             val film = VideoRecorder(this, VideoMode(1920, 1080, vs.mode.fps), store.videoCodec == "hevc", store.videoQuality, store.videoAudio && micOk, false,
-                VideoPlan.orientationHint(deviceOrientation)) { uri, err -> if (uri == null) filmOk.set(false); onVideoSaved(uri, err) }
+                VideoPlan.orientationHint(deviceOrientation), keep = test == null) { uri, err -> if (test != null) return@VideoRecorder; if (uri == null) filmOk.set(false); onVideoSaved(uri, err) }
             try {
                 film.start()
                 filmCopy = film

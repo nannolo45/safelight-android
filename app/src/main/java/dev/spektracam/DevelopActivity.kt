@@ -74,14 +74,7 @@ class DevelopActivity : ComponentActivity() {
         view.preserveEGLContextOnPause = true
         view.setRenderer(renderer)
         view.renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
-        renderer.calibration = Calibration.identity()
-        renderer.autoWbOn = false
-        renderer.ownWb = true
-        renderer.rotateCw = true
-        renderer.ownNr = true
-        renderer.nrBoost = 2.2f
-        renderer.devTnr = FilmRenderer.DEV_TNR_K
-        renderer.meterMode = "average"
+        renderer.forNegatives(!Store(this).videoGrain)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
