@@ -15,3 +15,11 @@ To ship a build: bump `versionCode`/`versionName` (and `MainActivity.VERSION`), 
 ## Build locally
 
 `./gradlew :app:assembleRelease` with an Android SDK (compileSdk 35) in `local.properties`.
+
+## The computer app (`desktop/`)
+
+Develops the phone's photos on Windows, Mac or Linux over a shared NAS folder. It is a separate Gradle build that compiles the phone's own developing files (the list `engine` in `desktop/build.gradle.kts`), so both give the same picture. None of those files may use Android beyond the small stand-ins in `desktop/src/main/kotlin/stub`.
+
+- Run: `cd desktop && gradle run` (Java 21). Tests: `gradle test`. Without a window: `Safelight --once <folder>`.
+- The folder's layout is in `WorkFolder.kt`, the settings file that travels with each photo in `ComputerJob.kt`.
+- `.github/workflows/desktop-release.yml` builds the installers and publishes them as release `desktop-<versionName>` when something the computer app is made of changed.
