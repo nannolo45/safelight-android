@@ -1,5 +1,5 @@
-Safelight 1.5.209
+Safelight 1.5.210
 
-- 4K clips lost frames: about 15 of 24 a second were recorded in your battery test. The film look in clips is now much cheaper to compute.
-- If the phone still can't keep up, the film is drawn a little smaller and enlarged to the clip's size, so the motion stays smooth. Camera info says how many frames the last clip lost.
-- The video battery test now measures the RAW sensor too, in 1080p when the chosen format is too large for it.
+- Video from the RAW sensor (1080p and 2K) stood still on phones like yours: the camera sent no RAW frames next to a 16:9 stream. It now gets a 4:3 one. If no RAW frames come anyway, the phone's stream takes over after a few seconds.
+- 4K clips: frames that waited during a slow moment are now all recorded, and the film goes back to a larger size when the phone keeps up.
+- The video battery test counts the frames in the recorded clip itself, and measures its first step once more at the end.
