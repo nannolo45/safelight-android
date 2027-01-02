@@ -715,6 +715,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             "With + RAW as the video codec, RAW videos wait in a bar on the video picture. Develop now develops them with the look you filmed with; Lab lets you choose another.",
             target = { findViewById(R.id.thumb) }, part = pLook, key = "quickVideo")
 
+        steps += ShootTour.Step("Your gallery",
+            "Tap your last photo: swipe sideways through your shots, up and down through the looks of one shot. Hold two looks against each other, develop a new one, or open all files of a shot. Safelight Gallery also has its own icon on the home screen.",
+            target = { findViewById(R.id.thumb) }, part = pLook, key = "gallery")
+
         steps += ShootTour.Step("Zoom into the grain",
             "Go from your photo down to its film crystals, then turn them in 3D. It is heavy work for the phone, so it is off: switch it on in Settings › Photo › Development, then hold your last photo.",
             target = { findViewById(R.id.thumb) }, part = pLook, key = "grainZoom")
@@ -6130,18 +6134,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     }
     private var thumbGen = 0
 
-    /**
-     * 1.5.94 (Tom: the system video player only knew the newest clip, no scrolling to older ones): open with the
-     * camera "review" action, which galleries (ColorOS Photos, Google Photos) answer with their own viewer that swipes
-     * through the folder; plain ACTION_VIEW opens a lone player. Falls back to ACTION_VIEW where nothing answers it.
-     */
-    private fun openInGallery(uri: Uri) {
-        val type = contentResolver.getType(uri)
-        val review = Intent("com.android.camera.action.REVIEW").setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        try { startActivity(review); return } catch (e: android.content.ActivityNotFoundException) { Log.i(TAG, "no REVIEW handler") }
-        try { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
-        catch (e: Exception) { flash("No app can open this file") }
-    }
+    /** 1.5.213: Safelight's own gallery, on this photo or video (1.5.94: the phone's gallery through REVIEW). */
+    private fun openInGallery(uri: Uri) = startActivity(Intent(this, GalleryViewActivity::class.java).setData(uri))
 
     private fun onVideoSaved(uri: Uri?, error: String?) {
         updateBusy()

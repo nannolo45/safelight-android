@@ -67,6 +67,8 @@ object WhatsNew {
         "photoLab" to 293,
         // 1.5.211: RAW videos developed from the shoot screen.
         "quickVideo" to 297,
+        // 1.5.213: Safelight's own gallery.
+        "gallery" to 299,
     ) + LOOKS_SINCE.map { (name, l) -> LOOK + name to l.first }
 
     fun since(key: String) = STEPS[key] ?: 0

@@ -2001,3 +2001,82 @@ TEST BATTERY, VIDEO (3 MIN)	ТЕСТ БАТАРЕИ, ВИДЕО (3 МИН)
 {0} RAW videos developed: they're in your gallery	Проявлено RAW-видео: {0}. Они в галерее
 Quick develop for RAW videos	Быстрая проявка RAW-видео
 With + RAW as the video codec, RAW videos wait in a bar on the video picture. Develop now develops them with the look you filmed with; Lab lets you choose another.	С кодеком видео + RAW RAW-видео ждут на полосе поверх картинки. «Проявить сейчас» берёт стиль, с которым вы снимали; в «Лаборатории» можно выбрать другой.
+# 1.5.213: the gallery
+1 chosen	Выбран 1
+{0} chosen	Выбрано: {0}
+1 day left	Остался 1 день
+{0} days left	Осталось {0} {0#день|дня|дней}
+1 file	1 файл
+{0} files	{0} {0#файл|файла|файлов}
+1 shot	1 снимок
+{0} shots	{0} {0#снимок|снимка|снимков}
+All photos	Все снимки
+Back in the gallery	Снова в галерее
+Bin	Корзина
+Choose	Выбрать
+Compare	Сравнить
+Cover	Обложка
+Delete for good	Удалить навсегда
+Delete for good?	Удалить навсегда?
+Delete only this one: {0}	Удалить только это: {0}
+Delete the whole shot, {0} files	Удалить весь снимок, {0} {0#файл|файла|файлов}
+Delete without Android asking	Удалять без вопроса Android
+Details	Сведения
+Develop it now	Проявить сейчас
+Develop new look	Проявить в новом стиле
+File	Файл
+Files of this shot	Файлы этого снимка
+Film video	Плёночное видео
+Focal length	Фокусное расстояние
+Gallery	Галерея
+How it was developed	Как проявлено
+Length	Длительность
+Look, folder or date	Стиль, папка или дата
+Move to the bin: {0}	В корзину: {0}
+Moved to the bin	Перемещено в корзину
+Moved to the bin, except photos still to be developed	Перемещено в корзину, кроме ещё не проявленных фото
+No RAW was kept, so there is nothing to develop again	RAW не сохранён, проявлять заново нечего
+No shots with a RAW yet	Пока нет снимков с RAW
+No videos yet	Пока нет видео
+Not available on this phone	Недоступно на этом телефоне
+Not ticked	Не отмечено
+Nothing found	Ничего не найдено
+One frame back	На кадр назад
+One frame on	На кадр вперёд
+One moment…	Одну секунду…
+Open in another app	Открыть в другом приложении
+Other apps	Другие приложения
+Pause	Пауза
+Phone's own picture	Снимок телефона
+Photos and videos from other apps show here once you allow it.	Фото и видео других приложений появятся здесь, когда вы это разрешите.
+Photos still to be developed can't be deleted here	Ещё не проявленные фото нельзя удалить здесь
+Picture at {0}	Кадр на {0}
+Picture saved to Pictures/Safelight	Кадр сохранён в Pictures/Safelight
+Place in the video	Место в видео
+Put back	Вернуть
+RAW kept	С RAW
+RAW video	RAW-видео
+Repeat	Повтор
+Save this frame	Сохранить кадр
+Single frames	Отдельные кадры
+Size	Размер
+Stop choosing	Завершить выбор
+Taken	Снято
+The bin is empty	Корзина пуста
+The picture couldn't be saved	Не удалось сохранить кадр
+This file can't be opened	Не удаётся открыть этот файл
+This file can't be shown	Не удаётся показать этот файл
+This is now the shot's cover	Теперь это обложка снимка
+This video can't be played here	Это видео нельзя воспроизвести здесь
+Tick files to share them or move them to the bin.	Отметьте файлы, чтобы поделиться ими или убрать в корзину.
+Ticked	Отмечено
+Today	Сегодня
+Too many files to share at once	Слишком много файлов за один раз
+Use as cover	Сделать обложкой
+Without the RAW no new look can be developed from this shot.	Без RAW этот снимок нельзя проявить в новом стиле.
+Yesterday	Вчера
+chosen	выбрано
+needed for new looks	нужен для новых стилей
+{0} files, {1}. They can't be brought back.	{0} {0#файл|файла|файлов}, {1}. Вернуть их будет нельзя.
+Your gallery	Ваша галерея
+Tap your last photo: swipe sideways through your shots, up and down through the looks of one shot. Hold two looks against each other, develop a new one, or open all files of a shot. Safelight Gallery also has its own icon on the home screen.	Нажмите на последнее фото: листайте вбок по снимкам, вверх и вниз по стилям одного снимка. Сравните два стиля, проявите новый или откройте все файлы снимка. У Safelight Gallery есть и своя иконка на главном экране.

@@ -367,7 +367,10 @@ class DevelopPhotosActivity : ComponentActivity() {
     private fun loadItems() {
         lifecycleScope.launch {
             items = withContext(Dispatchers.IO) { if (tab == WAITING) waiting() else PhotoRedevelop.list(this@DevelopPhotosActivity).map { Pic(null, it) } }
-            if (items.isEmpty()) emptyPage() else show(items[0])
+            // 1.5.213: photos chosen in the gallery: ticked when there are several, and the first one shown big.
+            val asked = intent.getStringArrayListExtra(EXTRA_STAMPS).orEmpty().let { a -> items.filter { p -> a.any { it in p.name } } }
+            if (asked.size > 1) { picked.addAll(asked); shown = maxOf(shown, items.indexOf(asked.last()) + 1) }
+            if (items.isEmpty()) emptyPage() else show(asked.firstOrNull() ?: items[0])
             buildGrid(); updateButtons(); freshProofs()
         }
     }
@@ -746,6 +749,8 @@ class DevelopPhotosActivity : ComponentActivity() {
         const val DEVELOPED = 1
         val TABS = listOf("To develop", "Developed", "Videos")
         const val EXTRA_TAB = "tab"
+        /** Date and time of the photos to open with, as in their file names. */
+        const val EXTRA_STAMPS = "stamps"
         /** Custom white balance before its Kelvin is set (not one of the presets' values). */
         private val CUSTOM = PhotoRedevelop.Wb(PhotoRedevelop.Wb.KELVIN, 5200)
     }

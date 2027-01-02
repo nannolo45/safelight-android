@@ -12,7 +12,9 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -242,7 +244,7 @@ class DevelopActivity : ComponentActivity() {
     private fun loadClips() {
         val out = NegativeLook.clips(this)
         clips = out
-        if (clip == null) take(out.firstOrNull())
+        if (clip == null) take(out.firstOrNull { it.name == intent.getStringExtra(EXTRA_CLIP) } ?: out.firstOrNull())
         buildClips()
         status.text = if (out.isEmpty()) "No RAW videos yet. Choose Settings › Video › Codec › HEVC + RAW or H.264 + RAW, then record." else "Tap a clip, choose a look, then Play or Develop."
     }
@@ -295,7 +297,7 @@ class DevelopActivity : ComponentActivity() {
                 }
             }
         } finally { setBusy(false, develop); progress.visibility = View.GONE }
-        if (develop && res.done && res.uri != null) NegativeLook.developed(this, c.name)
+        if (develop && res.done && res.uri != null) withContext(Dispatchers.IO) { NegativeLook.developed(this@DevelopActivity, c.name, res.uri) }
         // A quick development that didn't get to the end leaves no half clip behind; the negative goes on waiting.
         if (quick != null && !res.done && res.uri != null) try { contentResolver.delete(res.uri, null, null) } catch (e: Exception) { Log.w(TAG, "half clip", e) }
         status.text = when {
@@ -313,5 +315,7 @@ class DevelopActivity : ComponentActivity() {
         private const val TAG = "DevelopActivity"
         /** Start developing every waiting clip with the look it was filmed with. */
         const val EXTRA_QUICK = "quick"
+        /** 1.5.213: the gallery opens the page on this clip (its file name). */
+        const val EXTRA_CLIP = "clip"
     }
 }
