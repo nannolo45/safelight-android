@@ -1048,11 +1048,14 @@ class FilmRenderer(
 
         // Recording: the look is drawn once, at the video's full size (upright, portrait), into an offscreen texture;
         // that is copied into the encoder (turned to landscape) and, scaled down with the focus aids, to the screen.
-        ensureVideoTarget(imgW, imgH)
         // 1.5.122 (frame averaging, from the Unspektrawesome review): r.blend camera frames are averaged into each
         // recorded one (running mean with a constant blend alpha), stamped with the group's first frame.
         val n = r.blend.coerceAtLeast(1)
         val k = (blendIdx % n).toInt()
+        // 1.5.209: the film is drawn smaller when it would cost the clip frames (VideoLoad); not in the middle of a blend.
+        load?.frame(st.timestamp, exposureNs())
+        if (k == 0) videoScale = load?.scale ?: 1f
+        ensureVideoTarget(Math.round(imgW * videoScale / 2) * 2, Math.round(imgH * videoScale / 2) * 2)
         drawLook(texelX, texelY, aids = false) {
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, videoFbo)
             GLES30.glViewport(0, 0, videoW, videoH)
@@ -1234,7 +1237,7 @@ class FilmRenderer(
         val sharpScale = maxOf(0.6f, lk.sharpenRadius * bufferW / FULL_WIDTH)
         GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uSharp"), lk.sharpen * 0.6f)
         GLES30.glUniform2f(GLES30.glGetUniformLocation(program, "uSharpStep"), sharpScale / bufferW, sharpScale / bufferH)
-        GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uGrainCell"), lk.grainSize)
+        GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uGrainCell"), if (rec != null) maxOf(1f, lk.grainSize * videoScale) else lk.grainSize)
         // 1.5.192: photo viewfinder: the grain as the shrunk photo shows it. Video keeps one grain per pixel of the clip.
         val pg2 = if (clipGrain || rec != null) null else previewGrainFor(lk)
         GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uShrunk"), if (pg2 != null) 1 else 0)
@@ -1279,6 +1282,21 @@ class FilmRenderer(
     private var blitProgram = 0
     private var videoFbo = 0
     private var videoTex = 0
+    /** 1.5.209: set by the camera screen: clips may draw the film smaller to keep every frame, and remember by how much. Null (Develop): never. */
+    @Volatile var loadPrefs: android.content.SharedPreferences? = null
+    /** Exposure time of the newest frame, ns. */
+    @Volatile var exposureNs: () -> Long = { 0L }
+    private var load: VideoLoad? = null
+    private var loadKey = ""
+    @Volatile private var videoScale = 1f
+    /** What the clip that runs, or the last one, drew; for Camera info and the battery test. */
+    val loadDiag get() = load.let { l -> "film drawn at ${Math.round(videoScale * 100)} %" + if (l != null) ", ${l.frames} frames, ${l.lost} lost" else "" }
+    val videoPercent get() = Math.round(videoScale * 100)
+    /** What makes drawing the film heavy: the next clip like this starts where this one ended up. */
+    private fun loadKey(m: VideoMode): String {
+        val lk = effLook()
+        return "vload209_${m.id}_" + listOf(lutTwo, lk.edge > 0f, lk.halation > 0.001f, lk.sharpen > 0f, !noGrain && lk.grain > 0.001f, lk.mixOn, rawInput).joinToString("") { if (it) "1" else "0" } + diffuse.count { it.on }
+    }
     private var videoW = 0
     private var videoH = 0
     /** While recording, the film exposure moves slowly; with manual exposure or AE lock it stays put. */
@@ -1330,6 +1348,10 @@ class FilmRenderer(
         encSurface = surf
         rec = r
         blendIdx = 0L
+        val p = loadPrefs
+        loadKey = loadKey(r.mode)
+        load = if (p != null) VideoLoad(r.mode.fps, p.getFloat(loadKey, 1f)) else null
+        videoScale = load?.scale ?: 1f
         // Don't let the display's refresh hold back the encoder (matters at 60 fps and above).
         EGL14.eglSwapInterval(dpy, 0)
         return true
@@ -1341,6 +1363,7 @@ class FilmRenderer(
         if (encSurface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(dpy, encSurface)
         encSurface = EGL14.EGL_NO_SURFACE
         rec = null
+        load?.let { l -> if (l.frames > l.fpsWorth) loadPrefs?.edit()?.putFloat(loadKey, l.keep())?.apply() }
         EGL14.eglSwapInterval(dpy, 1)
         if (videoTex != 0) {
             GLES30.glDeleteTextures(1, intArrayOf(videoTex), 0); GLES30.glDeleteFramebuffers(1, intArrayOf(videoFbo), 0)
@@ -2215,7 +2238,7 @@ uniform float uGrainCell;
 uniform int uShrunk;
 uniform highp sampler2D uNoise;
 const float NOISE_SIZE = 512.0; // = NoiseTex.SIZE
-// Triangular dither of +-1 for the viewfinder (clips keep [tri]).
+// Triangular dither of +-1; from the tile in clips too since 1.5.209.
 vec3 triTile(ivec2 a, ivec2 b) {
     ivec2 p = ivec2(gl_FragCoord.xy);
     return texelFetch(uNoise, (p + a) & 511, 0).rgb + texelFetch(uNoise, (p + b) & 511, 0).gba - 1.0;
@@ -2250,19 +2273,8 @@ const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
 const float DITHER_IN = 1.0; // = Developer.DITHER_IN
 // 1.1.8: triangular dither of ±1 step of 8 bits, independent per channel, so dark smooth gradients don't break
 // into coloured bands when the screen (or the video encoder) rounds to 8 bits. Same as the photo's (Developer.dither).
-uint dhash(uvec2 p, uint ch) {
-    uint h = p.x * 1664525u + p.y * 1013904223u + ch * 2654435761u;
-    h ^= h >> 16u; h *= 2246822519u; h ^= h >> 13u; h *= 3266489917u; h ^= h >> 16u;
-    return h;
-}
-float tri(uvec2 p, uint ch) {
-    uint h = dhash(p, ch);
-    return float(h & 65535u) / 65536.0 + float(h >> 16u) / 65536.0 - 1.0;
-}
 vec3 dither(vec3 o) {
-    if (uShrunk == 1) return o + triTile(ivec2(0, 0), ivec2(171, 293)) / 255.0;
-    uvec2 p = uvec2(gl_FragCoord.xy);
-    return o + vec3(tri(p, 0u), tri(p, 1u), tri(p, 2u)) / 255.0;
+    return o + triTile(ivec2(0, 0), ivec2(171, 293)) / 255.0;
 }
 vec3 dec(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
 uniform sampler2D uDec;
@@ -2276,9 +2288,7 @@ vec3 camSrgb(vec3 c) {
 vec3 camLin(vec3 c) { return dec(camSrgb(c)); }
 vec3 inDither(vec3 c) {
     if (uNoDither == 1) return c;
-    if (uShrunk == 1) return clamp(c + triTile(ivec2(89, 401), ivec2(347, 67)) * (DITHER_IN / 255.0), 0.0, 1.0);
-    uvec2 p = uvec2(gl_FragCoord.xy) + uvec2(7u, 3u);
-    return clamp(c + vec3(tri(p, 3u), tri(p, 4u), tri(p, 5u)) * (DITHER_IN / 255.0), 0.0, 1.0);
+    return clamp(c + triTile(ivec2(89, 401), ivec2(347, 67)) * (DITHER_IN / 255.0), 0.0, 1.0);
 }
 float hueOf(vec3 c) {
     float mx = max(c.r, max(c.g, c.b));
@@ -2320,18 +2330,8 @@ vec3 contrastFn(vec3 v, float k) {
     vec3 inv = 0.5 - sin(asin(1.0 - 2.0 * v) / 3.0);
     return v + (inv - v) * (-k);
 }
-float hash(vec2 p) {
-    p = fract(p * vec2(443.897, 441.423) + uSeed);
-    p += dot(p, p.yx + 19.19);
-    return fract((p.x + p.y) * p.x);
-}
 float camLuma(vec2 p) { return dot(cam(p), LUM); }
 vec3 printOf(vec3 d) { return texture(uLut2, (clamp(d, 0.0, 1.0) * (uN - 1.0) + 0.5) / uN).rgb; }
-float vnoise(vec2 p, float s) {
-    vec2 i = floor(p); vec2 t = fract(p);
-    float a = hash(i + s), b = hash(i + vec2(1.0, 0.0) + s), c = hash(i + vec2(0.0, 1.0) + s), d = hash(i + vec2(1.0) + s);
-    return mix(mix(a, b, t.x), mix(c, d, t.x), t.y) - 0.5;
-}
 // 1.3.13: grain in the negative's density (between the two LUTs), sized from the print's local slope so the picture's
 // grain is about even across tones and fades where the print saturates. Same rule as LookProcessor (Look.GRAIN_T).
 // uGrain = grain × GRAIN_T here. uShrunk: the photo viewfinder (PreviewGrain); otherwise one grain cell per pixel (clips).
@@ -2344,6 +2344,11 @@ vec3 shrunkGrain(vec2 p) {
     if (uGrainAmps.y > 0.0) n += uGrainAmps.y * (texture(uNoise, p / (uGrainCells.y * NOISE_SIZE) + o.yx + 0.29).g - 0.5);
     return vec3(n) + uGrainAmps.z * (texture(uNoise, p / (uGrainCells.z * NOISE_SIZE) + o + 0.53).rgb - 0.5);
 }
+// 1.5.209: a clip's grain, one cell per pixel, from the tile as well: independent values per cell (r; gba for colour).
+ivec2 clipCell() { return ivec2(floor(gl_FragCoord.xy / uGrainCell)); }
+vec4 clipNoise(ivec2 q) {
+    return texelFetch(uNoise, (q + ivec2(fract(uSeed * 7.31) * NOISE_SIZE, fract(uSeed * 3.77) * NOISE_SIZE)) & 511, 0) - 0.5;
+}
 vec3 filmGrain(vec3 d) {
     float y0 = dot(printOf(d), LUM);
     float y1 = dot(printOf(d + 0.01), LUM);
@@ -2352,10 +2357,10 @@ vec3 filmGrain(vec3 d) {
     vec3 k = uCrystal == 1 ? crystalAt(d) : vec3(1.0);
     if (uShrunk == 1) return d + uGrain / slope * uLayerGrain * k * shrunkGrain(grainAt());
     float sig = uGrain / slope / 0.3266;
-    vec2 q = floor(gl_FragCoord.xy / uGrainCell);
-    float n = (hash(q) - 0.5) + 0.6 * vnoise(q / 2.3, 5.0);
-    vec3 c = vec3(hash(q + 17.0), hash(q + 41.0), hash(q + 73.0)) - 0.5;
-    return d + sig * uLayerGrain * k * (vec3(n) + 0.35 * c);
+    ivec2 q = clipCell();
+    vec4 h = clipNoise(q);
+    float n = h.r + 0.6 * (texture(uNoise, vec2(q) / (2.3 * NOISE_SIZE) + vec2(fract(uSeed * 5.17), fract(uSeed * 9.43))).g - 0.5);
+    return d + sig * uLayerGrain * k * (vec3(n) + 0.35 * h.gba);
 }
 // Preview-only aids: focus peaking (Sobel on the camera's luma) and clipping stripes. Never in photos.
 vec3 aids(vec3 o) {
@@ -2549,8 +2554,9 @@ void main() {
     }
     if (uSharp > 0.0) {
         float yc = dot(c, LUM);
-        float yb = 0.25 * (dot(cam(vRaw + vec2(uSharpStep.x, 0.0)), LUM) + dot(cam(vRaw - vec2(uSharpStep.x, 0.0)), LUM)
-                         + dot(cam(vRaw + vec2(0.0, uSharpStep.y)), LUM) + dot(cam(vRaw - vec2(0.0, uSharpStep.y)), LUM));
+        // 1.5.209: the neighbours' mean goes through the camera's curve once, not each of them.
+        float yb = dot(camSrgb(0.25 * (camRaw(vRaw + vec2(uSharpStep.x, 0.0)) + camRaw(vRaw - vec2(uSharpStep.x, 0.0))
+                                     + camRaw(vRaw + vec2(0.0, uSharpStep.y)) + camRaw(vRaw - vec2(0.0, uSharpStep.y)))), LUM);
         float dd = yc - yb;
         float ramp = clamp((abs(dd) - 0.0059) / 0.0059, 0.0, 1.0);
         f += vec3(dd * uSharp * ramp);
@@ -2560,9 +2566,8 @@ void main() {
         float w = (0.15 + 3.4 * y * (1.0 - y)) * uGrain;
         if (uShrunk == 1) f += w * shrunkGrain(grainAt());
         else {
-            vec2 q = floor(gl_FragCoord.xy / uGrainCell);
-            float n = (hash(q) - 0.5) * 0.8;
-            f += w * (vec3(n) + (vec3(hash(q + 17.0), hash(q + 41.0), hash(q + 73.0)) - 0.5) * 0.35);
+            vec4 h = clipNoise(clipCell());
+            f += w * (vec3(h.r * 0.8) + h.gba * 0.35);
         }
     }
     // 1.5.149: manual exposure on the phone's own picture (strength 0).

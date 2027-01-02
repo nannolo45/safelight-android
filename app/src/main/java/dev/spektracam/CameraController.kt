@@ -848,8 +848,8 @@ class CameraController(private val context: Context, private val listener: Liste
             // 1.5.122 (Tom: no Oppo processing anywhere): video too, up to 30 fps and the binned RAW's size, unless the
             // RAW negative recorder already takes the RAW stream.
             val rawMax = map.getOutputSizes(ImageFormat.RAW_SENSOR)?.maxByOrNull { it.width * it.height }
-            val rawVideo = vs != null && rawVideoWanted && negReader == null && !vs.mode.highSpeed && vs.mode.fps <= 30 &&
-                rawMax != null && maxOf(vs.mode.w, vs.mode.h) <= rawMax.width / 2 && minOf(vs.mode.w, vs.mode.h) <= rawMax.height / 2
+            val rawVideo = vs != null && rawVideoWanted && negReader == null &&
+                rawMax != null && VideoPlan.rawFits(vs.mode, rawMax.width, rawMax.height)
             val viewRaw = if (rawViewWanted && (vs == null || rawVideo) && !front && rawOk && manualSensor) rawMax else null
             var rv: RawViewfinder? = null
             if (viewRaw != null) {
@@ -1548,6 +1548,9 @@ class CameraController(private val context: Context, private val listener: Liste
     @Volatile var testRaw: Boolean? = null
     /** 1.5.208, battery test: the light viewfinder isn't compared with the RAW meanwhile. */
     @Volatile var testNoMatch = false
+    /** Film video in [m] can come from this camera's RAW sensor. */
+    fun rawVideoFits(m: VideoMode): Boolean = !front && !rawVideoRefused && chars?.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)?.getOutputSizes(ImageFormat.RAW_SENSOR)
+        ?.maxByOrNull { it.width * it.height }?.let { VideoPlan.rawFits(m, it.width, it.height) } == true
     /** A session is open, for photos or video. */
     val running get() = session != null
     /** Where the live picture comes from right now, as the battery log names it. */
