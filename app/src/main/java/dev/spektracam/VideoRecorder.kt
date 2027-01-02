@@ -46,6 +46,8 @@ class VideoRecorder(
     private val audioCopy: AudioCopy? = null,
     /** 1.5.122: frame averaging: this many camera frames blended into each recorded one (60 fps → 30). */
     val blend: Int = 1,
+    /** 1.5.208: false = the battery test's clip: it is deleted once finished and never shows in the gallery. */
+    private val keep: Boolean = true,
     private val onDone: (uri: Uri?, error: String?) -> Unit,
 ) {
     /** Sound to copy: its format, and a function that hands every sample (time from the clip's start) to a writer. */
@@ -297,12 +299,12 @@ class VideoRecorder(
             try { pfd?.close() } catch (_: Exception) {}
             val u = uri
             if (u != null) {
-                if (ok) context.contentResolver.update(u, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
-                if (ok) saveWav()
+                if (ok && keep) context.contentResolver.update(u, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
+                if (ok && keep) saveWav()
                 else try { context.contentResolver.delete(u, null, null) } catch (_: Exception) {}
             }
             val err = if (ok) null else error ?: "Nothing was recorded"
-            main.post { onDone(if (ok) u else null, err) }
+            main.post { onDone(if (ok && keep) u else null, err) }
             thread.quitSafely()
         }
     }
@@ -381,7 +383,7 @@ class VideoRecorder(
 
     private fun audioLoop(rec: AudioRecord, enc: MediaCodec, rate: Int, channels: Int) {
         pcmRate = rate; pcmChannels = channels
-        if (context.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getBoolean("audioWav", false)) try {
+        if (keep && context.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getBoolean("audioWav", false)) try {
             pcmFile = java.io.File(context.cacheDir, "rec_${System.nanoTime()}.pcm").also { pcm = java.io.BufferedOutputStream(java.io.FileOutputStream(it), 1 shl 16) }
         } catch (e: Exception) { Log.w(TAG, "pcm file", e) }
         val bytesPerFrame = 2 * channels

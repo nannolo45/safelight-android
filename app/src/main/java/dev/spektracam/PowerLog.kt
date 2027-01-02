@@ -29,8 +29,9 @@ class PowerLog(private val c: Context) {
     val charging get() = bm?.isCharging == true
     /** The draw right now in mA; null while charging or if the phone doesn't tell. */
     fun now(): Double? = bm?.takeIf { !it.isCharging }?.let { milliamps(it.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)) }
-    fun test(): String = c.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getString("powerTest", "") ?: ""
-    fun saveTest(text: String) = c.getSharedPreferences("spektracam", Context.MODE_PRIVATE).edit().putString("powerTest", "$version: $text").apply()
+    /** The photo test and the video one (1.5.208, Tom) each keep their last result. */
+    fun test(video: Boolean): String = c.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getString(testKey(video), "") ?: ""
+    fun saveTest(video: Boolean, text: String) = c.getSharedPreferences("spektracam", Context.MODE_PRIVATE).edit().putString(testKey(video), "$version, ${if (video) "video" else "photo"}: $text").apply()
 
     /** Also when the screen is left, so short uses count too. */
     fun save() {
@@ -45,6 +46,7 @@ class PowerLog(private val c: Context) {
     }
 
     companion object {
+        fun testKey(video: Boolean) = if (video) "powerTestVideo" else "powerTest"
         /** What the phone is doing, as Camera info lists it (1.5.199, Tom: "the log is missing video"). */
         fun doing(video: Boolean, recording: Boolean, rawVideo: Boolean, developing: Boolean, fps: Int): String = when {
             video && recording -> if (rawVideo) "recording RAW video" else "recording video"
