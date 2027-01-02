@@ -420,6 +420,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             pf.addView(uiHost, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             for (v in listOf<View>(hint, tray)) { val lp = v.layoutParams; pf.removeView(v); uiHost.addView(v, lp) }
         }
+        addVideoStrip()
 
         camera = CameraController(this, this)
         renderer = FilmRenderer(glView) { st ->
@@ -518,6 +519,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         applyAfSize()
         restoreLastThumb()
         applyDevelopLater()
+        countNegatives()
         buildPinnedBar()
         buildPad()
         buildModeSwitch()
@@ -708,6 +710,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         steps += ShootTour.Step("The lab",
             "Develop like film: with Develop later on, tap Lab beside the waiting photos. Tick some, choose their look, paper, white balance and exposure, do the same for the next ones, then develop them all in one go. Hold a photo to tick all up to it.",
             target = { findViewById(R.id.thumb) }, part = pLook, key = "photoLab")
+
+        steps += ShootTour.Step("Quick develop for RAW videos",
+            "With + RAW as the video codec, RAW videos wait in a bar on the video picture. Develop now develops them with the look you filmed with; Lab lets you choose another.",
+            target = { findViewById(R.id.thumb) }, part = pLook, key = "quickVideo")
 
         steps += ShootTour.Step("Zoom into the grain",
             "Go from your photo down to its film crystals, then turn them in 3D. It is heavy work for the phone, so it is off: switch it on in Settings › Photo › Development, then hold your last photo.",
@@ -1303,6 +1309,9 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     private var strip: DevelopStrip? = null
     private var stripCount: TextView? = null
+    /** 1.5.211 (Tom: quick develop for RAW videos, like for photos): the same strip on the lower edge of the video picture; turns with the phone. */
+    private var videoStrip: DevelopStrip? = null
+    private var negWaiting = 0
 
     /** The strip sits in the free height between the picture and the boxes; it takes no height of its own. */
     private fun addStrip() {
@@ -1317,6 +1326,25 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             t.visibility = View.GONE; t.gravity = Gravity.CENTER; t.textSize = 11f; t.typeface = Fonts.sansSemi; t.setTextColor(Ui.PAPER)
             t.background = Ui.rounded(Ui.CHIP, dp(9f).toFloat(), Ui.ACCENT, dp(1f)); t.minWidth = dp(18f); t.setPadding(dp(4f), 0, dp(4f), 0)
             (thumb.parent as FrameLayout).addView(t, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(18f), Gravity.START or Gravity.CENTER_VERTICAL).apply { marginStart = dp(36f); bottomMargin = dp(44f) })
+        }
+    }
+
+    private fun addVideoStrip() {
+        videoStrip = DevelopStrip(this).also { s ->
+            s.visibility = View.GONE; s.setBackgroundColor(0x99000000.toInt())
+            s.setOnClickListener {
+                if (recorder == null) startActivity(Intent(this, DevelopActivity::class.java).putExtra(DevelopActivity.EXTRA_QUICK, !s.labTapped))
+            }
+            // Under the hint and the menus.
+            uiHost.addView(s, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44f), Gravity.BOTTOM))
+        }
+    }
+
+    /** Looks again how many RAW videos wait to be developed. */
+    private fun countNegatives() {
+        lifecycleScope.launch {
+            negWaiting = withContext(Dispatchers.IO) { NegativeLook.waiting(this@MainActivity).size }
+            updateStrip()
         }
     }
 
@@ -1340,6 +1368,11 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         stripCount?.let {
             it.text = st.waiting.toString(); it.contentDescription = Tr.t("${st.waiting} waiting"); it.rotation = uiTarget()
             it.visibility = if (st.shown && st.waiting > 0 && !room) View.VISIBLE else View.GONE
+        }
+        videoStrip?.let {
+            val on = negWaiting > 0 && recorder == null && store.videoOn && store.videoNegative && !front
+            if (on) it.state = DevelopStrip.State(false, negWaiting, true, video = true)
+            it.visibility = if (on) View.VISIBLE else View.GONE
         }
         developing.visibility = if ((busy && !room) || (pending > 0 && !st.shown) || burstLeft > 0) View.VISIBLE else View.GONE
     }
@@ -5795,8 +5828,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val nr = NegativeRecorder(this, vs.mode.fps, store.videoAudio && micOk, VideoPlan.orientationHint(deviceOrientation), chars, camera.fNumber,
                 rawSize.width, rawSize.height) { uri, err ->
                 // 1.5.94 (Tom: the thumbnail played the ungraded negative): with a film clip alongside, the thumbnail shows the film clip.
+                countNegatives()
                 if (filmOk.get()) { if (uri == null) flash("RAW negative: ${err ?: "not saved"}"); updateBusy() } else onVideoSaved(uri, err)
             }
+            nr.shotLook = NegativeLook.now(store, lib)
             try { nr.start() } catch (e: Exception) {
                 Log.e(TAG, "negative", e)
                 prefs.edit().putString("lastVideoDiag", "RAW negative: ${e.message}\n${nr.video.diag}").apply()
@@ -5862,6 +5897,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     private fun startedRecording() {
         recStart = android.os.SystemClock.elapsedRealtime()
+        updateStrip()
         (getSystemService(POWER_SERVICE) as android.os.PowerManager).let {
             thermalStatus = it.currentThermalStatus
             noteThermal()

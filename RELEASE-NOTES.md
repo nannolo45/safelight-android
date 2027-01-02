@@ -1,5 +1,5 @@
-Safelight 1.5.210
+Safelight 1.5.211
 
-- Video from the RAW sensor (1080p and 2K) stood still on phones like yours: the camera sent no RAW frames next to a 16:9 stream. It now gets a 4:3 one. If no RAW frames come anyway, the phone's stream takes over after a few seconds.
-- 4K clips: frames that waited during a slow moment are now all recorded, and the film goes back to a larger size when the phone keeps up.
-- The video battery test counts the frames in the recorded clip itself, and measures its first step once more at the end.
+- Quick develop for RAW videos, like for photos: with HEVC + RAW or H.264 + RAW, a bar on the video picture shows how many RAW videos wait. Tap Develop now and they're developed one after another with the look you filmed with.
+- Tap Lab in the same bar to choose another look instead. Videos there start with the look they were filmed with.
+- It works for RAW videos filmed from this version on; older ones are in the lab under Videos.

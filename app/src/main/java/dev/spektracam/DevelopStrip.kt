@@ -43,8 +43,8 @@ object DevelopProgress {
  * photo is at and how many wait. With Develop later it also starts and pauses the waiting photos (a tap).
  */
 class DevelopStrip(c: Context) : View(c) {
-    /** [busy]: a photo is being developed; [waiting]: photos after it; [later]: Develop later is on; [stopping]: paused, the last photo is being finished. */
-    class State(val busy: Boolean, val waiting: Int, val later: Boolean, val stopping: Boolean = false) {
+    /** [busy]: a photo is being developed; [waiting]: photos after it; [later]: Develop later is on; [stopping]: paused, the last photo is being finished; [video] (1.5.211): RAW videos wait, not photos. */
+    class State(val busy: Boolean, val waiting: Int, val later: Boolean, val stopping: Boolean = false, val video: Boolean = false) {
         val shown get() = busy || (later && waiting > 0)
         /** What a tap does: "start", "pause" or null. */
         val action: String? get() = when {
@@ -80,7 +80,8 @@ class DevelopStrip(c: Context) : View(c) {
     private fun d(v: Float) = Ui.dp(context, v).toFloat()
 
     private fun count(n: Int) = Tr.t("$n waiting")
-    private fun left(): String = if (state.busy) Tr.t((DevelopProgress.step ?: DevelopStep.READ).label) else count(state.waiting) + if (lab) " · " + Tr.t("Lab") + " ›" else ""
+    private fun videos(n: Int) = if (n == 1) Tr.t("1 RAW video") else Tr.t("{0} RAW videos").replace("{0}", "$n")
+    private fun left(): String = if (state.video) videos(state.waiting) + " · " + Tr.t("Lab") + " ›" else if (state.busy) Tr.t((DevelopProgress.step ?: DevelopStep.READ).label) else count(state.waiting) + if (lab) " · " + Tr.t("Lab") + " ›" else ""
     private fun right(): String = when {
         state.action == "start" -> Tr.t("Develop now")
         state.waiting > 0 && state.busy -> count(state.waiting)

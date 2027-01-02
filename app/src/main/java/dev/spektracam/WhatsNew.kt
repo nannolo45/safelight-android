@@ -65,6 +65,8 @@ object WhatsNew {
         "twoFingers" to 291,
         // 1.5.207: the waiting photos in the lab.
         "photoLab" to 293,
+        // 1.5.211: RAW videos developed from the shoot screen.
+        "quickVideo" to 297,
     ) + LOOKS_SINCE.map { (name, l) -> LOOK + name to l.first }
 
     fun since(key: String) = STEPS[key] ?: 0
