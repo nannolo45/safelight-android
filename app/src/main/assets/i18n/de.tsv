@@ -2080,3 +2080,36 @@ needed for new looks	für neue Looks nötig
 {0} files, {1}. They can't be brought back.	{0} Dateien, {1}. Sie lassen sich nicht wiederherstellen.
 Your gallery	Deine Galerie
 Tap your last photo: swipe sideways through your shots, up and down through the looks of one shot. Hold two looks against each other, develop a new one, or open all files of a shot. Safelight Gallery also has its own icon on the home screen.	Tippe auf dein letztes Foto: Wische seitwärts durch deine Aufnahmen, nach oben und unten durch die Looks einer Aufnahme. Vergleiche zwei Looks, entwickle einen neuen oder öffne alle Dateien einer Aufnahme. Safelight Gallery hat auch ein eigenes Symbol auf dem Startbildschirm.
+Develop on a computer	Am Computer entwickeln
+Safelight for computers develops your photos and sends them back. Both share a folder on your NAS. Night, HDR and other merges, and Standard camera photos, are always finished on the phone.	Safelight für Computer entwickelt deine Fotos und schickt sie zurück. Beide teilen sich einen Ordner auf deinem NAS. Nacht, HDR und andere Zusammenführungen sowie Fotos der Standardkamera werden immer am Handy fertiggestellt.
+About Develop on a computer	Über Am Computer entwickeln
+This phone	Dieses Handy
+Computer	Computer
+NAS address	NAS-Adresse
+For example 192.168.1.20	Zum Beispiel 192.168.1.20
+Shared folder	Freigegebener Ordner
+For example photos/Safelight	Zum Beispiel fotos/Safelight
+Name on the NAS	Name auf dem NAS
+Empty for guests	Leer für Gäste
+Stored	Gespeichert
+Only for that name	Nur für diesen Namen
+This phone can't store the password safely	Dieses Handy kann das Passwort nicht sicher speichern
+Connecting	Verbinde
+Test the connection	Verbindung testen
+Connected. No computer has opened this folder yet.	Verbunden. Noch kein Computer hat diesen Ordner geöffnet.
+Connected. Computers:	Verbunden. Computer:
+Fill in the address and the shared folder first	Trage zuerst Adresse und freigegebenen Ordner ein
+Can’t reach the NAS. Is the phone on the same network?	NAS nicht erreichbar. Ist das Handy im selben Netz?
+The NAS answered with an error	Das NAS hat einen Fehler gemeldet
+The name or password is wrong	Name oder Passwort ist falsch
+The NAS has no shared folder with this name	Auf dem NAS gibt es keinen freigegebenen Ordner mit diesem Namen
+This name may not write in that folder	Dieser Name darf in dem Ordner nicht schreiben
+The NAS is full	Das NAS ist voll
+Send only while charging	Nur beim Laden senden
+Keep photos and DNGs on the NAS	Fotos und DNGs auf dem NAS behalten
+Photos are sent over Wi-Fi only. Until the finished photo is back, the gallery shows its quick picture and the phone keeps the original.	Fotos werden nur über WLAN gesendet. Bis das fertige Foto zurück ist, zeigt die Galerie das Schnellbild und das Handy behält das Original.
+1 photo waits for a computer	1 Foto wartet auf einen Computer
+{0} photos wait for a computer	{0} Fotos warten auf einen Computer
+Develop here	Hier entwickeln
+The computer couldn't develop a photo, so the phone did.	Der Computer konnte ein Foto nicht entwickeln, deshalb hat es das Handy getan.
+Safelight for Windows, Mac and Linux can develop your photos, over a folder on your NAS.	Safelight für Windows, Mac und Linux kann deine Fotos entwickeln, über einen Ordner auf deinem NAS.

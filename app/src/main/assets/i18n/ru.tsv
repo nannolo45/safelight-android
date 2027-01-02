@@ -2080,3 +2080,36 @@ needed for new looks	нужен для новых стилей
 {0} files, {1}. They can't be brought back.	{0} {0#файл|файла|файлов}, {1}. Вернуть их будет нельзя.
 Your gallery	Ваша галерея
 Tap your last photo: swipe sideways through your shots, up and down through the looks of one shot. Hold two looks against each other, develop a new one, or open all files of a shot. Safelight Gallery also has its own icon on the home screen.	Нажмите на последнее фото: листайте вбок по снимкам, вверх и вниз по стилям одного снимка. Сравните два стиля, проявите новый или откройте все файлы снимка. У Safelight Gallery есть и своя иконка на главном экране.
+Develop on a computer	Проявка на компьютере
+Safelight for computers develops your photos and sends them back. Both share a folder on your NAS. Night, HDR and other merges, and Standard camera photos, are always finished on the phone.	Safelight для компьютера проявляет ваши фото и отправляет их обратно. Оба используют общую папку на NAS. Ночные, HDR и другие совмещённые снимки, а также фото стандартной камеры всегда завершаются на телефоне.
+About Develop on a computer	О разделе «Проявка на компьютере»
+This phone	Этот телефон
+Computer	Компьютер
+NAS address	Адрес NAS
+For example 192.168.1.20	Например, 192.168.1.20
+Shared folder	Общая папка
+For example photos/Safelight	Например, photos/Safelight
+Name on the NAS	Имя на NAS
+Empty for guests	Пусто для гостя
+Stored	Сохранён
+Only for that name	Только для этого имени
+This phone can't store the password safely	Телефон не может надёжно сохранить пароль
+Connecting	Подключение
+Test the connection	Проверить подключение
+Connected. No computer has opened this folder yet.	Подключено. Ни один компьютер ещё не открывал эту папку.
+Connected. Computers:	Подключено. Компьютеры:
+Fill in the address and the shared folder first	Сначала укажите адрес и общую папку
+Can’t reach the NAS. Is the phone on the same network?	NAS недоступен. Телефон в той же сети?
+The NAS answered with an error	NAS сообщил об ошибке
+The name or password is wrong	Неверное имя или пароль
+The NAS has no shared folder with this name	На NAS нет общей папки с таким именем
+This name may not write in that folder	У этого имени нет права записи в папку
+The NAS is full	На NAS нет места
+Send only while charging	Отправлять только при зарядке
+Keep photos and DNGs on the NAS	Хранить фото и DNG на NAS
+Photos are sent over Wi-Fi only. Until the finished photo is back, the gallery shows its quick picture and the phone keeps the original.	Фото отправляются только по Wi-Fi. Пока готовое фото не вернётся, галерея показывает быстрый снимок, а оригинал остаётся на телефоне.
+1 photo waits for a computer	1 фото ждёт компьютер
+{0} photos wait for a computer	Фото ждут компьютер: {0}
+Develop here	Проявить здесь
+The computer couldn't develop a photo, so the phone did.	Компьютер не смог проявить фото, поэтому это сделал телефон.
+Safelight for Windows, Mac and Linux can develop your photos, over a folder on your NAS.	Safelight для Windows, Mac и Linux может проявлять ваши фото через папку на NAS.

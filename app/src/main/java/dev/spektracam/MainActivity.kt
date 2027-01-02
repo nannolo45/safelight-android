@@ -382,6 +382,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         store.seedBundledPacks(); store.updateBundledLooks(); store.defaultViews15205(); store.twoFingers15205(); lib = store.loadLibrary()
         store.migrateFlashTiles()
         DevelopJobs.takeOrders = takeOrders
+        ComputerLink.onPhoto = onComputerPhoto
         evThirds = prefs.getInt("ev3", 0).coerceIn(-9, 9)
         awbIndex = prefs.getInt("awb2", prefs.getInt("p_awb", 0)).coerceIn(0, AWB_MODES.lastIndex)
         wbKelvin = prefs.getInt("wbK", 5500).coerceIn(2000, 12000); wbTint = prefs.getInt("wbTint", 0).coerceIn(-50, 50)
@@ -547,6 +548,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         // 1.5.195: the waiting photos go on by themselves here ([applyDevelopLater]), each with the look and settings it was
         // shot with; under Develop later a tap on the reminder starts them.
         DevelopReminder.cancel(this)
+        ComputerLink.start(this)
         if (intent?.getBooleanExtra(DevelopReminder.EXTRA, false) == true) { intent.removeExtra(DevelopReminder.EXTRA); if (store.developLater) developWaiting() }
     }
 
@@ -1177,6 +1179,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         endScreenFlash()
         watchMotion(false)
         if (unsaved > 0 || ShotStore.list(ShotStore.root(this)).isNotEmpty()) DevelopReminder.schedule(this)
+        ComputerLink.schedule(this)
         resumed = false; syncScreenTorch()
         cameraUp = false; phoneSwitching = false; syncQr()
         viewWatch.disarm(); viewRepair = false; glView.removeCallbacks(watchTick)
@@ -1197,6 +1200,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
 
     override fun onDestroy() {
         if (DevelopJobs.takeOrders === takeOrders) DevelopJobs.takeOrders = null
+        if (ComputerLink.onPhoto === onComputerPhoto) ComputerLink.onPhoto = null
         shutterSound?.release(); shutterSound = null
         eyeDetector?.close()
         matcher.release()
@@ -1469,7 +1473,10 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     }
 
     /** The lab sent photos off ([DevelopJobs.takeOrders]). */
-    private val takeOrders: () -> Unit = { resumeShots(); updateBusy() }
+    private val takeOrders: () -> Unit = { runOnUiThread { if (!isDestroyed) { resumeShots(); updateBusy() } } }
+
+    /** 1.5.214: a photo came back from the computer; the thumbnail follows if it shows that one. */
+    private val onComputerPhoto: (Uri, Bitmap) -> Unit = { uri, b -> runOnUiThread { if (!isDestroyed) { thumbCache.clear(); if (uri == lastUri) thumb.setImageBitmap(b) } } }
 
     /** 1.5.206 (Tom: develop like film): the waiting photos in the lab, to choose how each is developed. */
     private fun openPhotoLab() = startActivity(Intent(this, DevelopPhotosActivity::class.java))
@@ -1732,6 +1739,17 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                             Log.i(TAG, "photo ${dir.name} is gone from the gallery: not developed"); return@withContext null
                         } else entry = null
                     }
+                    // 1.5.214 (Tom: develop on a computer): it goes to the NAS; ComputerLink brings the finished photo back.
+                    val to = entry
+                    if (!now && to != null && ComputerLink.wants(this@MainActivity, dir, job)) try {
+                        val opts = optionsOf(job)
+                        ShotStore.undoTry(dir)
+                        ComputerLink.give(this@MainActivity, dir, job, VERSION, Random.nextInt(), "SPK_${ShotStore.stampOf(dir)}_${job.recipe.base}.jpg") { f ->
+                            ExifInterface(f).also { fillExif(it, job.shot, job.recipe, job.title, job.look, "RAW" + if (opts.p3) " · Display P3" else " · sRGB", opts) }.saveAttributes() }
+                        grab?.recycle(); left = true
+                        ComputerLink.start(this@MainActivity)
+                        return@withContext null
+                    } catch (e: Exception) { Log.w(TAG, "not handed to a computer, developing here", e); ShotStore.addTry(dir) }
                     job.shot.previewGrab = grab
                     val r = developAndSave(job.shot, job.recipe, job.title, job.look, false, false, optionsOf(job), saveSample = false, into = entry)
                     ShotStore.markDeveloped(dir)
@@ -1860,11 +1878,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private val quickQueue get() = DevelopJobs.previews
 
     /** Whether a gallery entry is still there, [IN_BIN] or [GONE]; null = there, or no clear answer. */
-    private fun galleryState(uri: String): String? = try {
-        val q = android.os.Bundle().apply { putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE) }
-        contentResolver.query(Uri.parse(uri), arrayOf(MediaStore.MediaColumns.IS_TRASHED), q, null)?.use { c ->
-            if (!c.moveToFirst()) GONE else if (c.getInt(0) == 1) IN_BIN else null }
-    } catch (e: Exception) { null }
+    private fun galleryState(uri: String): String? = ComputerLink.galleryState(this, uri)
 
     private fun developFailed(t: Throwable, kept: Boolean, press: Long) {
         Log.e(TAG, "develop failed", t)
@@ -7094,8 +7108,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         private const val LIST_ROW_DP = 54f
         /** Shots allowed to wait for development (each holds a 25 MB RAW copy). */
         /** 1.5.19: was 2. Queued RAW frames wait on disk, so more shots can wait (Tom: shoot again right away). */
-        private const val IN_BIN = "bin"
-        private const val GONE = "gone"
+        private const val IN_BIN = ComputerLink.IN_BIN
+        private const val GONE = ComputerLink.GONE
         /** 1.5.147: the quick gallery picture has half the photo's width and height. */
         /** 1.5.194: no touch, key or photo for this long: the camera rests. */
         /** 1.5.195: no touch and no turning of the phone for this long: half the viewfinder frames. */

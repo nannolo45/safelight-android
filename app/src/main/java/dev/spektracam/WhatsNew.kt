@@ -69,6 +69,8 @@ object WhatsNew {
         "quickVideo" to 297,
         // 1.5.213: Safelight's own gallery.
         "gallery" to 299,
+        // 1.5.214: photos developed by Safelight for computers.
+        "settings:computer" to 300,
     ) + LOOKS_SINCE.map { (name, l) -> LOOK + name to l.first }
 
     fun since(key: String) = STEPS[key] ?: 0

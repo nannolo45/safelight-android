@@ -326,6 +326,7 @@ class SettingsActivity : ComponentActivity() {
         val pD = "Developing photos and videos"
         steps += at("Develop again", "Photos and videos kept with RAW can be developed again with any look. The originals stay as they are.", "looks", "develop", pD)
         steps += at("Development", "Develop from RAW, the RAW viewfinder, and how the preview matches your photos.", "capture", "processing", pD)
+        steps += at("Develop on a computer", "Safelight for Windows, Mac and Linux can develop your photos, over a folder on your NAS.", "capture", "computer", pD)
         steps += at("Files", "What is saved with each photo: the film JPEG always, RAW (DNG + XMP) if you want it.", "capture", "files", pD)
         steps += at("Creative modes", "Live ND, multi exposure, HDR and more, plus graduated ND, bloom, mist and infrared.", "capture", "creative", pD)
         steps += at("Video", "Format, frame rate, codec, film video from RAW, sound, stabilisation.", "video", "video", pD)
@@ -518,6 +519,7 @@ class SettingsActivity : ComponentActivity() {
     private fun summaryOf(key: String, c: LinearLayout): String? {
         when (key) {
             "swipeviews" -> return store.viewItems(lib, swipeViewsVideo).filter { it.on }.joinToString(" → ") { StripViews.name(it.id, lib, store.smartViews) }
+            "computer" -> return Tr.t(if (ComputerLink.on(this)) "Computer" else "This phone")
             "library" -> return folderCount() + " · " + Tr.t(if (lib.looks.size == 1) "1 look" else "${lib.looks.size} looks")
             "tutorial" -> return null
             "global" -> return GlobalLook.SLIDERS.filter { GlobalLook.value(it) != it.default }.joinToString(" · ") { Tr.t(it.name) + " " + (if (it.key == "gGrainPct") "${GlobalLook.value(it)}%" else Ui.signed(GlobalLook.value(it))) }.ifEmpty { Tr.t("All at zero") }
@@ -2235,6 +2237,7 @@ class SettingsActivity : ComponentActivity() {
             dev.addView(GrainMicroscope(this), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(300f)))
         }
 
+        computer()
         // 1.5.20/1.5.23 (Tom): the preview's training has its own group: what it learned from, how far along it is.
         if (raw) {
             val tr = card("training", "Training", "The viewfinder no longer needs this: it compares itself with the RAW while you frame. What is learned here is for photos that have to be developed from the phone's JPEG. It learns from RAW photos taken with the Lightweight viewfinder. Looks don't matter. Vary the light, colours and tones, and hold still for a moment as you press.")
@@ -2799,6 +2802,53 @@ class SettingsActivity : ComponentActivity() {
         prefs.edit().putString("viewfinder", if (it == 1) "raw" else "phone").apply(); build()
     }
 
+    private var pcTest: Pair<Boolean, String>? = null
+    private var pcBusy = false
+
+    /** 1.5.214 (Tom): photos developed on a computer, over a folder on the NAS ([ComputerLink]). */
+    private fun computer() {
+        val c = card("computer", "Develop on a computer", "Safelight for computers develops your photos and sends them back. Both share a folder on your NAS. Night, HDR and other merges, and Standard camera photos, are always finished on the phone.")
+        val on = ComputerLink.on(this)
+        c.addView(Ui.segmented(this, listOf("This phone", "Computer"), if (on) 1 else 0) { ComputerLink.setOn(this, it == 1); ComputerLink.start(this); build() }, Ui.matchWrap())
+        val away = ComputerLink.waiting(this).size
+        if (on) {
+            fun changed() { pcTest = null }
+            c.addView(sub("NAS address"))
+            c.addView(updField(ComputerLink.address(this), "For example 192.168.1.20", false) { ComputerLink.setAddress(this, it); changed() }.apply { tag = "pcAddress" })
+            c.addView(sub("Shared folder"))
+            c.addView(updField(ComputerLink.folder(this), "For example photos/Safelight", false) { ComputerLink.setFolder(this, it); changed() }.apply { tag = "pcFolder" })
+            c.addView(sub("Name on the NAS"))
+            c.addView(updField(ComputerLink.user(this), "Empty for guests", false) { ComputerLink.setUser(this, it); changed() })
+            c.addView(sub("Password"))
+            // Never shown again once stored: an empty field keeps it.
+            c.addView(updField("", if (ComputerLink.hasPassword(this)) "Stored" else "Only for that name", true) {
+                if (it.isNotEmpty()) { changed(); if (!ComputerLink.setPassword(this, it)) toast("This phone can't store the password safely") } })
+            c.addView(flow(listOf(Ui.chip(this, if (pcBusy) "Connecting" else "Test the connection", false) { if (!pcBusy) testComputer() }), contentW - dp(24f)))
+            pcTest?.let { (ok, text) -> c.addView(Ui.label(this, text, 13f, if (ok) Ui.PAPER else Ui.ACCENT).apply { tag = "pcTest" }) }
+            c.addView(switchRow("Send only while charging", ComputerLink.charging(this)) { ComputerLink.setCharging(this, it) })
+            c.addView(switchRow("Keep photos and DNGs on the NAS", ComputerLink.keep(this)) { ComputerLink.setKeep(this, it) })
+            c.addView(note("Photos are sent over Wi-Fi only. Until the finished photo is back, the gallery shows its quick picture and the phone keeps the original."))
+        }
+        if (away > 0) {
+            c.addView(Ui.label(this, Tr.t(if (away == 1) "1 photo waits for a computer" else "$away photos wait for a computer"), 13f, Ui.PAPER).apply { tag = "pcAway" })
+            ComputerLink.lastError?.let { c.addView(note(it)) }
+            c.addView(flow(listOf(Ui.chip(this, "Develop here", false) { ComputerLink.takeBack(this); build() }), contentW - dp(24f)))
+        }
+        if (ComputerLink.lastFailure != null) c.addView(note("The computer couldn't develop a photo, so the phone did."))
+    }
+
+    private fun testComputer() {
+        currentFocus?.clearFocus(); hideKeyboard()
+        if (ComputerLink.place(this) == null) { pcTest = false to Tr.t("Fill in the address and the shared folder first"); build(); return }
+        pcBusy = true; pcTest = null; build()
+        lifecycleScope.launch {
+            val r = withContext(kotlinx.coroutines.Dispatchers.IO) { ComputerLink.test(applicationContext) }
+            pcBusy = false; pcTest = r
+            if (r.first) ComputerLink.start(this@SettingsActivity)
+            build()
+        }
+    }
+
     /** 1.5.203 (Tom): measures against battery use, all off (or as before) until chosen. The figures are Tom's battery test. */
     private fun battery() {
         val c = card("battery", "Battery saving", "None of these change how your photos and videos look. Safelight already slows the live picture when nobody touches or moves the phone.")
@@ -2875,6 +2925,7 @@ class SettingsActivity : ComponentActivity() {
         setSingleLine(); setText(value); this.hint = Tr.t(hint); textSize = 14f
         setTextColor(Ui.PAPER); setHintTextColor(Ui.MUTED)
         if (secret) inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        typeface = Fonts.sans
         background = Ui.rounded(Ui.CHIP, dp(Ui.R_CONTROL).toFloat(), Ui.LINE, dp(1f)); setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
         imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
         setOnFocusChangeListener { _, has -> if (!has) save(text.toString()) }
