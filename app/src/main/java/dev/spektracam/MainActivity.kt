@@ -963,8 +963,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 renderer.bypass = wasBypass; renderer.noNr = false; camera.testNoMatch = false; camera.setViewFps(ViewRate.FULL)
             }
             /** Opens the camera with the live picture from the RAW sensor or the phone's stream, after a clip has let go of it. */
-            fun view(raw: Boolean) {
-                back(); camera.testRaw = raw
+            fun view(raw: Boolean, mode: VideoMode? = null) {
+                back(); camera.testRaw = raw; testMode = mode
                 glView.queueEvent { runOnUiThread { if (powerTest != null) { reopenCamera(); viewWatch.arm(android.os.SystemClock.uptimeMillis()) } } }
             }
             try {
@@ -978,15 +978,19 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 h0 = heat()
                 val open = PowerTest.OPEN_MS
                 val off = PowerTest.Step("camera off, screen on") { back(); cameraUp = false; viewWatch.disarm(); camera.close() }
+                val set = if (video) videoMode() else null
+                val modes = if (video) VideoCaps.get(this@MainActivity, front, lens?.id).modes else emptyList()
+                // The RAW sensor only does up to about 2K: with a larger format set, both sources are compared in 1080p (1.5.209).
+                val small = if (set == null || camera.rawVideoFits(set)) null
+                    else modes.firstOrNull { it.w == 1920 && it.h == 1080 && it.fps == set.fps && camera.rawVideoFits(it) } ?: modes.firstOrNull { it.w == 1920 && it.h == 1080 && camera.rawVideoFits(it) }
                 val steps = if (video) {
                     val raw = prefs.getString("videoSource", "raw") != "phone"
-                    listOf(
-                        PowerTest.Step("video mode", open) { view(raw) },
-                        PowerTest.Step("recording") { back(); startRecording(askMic = false) },
-                        PowerTest.Step("video mode, the other source", open) { view(!raw) },
-                        PowerTest.Step("recording, the other source") { back(); startRecording(askMic = false) },
-                        off,
-                    )
+                    val runs = if (set != null && small == null && camera.rawVideoFits(set)) listOf(set to raw, set to !raw)
+                        else listOfNotNull(set?.let { it to false }, small?.let { it to false }, small?.let { it to true })
+                    runs.flatMap { (m, r) -> listOf(
+                        PowerTest.Step("${m.label} video mode", open) { view(r, m) },
+                        PowerTest.Step("${m.label} recording") { back(); startRecording(askMic = false) },
+                    ) } + off
                 } else listOf(
                     PowerTest.Step("live picture", open) { view(false) },
                     PowerTest.Step("15 fps") { back(); camera.setViewFps(ViewRate.SLOW, sensor = true) },
@@ -1000,7 +1004,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 )
                 val done = ArrayList<PowerTest.Step>()
                 val total = PowerTest.length(steps); var spent = 0L
-                val state = { if (!cameraUp) "" else camera.source + if (recorder != null) ", recording" else "" }
+                val state = { if (!cameraUp) "" else camera.source + if (recorder != null) ", film drawn at ${renderer.videoPercent} %" else "" }
                 val r = PowerTest.run(steps.map { s -> PowerTest.Step(s.name, s.settle) { done += s; s.on() } }, { powerLog.now() }, { renderer.framesDrawn }, state, wait = { ms ->
                     var left = ms
                     while (left > 0) {
@@ -1013,7 +1017,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 finished = true
                 card.result(powerLog.test(video))
             } finally {
-                back(); camera.testRaw = null
+                back(); camera.testRaw = null; testMode = null
                 powerTest = null
                 if (!finished) { card.close(); flash("Battery test stopped") }
                 if (store.videoOn != wasVideo) { setVideo(wasVideo); closeMenu() }
@@ -1216,6 +1220,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         liveDiag = renderer.liveLine() + " · exposure 1/${if (exposureNs > 0) Math.round(1e9 / exposureNs) else 0} s" + (renderer.glError?.let { " · GL error $it" } ?: "")
         wbLive = camera.wbDiag
         renderer.ownNr = !camera.inVideo && !camera.phoneSession
+        if (renderer.loadPrefs == null) { renderer.loadPrefs = prefs; renderer.exposureNs = { camera.lastExposureNs } }
         camera.ownPreviewNr = renderer.nrWorking && !camera.inVideo
         if (prefs.getBoolean("diagRequest", false)) {
             prefs.edit().remove("diagRequest").apply()
@@ -5507,11 +5512,13 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     private fun videoMode(): VideoMode? = VideoPlan.resolve(store.videoMode, VideoCaps.get(this, front, lens?.id).modes)
 
     /** What the camera needs for video, or null in photo mode (or if this camera can't record). */
+    /** 1.5.209, battery test: this mode instead of the one that is set. */
+    private var testMode: VideoMode? = null
     private fun videoSetup(): CameraController.VideoSetup? {
         if (!store.videoOn) return null
         val caps = VideoCaps.get(this, front, lens?.id)
         // 1.5.76: switched cameras while recording: the nearest mode to the clip's own (same shape and speed).
-        val mode = recMode?.let { VideoPlan.switchMode(it, caps.modes) } ?: VideoPlan.resolve(store.videoMode, caps.modes) ?: return null
+        val mode = testMode ?: recMode?.let { VideoPlan.switchMode(it, caps.modes) } ?: VideoPlan.resolve(store.videoMode, caps.modes) ?: return null
         // 1.5.27: no electronic stabilisation with the RAW negative (it would steady the preview but not the RAW frames).
         val neg = store.videoNegative && !front && !mode.highSpeed && powerTest == null
         // 1.5.149 (Tom: "just have the standard video processing besides the raw"): with the Standard camera look the phone's
@@ -5936,9 +5943,12 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
                 filmCopy = null
                 glView.queueEvent { try { renderer.detachRecorder() } catch (e: Exception) { Log.w(TAG, "detach", e) }; renderer.recordCrop = 0f; f.stop() }
             }
-        } else glView.queueEvent { try { renderer.detachRecorder() } catch (e: Exception) { Log.w(TAG, "detach", e) }; r.stop() }
+        } else glView.queueEvent { try { renderer.detachRecorder() } catch (e: Exception) { Log.w(TAG, "detach", e) }; r.stop()
+            // 1.5.209: frames the clip lost, and how large the film was drawn.
+            prefs.edit().putString("lastVideoDiag", (prefs.getString("lastVideoDiag", "") ?: "").substringBefore("\nfilm drawn") + "\n" + renderer.loadDiag).apply()
+        }
         // Queued after the detach, so the reopened camera's frames no longer reach the finished clip.
-        if (back) glView.queueEvent { runOnUiThread { reopenCamera() } }
+        if (back && powerTest == null) glView.queueEvent { runOnUiThread { reopenCamera() } }
         recTicker?.cancel(); recTicker = null
         releaseDisplayRate()
         overlay.recText = null

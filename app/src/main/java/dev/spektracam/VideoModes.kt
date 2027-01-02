@@ -27,6 +27,8 @@ data class VideoMode(val w: Int, val h: Int, val fps: Int, val highSpeed: Boolea
 }
 
 object VideoPlan {
+    /** Film video from RAW: normal speed up to 30 fps, no larger than the sensor binned 2x2. */
+    fun rawFits(m: VideoMode, rawW: Int, rawH: Int): Boolean = !m.highSpeed && m.fps <= 30 && maxOf(m.w, m.h) <= rawW / 2 && minOf(m.w, m.h) <= rawH / 2
     /** Frame sizes offered, largest first: 16:9 only (DCI 4K and odd sizes are left out). */
     val SIZES = listOf(3840 to 2160, 2560 to 1440, 1920 to 1080, 1280 to 720)
     /** Normal frame rates; 25 and 50 avoid flicker under 50 Hz mains light. */

@@ -98,7 +98,7 @@ class CapabilitiesActivity : ComponentActivity() {
         root.addView(lensBtn)
         // 1.5.199: what each part of the live picture costs; runs on the shoot screen.
         // 1.5.208 (Tom: "does it test video as well?"): one for photos, one for video.
-        for ((label, kind) in listOf("TEST BATTERY, PHOTO (2 MIN)" to "photo", "TEST BATTERY, VIDEO (70 S)" to "video")) {
+        for ((label, kind) in listOf("TEST BATTERY, PHOTO (2 MIN)" to "photo", "TEST BATTERY, VIDEO (2 MIN)" to "video")) {
             val powerBtn = pill(label) {
                 prefs.edit().putString("powerTestAsked", kind).apply()
                 Tr.toast(this, "The test runs on the camera screen: put the phone down and wait until it says done", Toast.LENGTH_LONG).show()
