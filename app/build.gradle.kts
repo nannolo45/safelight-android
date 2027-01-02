@@ -13,8 +13,8 @@ android {
         applicationId = "dev.spektracam"
         minSdk = 30
         targetSdk = 35
-        versionCode = 299
-        versionName = "1.5.213"
+        versionCode = 300
+        versionName = "1.5.214"
     }
 
     // One permanent key for every build, whichever machine builds it, so a new version always
@@ -43,6 +43,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    packaging { resources { excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/DEPENDENCIES") } }
     androidResources { noCompress += "cube" }
     // Robolectric screen smoke tests (1.2.4) need the merged resources.
     testOptions {
@@ -60,6 +61,8 @@ dependencies {
     implementation("com.google.mlkit:face-detection:16.1.7")
     // 1.5.149: QR codes (Apache 2.0).
     implementation("com.google.zxing:core:3.5.3")
+    // 1.5.214: the NAS folder shared with computers (SMB 2/3, Apache 2.0).
+    implementation("com.hierynomus:smbj:0.14.0")
     // 1.5.35: OPPO CameraUnit SDK (Apache 2.0, from OPPO's OpenCapability Maven), to reach the other lenses.
     implementation(files("libs/camera-1.1.0.aar", "libs/base-1.0.13.aar"))
     testImplementation("junit:junit:4.13.2")

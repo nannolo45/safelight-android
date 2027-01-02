@@ -1,6 +1,7 @@
-Safelight 1.5.213
+Safelight 1.5.214
 
-- New: Safelight's own gallery, with its own icon on the home screen. Every shot is one tile: its looks, RAW, phone picture and video stay together. Filter by RAW or video, search by look or date, and allow other apps' photos if you want them in it too.
-- Your last photo now opens there. Swipe sideways for the next shot, up or down for its other looks. Compare two looks with a line you can drag, zoom to the pixels, or develop a new look.
-- Files shows everything a shot is made of: share single files, choose the cover, or move files to the bin. Undo, or put them back from the bin.
-- Videos play with single frames back and forth, slower or faster, on repeat, and you can save a frame as a picture.
+- Your photos can be developed on a computer: Settings › Photo › Develop on a computer. The phone puts each photo in a folder on your NAS, Safelight for computers (Windows, Mac, Linux) develops it, and the finished photo replaces the quick picture in your gallery.
+- The result is the same as on the phone, with the same look and settings.
+- Photos are sent over Wi-Fi, and only while charging if you like. The phone keeps the original until the finished photo is back, and Develop here brings waiting photos back to the phone.
+- Finished photos and their DNGs can stay on the NAS.
+- It is off until you choose Computer.

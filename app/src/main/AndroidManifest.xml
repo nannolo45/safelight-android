@@ -8,6 +8,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- 1.5.133: updates from GitHub releases (Settings › App › Updates). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- 1.5.138: an update notification when Safelight is in the background; "Display over other apps" (optional)
          lets the install prompt and the reopened camera come up by themselves. -->
@@ -126,6 +127,11 @@
         <!-- 1.5.195: the reminder of photos that wait to be developed (DevelopReminder). -->
         <service
             android:name=".DevelopReminderJob"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- 1.5.214: photos to and from the computer while Safelight is closed (ComputerLink). -->
+        <service
+            android:name=".ComputerLinkJob"
             android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver
