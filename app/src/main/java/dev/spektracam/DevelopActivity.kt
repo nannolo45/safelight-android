@@ -1,17 +1,10 @@
 package dev.spektracam
 
-import android.content.ContentUris
 import android.graphics.SurfaceTexture
-import android.media.MediaCodec
-import android.media.MediaExtractor
-import android.media.MediaFormat
-import android.net.Uri
 import android.opengl.GLSurfaceView
 import android.os.Bundle
-import android.provider.MediaStore
 import android.util.Log
 import android.view.Gravity
-import android.view.Surface
 import android.view.ViewGroup
 import android.view.View
 import android.widget.LinearLayout
@@ -21,7 +14,6 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import java.io.File
-import java.nio.ByteBuffer
 
 /**
  * 1.5.27: develop RAW video negatives (SFN_….mp4, see [NegativeRecorder]) with any look.
@@ -32,8 +24,8 @@ import java.nio.ByteBuffer
  */
 class DevelopActivity : ComponentActivity() {
 
-    private class Clip(val uri: Uri, val name: String, val durationMs: Long)
-    private class Choice(val name: String, val recipe: Recipe)
+    /** [shot]: the look the clip was filmed with; [live]: the shoot screen's look as it is now. */
+    private class Choice(val name: String, val recipe: Recipe, val live: Boolean = false, val shot: NegativeLook? = null)
 
     private lateinit var view: GLSurfaceView
     private lateinit var renderer: FilmRenderer
@@ -46,17 +38,22 @@ class DevelopActivity : ComponentActivity() {
     private lateinit var films: LabPickers.Film
     private lateinit var picker: LinearLayout
     private var below = listOf<View>()
+    private lateinit var buttonRow: LinearLayout
     private val closeLooksOnBack = object : androidx.activity.OnBackPressedCallback(false) { override fun handleOnBackPressed() = showLooks(false) }
     private lateinit var playBtn: TextView
     private lateinit var devBtn: TextView
     private val prefs by lazy { getSharedPreferences("spektracam", MODE_PRIVATE) }
-    private var clips = listOf<Clip>()
+    private var clips = listOf<NegativeLook.Companion.Clip>()
     private var choices = listOf<Choice>()
-    private var clip: Clip? = null
-    private var choice = 0
-    @Volatile private var job: Job? = null
-    private val drawLock = Object()
-    @Volatile private var lastDrawn = Long.MIN_VALUE
+    private var clip: NegativeLook.Companion.Clip? = null
+    private lateinit var choice: Choice
+    /** 1.5.211: every waiting clip is being developed as it was filmed ([quickDevelop]). */
+    private var quick: kotlinx.coroutines.Job? = null
+    private var quickHead = ""
+    private var quickStop = false
+    private var lutJob: kotlinx.coroutines.Job? = null
+    private var job: kotlinx.coroutines.Job? = null
+    private var developer: NegativeDeveloper? = null
 
     private fun dp(v: Float) = Ui.dp(this, v)
 
@@ -66,8 +63,9 @@ class DevelopActivity : ComponentActivity() {
         Luts.finish = Luts.finishFrom(prefs)
         FilmHues.mode = FilmHues.from(prefs)
         val lib = Store(this).loadLibrary()
-        choices = listOf(Choice("Shoot screen's look" + (lib.active?.name?.let { " ($it)" } ?: ""), lib.working)) +
+        choices = listOf(Choice("Shoot screen's look" + (lib.active?.name?.let { " ($it)" } ?: ""), lib.working, live = true)) +
             lib.looks.map { Choice(it.name, it.recipe) } + LookLibrary.FILM_LOOKS.mapNotNull { f -> lib.byId(f.id)?.let { Choice(it.name, it.recipe) } }
+        choice = choices[0]
 
         view = GLSurfaceView(this)
         renderer = FilmRenderer(view) { st -> texture = st }
@@ -84,7 +82,6 @@ class DevelopActivity : ComponentActivity() {
         renderer.nrBoost = 2.2f
         renderer.devTnr = FilmRenderer.DEV_TNR_K
         renderer.meterMode = "average"
-        renderer.onDrawn = { ts -> synchronized(drawLock) { lastDrawn = ts; drawLock.notifyAll() } }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -120,9 +117,9 @@ class DevelopActivity : ComponentActivity() {
             setOnClickListener { showLooks(true) }
         }
         root.addView(lookRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48f)).apply { topMargin = dp(4f) })
-        val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8f), 0, dp(8f)) }
+        val buttons = LinearLayout(this).also { buttonRow = it }.apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8f), 0, dp(8f)) }
         playBtn = Ui.chip(this, "Play", false) { if (job != null) stopJob() else start(false) }
-        devBtn = Ui.chip(this, "Develop", false) { if (job != null) stopJob() else start(true) }
+        devBtn = Ui.chip(this, "Develop", false) { if (job != null || quick != null) stopJob() else start(true) }
         buttons.addView(playBtn, LinearLayout.LayoutParams(0, dp(40f), 1f).apply { marginEnd = dp(8f) })
         buttons.addView(devBtn, LinearLayout.LayoutParams(0, dp(40f), 1f))
         root.addView(buttons)
@@ -130,8 +127,9 @@ class DevelopActivity : ComponentActivity() {
         clipList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val clipScroll = ScrollView(this).apply { addView(clipList) }
         root.addView(clipScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        films = LabPickers.Film(this, Store(this), lib, { listOf(LookEntry("lab:now", choices[0].name, lib.working)) }) { e ->
-            choice = if (e.id == "lab:now") 0 else choices.indexOfLast { it.name == e.name && it.recipe == e.recipe }.coerceAtLeast(0); buildLooks()
+        films = LabPickers.Film(this, Store(this), lib, { listOfNotNull(asShot()?.let { LookEntry("lab:shot", Tr.t("As shot"), it.recipe) }, LookEntry("lab:now", choices[0].name, lib.working)) }) { e ->
+            choice = when (e.id) { "lab:shot" -> asShot() ?: choices[0]; "lab:now" -> choices[0]; else -> Choice(e.name, e.recipe) }
+            buildLooks()
         }
         picker = Ui.vstack(this, 8f).apply {
             visibility = View.GONE
@@ -150,6 +148,57 @@ class DevelopActivity : ComponentActivity() {
 
         buildLooks()
         loadClips()
+        if (intent.getBooleanExtra(EXTRA_QUICK, false)) { intent.removeExtra(EXTRA_QUICK); quickDevelop() }
+    }
+
+    /** The look [clip] was filmed with; null for clips from before 1.5.211. */
+    private fun asShot(c: NegativeLook.Companion.Clip? = clip): Choice? = c?.let { NegativeLook.of(this, it.name) }?.let { Choice(it.title, it.recipe, shot = it) }
+
+    /** Another clip: as it was filmed, unless a look was picked from the library. */
+    private fun take(c: NegativeLook.Companion.Clip?) {
+        clip = c
+        if (choice.shot != null || choice.live) choice = asShot() ?: choices[0]
+        buildLooks()
+    }
+
+    /**
+     * 1.5.211 (Tom: quick develop, just like for photos): "Develop now" on the shoot screen: every waiting clip, oldest
+     * first, with the look it was filmed with; then back to the camera. Stop, or leaving the page, ends it; a clip that
+     * wasn't finished goes on waiting.
+     */
+    private fun quickDevelop() {
+        val list = NegativeLook.waiting(this).reversed()
+        if (list.isEmpty()) return
+        val hidden = below.filter { it !== buttonRow }
+        quick = lifecycleScope.launch {
+            var ok = 0
+            quickStop = false
+            try {
+                for (v in hidden) v.visibility = View.GONE
+                playBtn.visibility = View.GONE; devBtn.text = Tr.t("Stop")
+                var wait = 0
+                while (texture == null && wait++ < 50) kotlinx.coroutines.delay(100)
+                for ((i, c) in list.withIndex()) {
+                    val shot = asShot(c) ?: continue
+                    clip = c; choice = shot
+                    quickHead = if (list.size > 1) Tr.t("Developing {0} of {1}").replace("{0}", "${i + 1}").replace("{1}", "${list.size}") + " · " else ""
+                    status.text = quickHead + shot.name
+                    applyLook(Luts.get(this@DevelopActivity, shot.recipe.base, paper = shot.recipe.paper))
+                    if (quickStop) break
+                    if (runClip(true)) ok++
+                    if (quickStop) break
+                }
+            } finally {
+                quick = null; quickHead = ""
+                for (v in hidden) v.visibility = View.VISIBLE
+                playBtn.visibility = View.VISIBLE; devBtn.text = Tr.t("Develop")
+                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+            if (ok == list.size) {
+                Tr.toast(this@DevelopActivity, if (ok == 1) Tr.t("1 RAW video developed: it's in your gallery") else Tr.t("{0} RAW videos developed: they're in your gallery").replace("{0}", "$ok"), android.widget.Toast.LENGTH_LONG).show()
+                finish()
+            } else { buildLooks(); buildClips(); if (quickStop) status.text = Tr.t("Stopped") }
+        }
     }
 
     override fun onResume() { super.onResume(); view.onResume() }
@@ -158,52 +207,49 @@ class DevelopActivity : ComponentActivity() {
     // ---------- lists ----------
 
     private fun buildLooks() {
-        val c = choices.getOrNull(choice) ?: return
         val n = Tr.t("Look")
-        lookRow.text = android.text.SpannableString(n + "\n" + c.name + "  ▾").apply {
+        val name = if (choice.shot != null) Tr.t("As shot") + " · " + choice.name else choice.name
+        lookRow.text = android.text.SpannableString(n + "\n" + name + "  ▾").apply {
             setSpan(android.text.style.RelativeSizeSpan(0.73f), 0, n.length, 0); setSpan(android.text.style.ForegroundColorSpan(Ui.SOFT), 0, n.length, 0)
         }
-        films.select(c.name)
+        films.select(tileName())
         applyLook()
     }
 
+    private fun tileName() = if (choice.shot != null) Tr.t("As shot") else choice.name
+
     private fun showLooks(on: Boolean) {
-        if (on) { films.fill(); films.select(choices.getOrNull(choice)?.name) }
+        if (on) { films.fill(); films.select(tileName()) }
         else currentFocus?.let { (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(it.windowToken, 0) }
         for (v in below) v.visibility = if (on) View.GONE else View.VISIBLE
         picker.visibility = if (on) View.VISIBLE else View.GONE; closeLooksOnBack.isEnabled = on
     }
 
-    private fun applyLook() {
-        val r = choices.getOrNull(choice)?.recipe ?: return
+    /** [lut]: the look's table, when it is loaded already. */
+    private fun applyLook(lut: Lut? = null) {
+        val r = choice.recipe; val shot = choice.shot
         // 1.5.181: the shoot screen's look takes its Infrared filter along, as bloom and mist below.
-        renderer.look = r.simLook(0f).let { if (choice == 0) Store(this).withInfrared(it) else it }
+        renderer.look = shot?.look() ?: r.simLook(0f).let { if (choice.live) Store(this).withInfrared(it) else it }
         // 1.5.96 (Tom): Settings › Video › "Film grain in video" also holds for developed RAW negatives.
         renderer.noGrain = !Store(this).videoGrain
         renderer.clipGrain = true
         // 1.5.97 (Tom): the bloom / mist filter as on the shoot screen: the shoot screen's look takes the filters that
         // were on there; another look its own saved filters (strength from the look, size from the filter's setting).
         val st = Store(this)
-        renderer.diffuse = if (choice == 0) listOfNotNull(st.bloom.takeIf { st.filterOn("bloom") && it.on }, st.mist.takeIf { st.filterOn("mist") && it.on })
+        renderer.diffuse = shot?.diffuse ?: if (choice.live) listOfNotNull(st.bloom.takeIf { st.filterOn("bloom") && it.on }, st.mist.takeIf { st.filterOn("mist") && it.on })
         else listOfNotNull(
             r.bloom.takeIf { it > 0 }?.let { Diffuse("bloom", it / 100f, st.prefs.getInt("bloomSize", 1).coerceIn(0, 2)) },
             r.mist.takeIf { it > 0 }?.let { Diffuse("mist", it / 100f, st.prefs.getInt("mistSize", 1).coerceIn(0, 2)) })
-        lifecycleScope.launch { renderer.setLut(Luts.get(this@DevelopActivity, r.base, paper = r.paper)) }
+        // An older choice still loading must not land on top of this one.
+        lutJob?.cancel()
+        if (lut != null) renderer.setLut(lut) else lutJob = lifecycleScope.launch { renderer.setLut(Luts.get(this@DevelopActivity, r.base, paper = r.paper)) }
         view.requestRender()
     }
 
     private fun loadClips() {
-        val out = ArrayList<Clip>()
-        try {
-            contentResolver.query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
-                arrayOf(MediaStore.Video.Media._ID, MediaStore.Video.Media.DISPLAY_NAME, MediaStore.Video.Media.DURATION),
-                "${MediaStore.Video.Media.DISPLAY_NAME} LIKE ?", arrayOf(NegLog.PREFIX + "%"),
-                "${MediaStore.Video.Media.DATE_ADDED} DESC")?.use { c ->
-                while (c.moveToNext()) out += Clip(ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, c.getLong(0)), c.getString(1), c.getLong(2))
-            }
-        } catch (e: Exception) { Log.w(TAG, "query", e) }
+        val out = NegativeLook.clips(this)
         clips = out
-        if (clip == null) clip = out.firstOrNull()
+        if (clip == null) take(out.firstOrNull())
         buildClips()
         status.text = if (out.isEmpty()) "No RAW videos yet. Choose Settings › Video › Codec › HEVC + RAW or H.264 + RAW, then record." else "Tap a clip, choose a look, then Play or Develop."
     }
@@ -215,7 +261,7 @@ class DevelopActivity : ComponentActivity() {
             val sec = c.durationMs / 1000
             val side = File(File(filesDir, "negatives"), c.name + ".txt").exists()
             clipList.addView(Ui.chip(this, "${c.name}  ·  ${sec / 60}:${"%02d".format(sec % 60)}" + if (side) "" else "  ·  no exposure data", on) {
-                if (job == null) { clip = c; buildClips(); start(false) }
+                if (job == null) { take(c); buildClips(); start(false) }
             }.apply { gravity = Gravity.CENTER_VERTICAL or Gravity.START }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40f)).apply { bottomMargin = dp(6f) })
         }
     }
@@ -225,6 +271,8 @@ class DevelopActivity : ComponentActivity() {
         devBtn.text = Tr.t(if (busy && develop) "Stop" else "Develop")
         playBtn.isEnabled = !busy || !develop
         devBtn.isEnabled = !busy || develop
+        if (busy && develop) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else if (!busy && quick == null) window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (busy && develop) { progress.isIndeterminate = true; progress.progress = 0; progress.visibility = View.VISIBLE }
     }
 
@@ -237,185 +285,40 @@ class DevelopActivity : ComponentActivity() {
 
     // ---------- play / develop ----------
 
-    private fun start(develop: Boolean) {
-        val c = clip ?: return
-        val st = texture ?: run { status.text = Tr.t("Not ready yet, try again"); return }
-        val ch = choices.getOrNull(choice) ?: return
-        view.queueEvent { renderer.resetTemporal() }
-        val j = Job(c, ch, develop, st)
-        job = j
+    private fun start(develop: Boolean) { if (job == null) job = lifecycleScope.launch { try { runClip(develop) } finally { job = null } } }
+
+    /** Plays or develops the chosen clip with the chosen look; true = it ran to its end (and the video is saved). */
+    private suspend fun runClip(develop: Boolean): Boolean {
+        val c = clip ?: return false
+        val dev = developer ?: texture?.let { NegativeDeveloper(this, view, renderer, it) }?.also { developer = it } ?: run { status.text = Tr.t("Not ready yet, try again"); return false }
+        val name = choice.name
         setBusy(true, develop)
-        j.start()
-    }
-
-    private fun stopJob() { job?.cancelled = true }
-
-    /** Exposure per frame from the negative's side file: pts (µs) → exposure ns, ISO. */
-    private class Exposures(val f: Float, val pts: LongArray, val exp: LongArray, val iso: IntArray) {
-        fun at(ptsUs: Long): Int {
-            if (pts.isEmpty()) return -1
-            var lo = 0; var hi = pts.size - 1
-            while (lo < hi) { val m = (lo + hi) / 2; if (pts[m] < ptsUs) lo = m + 1 else hi = m }
-            return if (lo > 0 && kotlin.math.abs(pts[lo - 1] - ptsUs) < kotlin.math.abs(pts[lo] - ptsUs)) lo - 1 else lo
-        }
-        companion object {
-            fun load(file: File): Exposures {
-                val p = ArrayList<Long>(); val e = ArrayList<Long>(); val i = ArrayList<Int>()
-                var f = 1.8f
-                if (file.exists()) file.forEachLine { line ->
-                    val t = line.trim().split(' ')
-                    if (t[0] == "neg1") t.firstOrNull { it.startsWith("f=") }?.substring(2)?.toFloatOrNull()?.let { f = it }
-                    else if (t.size >= 3) { p += t[0].toLong(); e += t[1].toLong(); i += t[2].toInt() }
-                }
-                return Exposures(f, p.toLongArray(), e.toLongArray(), i.toIntArray())
-            }
-        }
-    }
-
-    private inner class Job(val c: Clip, val look: Choice, val develop: Boolean, val st: SurfaceTexture) : Thread("develop") {
-        @Volatile var cancelled = false
-
-        override fun run() {
-            var ex: MediaExtractor? = null
-            var dec: MediaCodec? = null
-            var surface: Surface? = null
-            var rec: VideoRecorder? = null
-            var result = ""
-            try {
-                val exps = Exposures.load(File(File(filesDir, "negatives"), c.name + ".txt"))
-                val x = MediaExtractor().also { ex = it }
-                x.setDataSource(this@DevelopActivity, c.uri, null)
-                var vt = -1; var at = -1
-                for (i in 0 until x.trackCount) {
-                    val m = x.getTrackFormat(i).getString(MediaFormat.KEY_MIME) ?: continue
-                    if (vt < 0 && m.startsWith("video/")) vt = i
-                    if (at < 0 && m.startsWith("audio/")) at = i
-                }
-                check(vt >= 0) { "no video in the file" }
-                val fmt = x.getTrackFormat(vt)
-                val w = fmt.getInteger(MediaFormat.KEY_WIDTH); val h = fmt.getInteger(MediaFormat.KEY_HEIGHT)
-                val rot = if (fmt.containsKey(MediaFormat.KEY_ROTATION)) fmt.getInteger(MediaFormat.KEY_ROTATION) else 90
-                val fps = if (fmt.containsKey(MediaFormat.KEY_FRAME_RATE)) fmt.getInteger(MediaFormat.KEY_FRAME_RATE) else 30
-                val total = if (fmt.containsKey(MediaFormat.KEY_DURATION)) (fmt.getLong(MediaFormat.KEY_DURATION) * fps / 1_000_000L).toInt() else 0
-                x.selectTrack(vt)
-                val firstPts = x.sampleTime.coerceAtLeast(0L)
-                renderer.setBufferSize(w, h)
-
-                if (develop) {
-                    val suffix = "_" + look.name.replace(Regex("[^A-Za-z0-9]+"), "").take(24)
-                    val audio = if (at >= 0) VideoRecorder.AudioCopy(x.getTrackFormat(at)) { write -> copyAudio(c.uri, at, firstPts, write) } else null
-                    val r = VideoRecorder(this@DevelopActivity, VideoMode(w, h, fps), Store(this@DevelopActivity).videoCodec == "hevc", "max",
-                        false, false, rot, prefix = "SFL_", suffix = suffix, audioCopy = audio) { uri, err ->
-                        runOnUiThread { progress.visibility = View.GONE; status.text = if (uri != null) Tr.t("Saved") + " → Movies/Safelight" else Tr.t("Development failed") + ": ${err ?: ""}" }
-                    }
-                    r.start()
-                    rec = r
-                    val attached = java.util.concurrent.CountDownLatch(1)
-                    var ok = false
-                    view.queueEvent { ok = renderer.attachRecorder(r); attached.countDown() }
-                    attached.await(3, java.util.concurrent.TimeUnit.SECONDS)
-                    check(ok) { "the encoder refused the surface" }
-                }
-
-                val d = MediaCodec.createDecoderByType(fmt.getString(MediaFormat.KEY_MIME)!!).also { dec = it }
-                surface = Surface(st)
-                d.configure(fmt, surface, null, 0)
-                d.start()
-                val info = MediaCodec.BufferInfo()
-                val base = System.nanoTime()
-                val wall0 = System.nanoTime()
-                var inEos = false
-                var n = 0
-                while (!cancelled) {
-                    if (!inEos) {
-                        val ii = d.dequeueInputBuffer(5_000)
-                        if (ii >= 0) {
-                            val buf = d.getInputBuffer(ii)!!
-                            val sz = x.readSampleData(buf, 0)
-                            if (sz < 0) { d.queueInputBuffer(ii, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inEos = true }
-                            else { d.queueInputBuffer(ii, 0, sz, x.sampleTime, 0); x.advance() }
-                        }
-                    }
-                    val oi = d.dequeueOutputBuffer(info, 5_000)
-                    if (oi < 0) continue
-                    val eos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
-                    if (info.size > 0 || !eos) {
-                        val pts = info.presentationTimeUs
-                        val ts = base + (pts - firstPts) * 1000
-                        val k = exps.at(pts - firstPts)
-                        if (k >= 0) {
-                            renderer.noteFrame(ts, exps.exp[k].toDouble() * exps.iso[k], CamDecode.NEGATIVE)
-                            renderer.sceneEv = AutoExposure.sceneEv(exps.exp[k], exps.iso[k], exps.f)
-                            renderer.frameIso = exps.iso[k]
-                        } else renderer.noteFrame(ts, 0.0, CamDecode.NEGATIVE)
-                        if (!develop) {
-                            val due = wall0 + (pts - firstPts) * 1000
-                            val wait = (due - System.nanoTime()) / 1_000_000
-                            if (wait > 0) sleep(minOf(wait, 200))
-                        }
-                        d.releaseOutputBuffer(oi, ts)
-                        // Wait for this frame to be drawn (and, developing, encoded) before handing over the next.
-                        synchronized(drawLock) {
-                            val until = System.currentTimeMillis() + 600
-                            while (lastDrawn != ts && System.currentTimeMillis() < until && !cancelled) drawLock.wait(50)
-                        }
-                        n++
-                        if (n % 5 == 0) runOnUiThread {
-                            val pct = if (develop && total > 0) " (${minOf(100, n * 100 / total)} %)" else ""
-                            status.text = (if (develop) Tr.t("Developing") + " " else "") + "$n" + (if (total > 0) " / $total" else "") + pct + " · ${look.name}"
-                            if (develop) showProgress(n, total)
-                        }
-                    } else d.releaseOutputBuffer(oi, false)
-                    if (eos) break
-                }
-                result = if (cancelled) "stopped" else "done"
-            } catch (t: Throwable) {
-                Log.e(TAG, "develop", t)
-                result = "failed: ${t.message}"
-            } finally {
-                try { dec?.stop() } catch (_: Exception) {}
-                try { dec?.release() } catch (_: Exception) {}
-                try { ex?.release() } catch (_: Exception) {}
-                val r = rec
-                if (r != null) {
-                    val done = java.util.concurrent.CountDownLatch(1)
-                    view.queueEvent { try { renderer.detachRecorder() } catch (_: Exception) {}; done.countDown() }
-                    done.await(2, java.util.concurrent.TimeUnit.SECONDS)
-                    r.stop()
-                }
-                surface?.release()
-                job = null
-                setBusy(false, develop)
-                val msg = result
+        val res = try {
+            dev.run(c.uri, c.name, name, develop) { n, total ->
                 runOnUiThread {
-                    // Still writing the file: the bar runs on until it is saved (see the onDone callback).
-                    if (r != null && msg == "done") progress.isIndeterminate = true else progress.visibility = View.GONE
-                    if (r == null || msg != "done") status.text = when { msg == "done" -> Tr.t("End of clip"); msg == "stopped" -> Tr.t("Stopped"); else -> msg } else status.text = Tr.t("Finishing the file…")
+                    val pct = if (develop && total > 0) " (${minOf(100, n * 100 / total)} %)" else ""
+                    status.text = quickHead + (if (develop) Tr.t("Developing") + " " else "") + "$n" + (if (total > 0) " / $total" else "") + pct + " · $name"
+                    if (develop) showProgress(n, total)
                 }
             }
+        } finally { setBusy(false, develop); progress.visibility = View.GONE }
+        if (develop && res.done && res.uri != null) NegativeLook.developed(this, c.name)
+        // A quick development that didn't get to the end leaves no half clip behind; the negative goes on waiting.
+        if (quick != null && !res.done && res.uri != null) try { contentResolver.delete(res.uri, null, null) } catch (e: Exception) { Log.w(TAG, "half clip", e) }
+        status.text = when {
+            res.stopped -> Tr.t("Stopped")
+            res.error != null -> Tr.t("Development failed") + ": ${res.error}"
+            develop -> Tr.t("Saved") + " → Movies/Safelight"
+            else -> Tr.t("End of clip")
         }
+        return res.done
     }
 
-    /** Every sound sample of [uri]'s track [track], timed from the first video frame. */
-    private fun copyAudio(uri: Uri, track: Int, firstPts: Long, write: (ByteBuffer, MediaCodec.BufferInfo) -> Unit) {
-        val ax = MediaExtractor()
-        try {
-            ax.setDataSource(this, uri, null)
-            ax.selectTrack(track)
-            val buf = ByteBuffer.allocateDirect(1 shl 20)
-            while (true) {
-                buf.clear()
-                val n = ax.readSampleData(buf, 0)
-                if (n < 0) break
-                val t = ax.sampleTime - firstPts
-                if (t >= 0) {
-                    val flags = if (ax.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
-                    write(buf, MediaCodec.BufferInfo().apply { set(0, n, t, flags) })
-                }
-                ax.advance()
-            }
-        } finally { ax.release() }
-    }
+    private fun stopJob() { quickStop = true; developer?.cancel() }
 
-    companion object { private const val TAG = "DevelopActivity" }
+    companion object {
+        private const val TAG = "DevelopActivity"
+        /** Start developing every waiting clip with the look it was filmed with. */
+        const val EXTRA_QUICK = "quick"
+    }
 }

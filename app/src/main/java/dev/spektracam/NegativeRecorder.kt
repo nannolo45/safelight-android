@@ -64,6 +64,8 @@ class NegativeRecorder(
     private var shadeTex = 0
     private var shadeKey = ""
     private var quad: java.nio.FloatBuffer? = null
+    /** 1.5.211: the look on the shoot screen when filming began: what quick develop uses. */
+    var shotLook: NegativeLook? = null
     @Volatile private var running = false
     @Volatile var dropped = 0
         private set
@@ -206,6 +208,7 @@ class NegativeRecorder(
         try {
             val dir = File(context.filesDir, "negatives").apply { mkdirs() }
             File(dir, video.displayName + ".txt").writeText(sidecar.toString())
+            shotLook?.let { NegativeLook.save(context, video.displayName, it) }
         } catch (e: Exception) { Log.w(TAG, "sidecar", e) }
     }
 
