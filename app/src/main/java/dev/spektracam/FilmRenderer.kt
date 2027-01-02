@@ -421,9 +421,32 @@ class FilmRenderer(
      * (local means of current vs. previous frame), so moving edges take the new frame at once instead of ghosting.
      */
     @Volatile var devTnr = 0f
+    /** 1.5.212: set up to develop RAW video negatives ([NegativeDeveloper]) instead of showing a camera. */
+    fun forNegatives(noGrain: Boolean) {
+        calibration = Calibration.identity(); autoWbOn = false; ownWb = true; rotateCw = true; ownNr = true
+        nrBoost = 2.2f; devTnr = DEV_TNR_K; meterMode = "average"; clipGrain = true; this.noGrain = noGrain
+    }
     /** 1.5.100: start the running blend afresh (a new clip in Develop). */
     fun resetTemporal() { tnrFresh = true }
     private var devNrProgram = 0
+    /** Between the two passes of Develop's noise cleaning. */
+    private var devMidTex = 0
+    private var devMidFbo = 0
+    private var devMidSize = 0 to 0
+    private fun devMid(w: Int, h: Int) {
+        if (devMidTex != 0 && devMidSize == w to h) return
+        if (devMidTex != 0) { GLES30.glDeleteTextures(1, intArrayOf(devMidTex), 0); GLES30.glDeleteFramebuffers(1, intArrayOf(devMidFbo), 0) }
+        val t = IntArray(1); GLES30.glGenTextures(1, t, 0); devMidTex = t[0]; GLES30.glGenFramebuffers(1, t, 0); devMidFbo = t[0]
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE13)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, devMidTex)
+        if (tnrHalf) GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA16F, w, h, 0, GLES30.GL_RGBA, GLES30.GL_HALF_FLOAT, null)
+        else GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, w, h, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null)
+        for ((k, v) in listOf(GLES30.GL_TEXTURE_MIN_FILTER to GLES30.GL_LINEAR, GLES30.GL_TEXTURE_MAG_FILTER to GLES30.GL_LINEAR, GLES30.GL_TEXTURE_WRAP_S to GLES30.GL_CLAMP_TO_EDGE, GLES30.GL_TEXTURE_WRAP_T to GLES30.GL_CLAMP_TO_EDGE))
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, k, v)
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, devMidFbo)
+        GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, devMidTex, 0)
+        devMidSize = w to h
+    }
     /** Share of the previous frame kept where nothing moved: 0 up to ISO [TNR_ISO_LO], [TNR_MAX] from [TNR_ISO_HI]. */
     private fun tnrAmount(): Float {
         val iso = frameIso
@@ -486,9 +509,25 @@ class FilmRenderer(
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, tnrFbo[next])
         GLES30.glViewport(0, 0, imgW, imgH)
         if (dev) {
+            // 1.5.212: 5 samples across, then 5 down on that result, as the live picture since 1.5.202, instead of 25 at once.
             if (devNrProgram == 0) devNrProgram = buildProgram(VS, DEV_NR_FS)
+            devMid(imgW, imgH)
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, devMidFbo)
+            GLES30.glUseProgram(nrProgram)
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+            GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTex)
+            GLES30.glUniform1i(GLES30.glGetUniformLocation(nrProgram, "uCam"), 0)
+            GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(nrProgram, "uTexMatrix"), 1, false, texMatrix, 0)
+            GLES30.glUniform2f(GLES30.glGetUniformLocation(nrProgram, "uTexel"), 1f / imgW, 1f / imgH)
+            GLES30.glUniform1f(GLES30.glGetUniformLocation(nrProgram, "uSig"), sig)
+            bindQuad(nrProgram)
+            GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
             val pr = devNrProgram
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, tnrFbo[next])
             GLES30.glUseProgram(pr)
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE13)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, devMidTex)
+            GLES30.glUniform1i(GLES30.glGetUniformLocation(pr, "uPass"), 13)
             GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
             GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTex)
             GLES30.glUniform1i(GLES30.glGetUniformLocation(pr, "uCam"), 0)
@@ -830,6 +869,7 @@ class FilmRenderer(
         tnrProgram = buildProgram(VS, TNR_FS)
         nrProgram = buildProgram(VS, nrFs(true)); nr2Program = buildProgram(VS, nrFs(false))
         tnrTex[0] = 0; tnrTex[1] = 0; tnrW = 0; tnrH = 0
+        devNrProgram = 0; devMidTex = 0; devMidFbo = 0
         boxProgram = buildProgram(VS, BOX_FS)
         blitProgram = buildProgram(VS, BLIT_FS)
         videoTex = 0; videoFbo = 0; videoW = 0; videoH = 0
@@ -1300,7 +1340,7 @@ class FilmRenderer(
     /** What makes drawing the film heavy: the next clip like this starts where this one ended up. */
     private fun loadKey(m: VideoMode): String {
         val lk = effLook()
-        return "vload210_${m.id}_" + listOf(lutTwo, lk.edge > 0f, lk.halation > 0.001f, lk.sharpen > 0f, !noGrain && lk.grain > 0.001f, lk.mixOn, rawInput).joinToString("") { if (it) "1" else "0" } + diffuse.count { it.on }
+        return "vload210_${m.id}_" + listOf(lutTwo, lk.edge > 0f, lk.halation > 0.001f, lk.sharpen > 0f, !noGrain && lk.grain > 0.001f, lk.mixOn, rawInput, bypass).joinToString("") { if (it) "1" else "0" } + diffuse.count { it.on }
     }
     private var videoW = 0
     private var videoH = 0
@@ -2062,50 +2102,20 @@ void main() {
          * mean's noise (uNoise / 3): under 2 keeps [uK] of the previous, over 4.5 takes the new frame only.
          * Tried on SFN_20261217_112249 in numpy: frame-to-frame flicker 0.037 → 0.002, edges kept on a slow pan.
          */
-        private const val DEV_NR_FS = """#version 300 es
-#extension GL_OES_EGL_image_external_essl3 : require
-precision highp float;
-uniform highp samplerExternalOES uCam;
-uniform mat4 uTexMatrix;
-uniform sampler2D uPrev;
-uniform vec2 uTexel;
-uniform float uSig;
-uniform float uAmtY;
-uniform vec3 uNoise;
-uniform float uK;
-in vec2 vRaw;
-out vec4 fragColor;
-const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
-vec3 cur(vec2 p) { return clamp(texture(uCam, (uTexMatrix * vec4(p, 0.0, 1.0)).xy).rgb, 0.0, 1.0); }
-vec3 prv(vec2 p) { return texture(uPrev, p).rgb; }
-void main() {
-    vec3 c = cur(vRaw);
-    float yc = dot(c, LUM);
-    float iy = 0.5 / (uSig * uSig);
-    float ic = 0.5 / (4.0 * uSig * uSig);
-    float wy = 0.0, sy = 0.0, wc = 0.0;
-    vec3 sc = vec3(0.0);
-    for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
-        vec3 s = cur(vRaw + vec2(float(i), float(j)) * uTexel * 1.5);
-        float ys = dot(s, LUM);
-        float d = ys - yc;
-        float r2 = float(i * i + j * j);
-        float w1 = exp(-r2 / 2.88 - d * d * iy);
-        float w2 = exp(-d * d * ic);
-        wy += w1; sy += w1 * ys;
-        wc += w2; sc += w2 * (s - ys);
-    }
-    vec3 sp = clamp(vec3(mix(yc, sy / wy, uAmtY)) + sc / wc, 0.0, 1.0);
+        private val DEV_NR_FS = nrFs(false).replace("uniform float uAmtY;", "uniform float uAmtY;\nuniform highp sampler2D uPrev;\nuniform highp vec3 uNoise;\nuniform float uK;")
+            .replace("    fragColor = vec4(clamp(vec3(y) + sc / wc, 0.0, 1.0), 1.0);\n}", DEV_TNR)
+        // 1.5.212: local means over 3x3, two pixels apart, of this frame and the last result, in units of the mean's noise.
+        private const val DEV_TNR = """    vec3 sp = clamp(vec3(y) + sc / wc, 0.0, 1.0);
     if (uK <= 0.0) { fragColor = vec4(sp, 1.0); return; }
-    vec3 cm = vec3(0.0), pm = vec3(0.0);
+    highp vec3 cm = vec3(0.0), pm = vec3(0.0);
     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-        vec2 o = vec2(float(i), float(j)) * uTexel * 2.0;
-        cm += cur(vRaw + o); pm += prv(vRaw + o);
+        highp vec2 a = vRaw + vec2(float(i), float(j)) * uTexel * 2.0;
+        cm += texture(uCam, (uTexMatrix * vec4(a, 0.0, 1.0)).xy).rgb; pm += texture(uPrev, a).rgb;
     }
-    vec3 d = abs(cm - pm) / 9.0 / max(uNoise / 3.0, vec3(1e-4));
+    highp vec3 d = abs(cm - pm) / 9.0 / max(uNoise / 3.0, vec3(1e-4));
     float m = max(d.r, max(d.g, d.b));
     float k = uK * (1.0 - smoothstep(2.0, 4.5, m));
-    fragColor = vec4(mix(sp, prv(vRaw), k), 1.0);
+    fragColor = vec4(mix(sp, texture(uPrev, vRaw).rgb, k), 1.0);
 }"""
         const val TNR_ENABLED = false
         const val TNR_ISO_LO = 800
