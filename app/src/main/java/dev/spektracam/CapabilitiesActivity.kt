@@ -97,14 +97,17 @@ class CapabilitiesActivity : ComponentActivity() {
         }
         root.addView(lensBtn)
         // 1.5.199: what each part of the live picture costs; runs on the shoot screen.
-        val powerBtn = pill("TEST BATTERY USE (90 S)") {
-            prefs.edit().putBoolean("powerTestRequest", true).apply()
-            Tr.toast(this, "The test runs on the camera screen: put the phone down and wait until it says done", Toast.LENGTH_LONG).show()
-            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-            finish()
+        // 1.5.208 (Tom: "does it test video as well?"): one for photos, one for video.
+        for ((label, kind) in listOf("TEST BATTERY, PHOTO (2 MIN)" to "photo", "TEST BATTERY, VIDEO (70 S)" to "video")) {
+            val powerBtn = pill(label) {
+                prefs.edit().putString("powerTestAsked", kind).apply()
+                Tr.toast(this, "The test runs on the camera screen: put the phone down and wait until it says done", Toast.LENGTH_LONG).show()
+                startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                finish()
+            }
+            powerBtn.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(40f)).apply { bottomMargin = dp(6f) }
+            root.addView(powerBtn)
         }
-        powerBtn.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(40f)).apply { bottomMargin = dp(6f) }
-        root.addView(powerBtn)
 
 
         val body = TextView(this).apply {
@@ -145,7 +148,7 @@ class CapabilitiesActivity : ComponentActivity() {
         sb.appendLine()
         sb.appendLine("BATTERY USE (whole phone, screen included, while not charging)")
         sb.appendLine(PowerLog.report(this))
-        prefs.getString("powerTest", null)?.let { sb.appendLine("Battery test, $it") }
+        for (v in listOf(false, true)) prefs.getString(PowerLog.testKey(v), null)?.let { sb.appendLine("Battery test, $it") }
         sb.appendLine()
         sb.appendLine("LAST RECORDING START")
         sb.appendLine(prefs.getString("lastVideoDiag", "— (nothing recorded yet)"))

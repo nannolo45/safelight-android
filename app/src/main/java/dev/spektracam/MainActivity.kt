@@ -938,11 +938,17 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
     }
     private var powerCard: PowerCard? = null
 
-    private fun startPowerTest() {
+    /**
+     * [video] (1.5.208, Tom: "does it test video as well?"): video mode and recording instead of photo mode; its clips are
+     * deleted. Both tests open the camera both ways (RAW sensor and the phone's stream), and every line says which one ran.
+     */
+    private fun startPowerTest(video: Boolean) {
         if (powerTest != null) return
+        fun refuse(log: String, say: String) { powerLog.saveTest(video, log); flash(say) }
         // Camera info always says what became of the test (Tom's first try was refused in video mode and left no trace).
-        if (powerLog.charging) { powerLog.saveTest("not run, the phone was charging"); flash("Unplug the charger first, then start the battery test again"); return }
-        if (recorder != null) { powerLog.saveTest("not run, a video was being recorded"); flash("Stop recording first"); return }
+        if (powerLog.charging) return refuse("not run, the phone was charging", "Unplug the charger first, then start the battery test again")
+        if (recorder != null) return refuse("not run, a video was being recorded", "Stop recording first")
+        if (video && VideoCaps.get(this, front, lens?.id).modes.isEmpty()) return refuse("not run, no video with this camera", "This camera can't record video")
         val wasVideo = store.videoOn
         val heat = { try { (getSystemService(POWER_SERVICE) as android.os.PowerManager).currentThermalStatus } catch (e: Exception) { -1 } }
         val wasBypass = renderer.bypass
@@ -952,43 +958,68 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val card = PowerCard(); powerCard = card
             var finished = false
             val got = ArrayList<Pair<String, Double?>>()
+            fun back() {
+                if (recorder != null) stopRecording()
+                renderer.bypass = wasBypass; renderer.noNr = false; camera.testNoMatch = false; camera.setViewFps(ViewRate.FULL)
+            }
+            /** Opens the camera with the live picture from the RAW sensor or the phone's stream, after a clip has let go of it. */
+            fun view(raw: Boolean) {
+                back(); camera.testRaw = raw
+                glView.queueEvent { runOnUiThread { if (powerTest != null) { reopenCamera(); viewWatch.arm(android.os.SystemClock.uptimeMillis()) } } }
+            }
             try {
-                // The live picture of photo mode is what is measured; the photos waiting are developed first.
-                powerLog.saveTest("started, not finished")
-                while (store.videoOn || pending > 0 || DevelopProgress.step != null || capturing || night != null || composite != null || !camera.ready) {
+                // The photos waiting are developed first.
+                powerLog.saveTest(video, "started, not finished")
+                while (store.videoOn != video || camera.inVideo != video || !camera.running || pending > 0 || DevelopProgress.step != null || capturing || night != null || composite != null) {
                     card.show("The battery test starts when the photos are developed", 0f)
-                    if (store.videoOn) setVideo(false)
+                    if (store.videoOn != video) { setVideo(video); closeMenu() }
                     delay(1000)
                 }
                 h0 = heat()
-                fun back() { renderer.bypass = wasBypass; renderer.noNr = false; camera.withoutIdle(false); camera.setViewFps(ViewRate.FULL) }
-                val steps = listOf(
-                    PowerTest.Step("live picture, 30 fps") { back() },
+                val open = PowerTest.OPEN_MS
+                val off = PowerTest.Step("camera off, screen on") { back(); cameraUp = false; viewWatch.disarm(); camera.close() }
+                val steps = if (video) {
+                    val raw = prefs.getString("videoSource", "raw") != "phone"
+                    listOf(
+                        PowerTest.Step("video mode", open) { view(raw) },
+                        PowerTest.Step("recording") { back(); startRecording(askMic = false) },
+                        PowerTest.Step("video mode, the other source", open) { view(!raw) },
+                        PowerTest.Step("recording, the other source") { back(); startRecording(askMic = false) },
+                        off,
+                    )
+                } else listOf(
+                    PowerTest.Step("live picture", open) { view(false) },
                     PowerTest.Step("15 fps") { back(); camera.setViewFps(ViewRate.SLOW, sensor = true) },
-                    PowerTest.Step("30 fps without noise cleaning") { back(); renderer.noNr = true },
-                    PowerTest.Step("30 fps without noise cleaning and film") { back(); renderer.bypass = true },
-                    PowerTest.Step("30 fps without the phone's own stream") { back(); camera.withoutIdle(true) },
-                    PowerTest.Step("camera off, screen on") { back(); cameraUp = false; viewWatch.disarm(); camera.close() },
+                    PowerTest.Step("without comparing to the RAW") { back(); camera.testNoMatch = true },
+                    PowerTest.Step("without noise cleaning") { back(); renderer.noNr = true },
+                    PowerTest.Step("without noise cleaning and film") { back(); renderer.bypass = true },
+                    PowerTest.Step("live picture from the RAW sensor", open) { view(true) },
+                    // Drift of the phone itself: the first and this one should agree.
+                    PowerTest.Step("live picture, once more", open) { view(false) },
+                    off,
                 )
                 val done = ArrayList<PowerTest.Step>()
-                val total = steps.size * (PowerTest.SETTLE_MS + PowerTest.READ_MS); var spent = 0L
-                val r = PowerTest.run(steps.map { s -> PowerTest.Step(s.name) { done += s; s.on() } }, { powerLog.now() }, { renderer.framesDrawn }, wait = { ms ->
+                val total = PowerTest.length(steps); var spent = 0L
+                val state = { if (!cameraUp) "" else camera.source + if (recorder != null) ", recording" else "" }
+                val r = PowerTest.run(steps.map { s -> PowerTest.Step(s.name, s.settle) { done += s; s.on() } }, { powerLog.now() }, { renderer.framesDrawn }, state, wait = { ms ->
                     var left = ms
                     while (left > 0) {
                         card.show("Battery test ${done.size} of ${steps.size}: don't touch the phone", spent.toFloat() / total)
                         val d = minOf(left, 1000L); delay(d); left -= d; spent += d
                     }
-                }) { got += it; powerLog.saveTest("heat $h0, not finished\n" + PowerTest.text(got)) }
-                powerLog.saveTest("heat $h0 at the start, ${heat()} at the end\n" + PowerTest.text(r))
+                }) { got += it; powerLog.saveTest(video, "heat $h0, not finished\n" + PowerTest.text(got)) }
+                val what = if (video) " · ${videoMode()?.label ?: "?"}, ${store.videoCodec}" else ""
+                powerLog.saveTest(video, "heat $h0 at the start, ${heat()} at the end$what\n" + PowerTest.text(r))
                 finished = true
-                card.result(powerLog.test())
+                card.result(powerLog.test(video))
             } finally {
-                renderer.bypass = wasBypass; renderer.noNr = false; camera.withoutIdle(false)
+                back(); camera.testRaw = null
                 powerTest = null
                 if (!finished) { card.close(); flash("Battery test stopped") }
-                if (wasVideo) setVideo(true)
+                if (store.videoOn != wasVideo) { setVideo(wasVideo); closeMenu() }
                 lastUse = android.os.SystemClock.uptimeMillis()
-                if (resumed) { reopenCamera(); viewWatch.arm(android.os.SystemClock.uptimeMillis()) }
+                // After a clip has let go of the camera's picture.
+                glView.queueEvent { runOnUiThread { if (resumed) { reopenCamera(); viewWatch.arm(android.os.SystemClock.uptimeMillis()) } } }
                 applyViewRate()
             }
         }
@@ -5482,7 +5513,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         // 1.5.76: switched cameras while recording: the nearest mode to the clip's own (same shape and speed).
         val mode = recMode?.let { VideoPlan.switchMode(it, caps.modes) } ?: VideoPlan.resolve(store.videoMode, caps.modes) ?: return null
         // 1.5.27: no electronic stabilisation with the RAW negative (it would steady the preview but not the RAW frames).
-        val neg = store.videoNegative && !front && !mode.highSpeed
+        val neg = store.videoNegative && !front && !mode.highSpeed && powerTest == null
         // 1.5.149 (Tom: "just have the standard video processing besides the raw"): with the Standard camera look the phone's
         // own stabilisation, noise reduction and exposure make the clip; the RAW negative beside it is unchanged.
         val phone = camera.phoneWanted
@@ -5783,9 +5814,13 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         }
         // Slowed-down clips have no sound: it couldn't stay in sync.
         // 1.5.122: frame averaging (60 fps camera → 30 fps clip, each frame two blended).
+        val scratch = powerTest != null
         val blend = if (!camera.phoneSession && prefs.getBoolean("videoBlend", false) && !vs.mode.highSpeed && vs.mode.fps >= 48) 2 else 1
         val r = VideoRecorder(this, vs.mode, store.videoCodec == "hevc", store.videoQuality, store.videoAudio && micOk && !(vs.mode.highSpeed && store.videoSlowMo),
-            store.videoSlowMo, VideoPlan.orientationHint(deviceOrientation), blend = blend) { uri, err -> onVideoSaved(uri, err) }
+            store.videoSlowMo, VideoPlan.orientationHint(deviceOrientation), blend = blend, keep = !scratch) { uri, err ->
+            // 1.5.208: the battery test's clip is gone already.
+            if (scratch) updateBusy() else onVideoSaved(uri, err)
+        }
         try { r.start() } catch (e: Exception) {
             Log.e(TAG, "recorder", e)
             // Kept for Settings › More › Camera info, so the reason can be read (and sent) afterwards.
@@ -5797,7 +5832,7 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
         recMode = vs.mode
         // 1.5.124: own gyro stabilisation (back camera, not slow motion) and the Gyroflow log.
         val wantStab = store.videoStab && store.stabMode == "gyro" && !front && !vs.mode.highSpeed && !camera.phoneSession
-        val wantLog = prefs.getBoolean("gyroLog", false)
+        val wantLog = !scratch && prefs.getBoolean("gyroLog", false)
         if (wantStab || wantLog) GyroStab(this).takeIf { it.available }?.let { g ->
             g.start(wantLog); gyro = g
             renderer.stabFocal = camera.focalOverLong
@@ -6005,8 +6040,8 @@ class MainActivity : ComponentActivity(), CameraController.Listener {
             val t = android.os.SystemClock.uptimeMillis()
             if (recorder == null && ++heatTick % 5 == 0) thermalStatus = try { (getSystemService(POWER_SERVICE) as android.os.PowerManager).currentThermalStatus } catch (e: Exception) { 0 }
             applyViewRate(t)
-            if (prefs.getBoolean("powerTestRequest", false)) { prefs.edit().remove("powerTestRequest").apply(); startPowerTest() }
-            powerLog.sample(if (!cameraUp || powerTest != null) null else PowerLog.doing(store.videoOn, recorder != null, negRecorder != null, DevelopProgress.step != null, camera.viewFps))
+            prefs.getString("powerTestAsked", null)?.let { prefs.edit().remove("powerTestAsked").apply(); startPowerTest(it == "video") }
+            powerLog.sample(if (!cameraUp || powerTest != null) null else PowerLog.doing(store.videoOn, recorder != null, negRecorder != null, DevelopProgress.step != null, camera.viewFps) + ", " + camera.source)
             if (inUse()) lastUse = t else if (t - lastUse > store.restAfter * 1000L) { rest(); return }
             val busy = capturing || burstLeft > 0 || recorder != null || night != null || composite != null || camera.inFlightCount > 0
             if (!viewWatch.stalled(android.os.SystemClock.uptimeMillis(), renderer.lastFrameAt, busy)) return

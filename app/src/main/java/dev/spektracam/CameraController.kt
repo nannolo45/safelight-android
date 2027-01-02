@@ -283,7 +283,7 @@ class CameraController(private val context: Context, private val listener: Liste
 
     /** After every preview frame: asks for the next one as RAW too when it is time. Photos come first. */
     private fun askMatch() {
-        if (!matching || !rawInSession || video != null || matchSink == null) return
+        if (testNoMatch || !matching || !rawInSession || video != null || matchSink == null) return
         val now = android.os.SystemClock.uptimeMillis()
         if (matchAsked != 0L) { if (now - matchAsked < MATCH_WAIT_MS) return; dropMatch(); matchNext = now + MATCH_WAIT_MS; return }
         if (now < matchNext || inFlight.isNotEmpty() || settingUp || stillAwaiting > 0 || heldRaw.isNotEmpty() || delivered.pending || torchMetering) return
@@ -793,8 +793,8 @@ class CameraController(private val context: Context, private val listener: Liste
             rawWanted = wantRaw && videoSetup == null
             val ph = phoneWanted
             phoneSession = ph
-            rawViewWanted = !ph && context.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getString("viewfinder", "phone") == "raw"
-            rawVideoWanted = !rawVideoRefused && context.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getString("videoSource", "raw") != "phone"
+            rawViewWanted = !ph && context.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getString("viewfinder", "phone").let { testRaw ?: (it == "raw") }
+            rawVideoWanted = !rawVideoRefused && context.getSharedPreferences("spektracam", Context.MODE_PRIVATE).getString("videoSource", "raw").let { testRaw ?: (it != "phone") }
             video = videoSetup
             openOnThread(texture, ++generation)
         } }
@@ -1544,9 +1544,14 @@ class CameraController(private val context: Context, private val listener: Liste
         handler?.post { if (session != null && video == null) updateRepeating() }
     }
     private fun viewFrameNs() = if (video == null) 1_000_000_000L / viewFps else 33_333_333L
-    /** 1.5.201, battery test: the live picture without asking for the phone's own preview stream at all. */
-    private var skipIdle = false
-    fun withoutIdle(on: Boolean) { handler?.post { if (skipIdle != on) { skipIdle = on; updateRepeating() } } }
+    /** 1.5.208, battery test: the next openings take the live picture from the RAW sensor (true) or the phone's stream (false), whatever is set. */
+    @Volatile var testRaw: Boolean? = null
+    /** 1.5.208, battery test: the light viewfinder isn't compared with the RAW meanwhile. */
+    @Volatile var testNoMatch = false
+    /** A session is open, for photos or video. */
+    val running get() = session != null
+    /** Where the live picture comes from right now, as the battery log names it. */
+    val source get() = if (rawView != null) "RAW sensor" else if (matching) "Lightweight" else "phone's stream"
 
     val isManual get() = manualSensor && (manualExposureNs != null || manualIso != null)
 
@@ -1841,7 +1846,7 @@ class CameraController(private val context: Context, private val listener: Liste
     /** The live picture's request as it is now; a RAW viewfinder's target included. */
     private fun previewRequest(cd: CameraDevice, vs: VideoSetup?): CaptureRequest.Builder {
         val b = cd.createCaptureRequest(if (vs != null) CameraDevice.TEMPLATE_RECORD else CameraDevice.TEMPLATE_PREVIEW)
-        if (!(skipIdle && rawView != null && rawInSession)) b.addTarget(previewSurface!!)
+        b.addTarget(previewSurface!!)
         // 1.5.115: the RAW viewfinder's frames come with every preview frame.
         val rrView = rawReader
         if (rawView != null && rawInSession && rrView != null) {

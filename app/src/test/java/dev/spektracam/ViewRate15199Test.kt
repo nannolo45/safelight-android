@@ -32,9 +32,17 @@ class ViewRate15199Test {
     }
     @Test fun theBatteryTestReadsEachStepAfterItSettled() = runBlocking {
         var ma: Double? = 0.0; var waited = 0L; val seen = ArrayList<String>()
-        val r = PowerTest.run(listOf(PowerTest.Step("all") { ma = 1300.0 }, PowerTest.Step("less") { ma = 900.0 }, PowerTest.Step("none") { ma = null }), { ma }, { (waited * 24 / 1000).toInt() }, { waited += it }) { seen += it.first }
+        val r = PowerTest.run(listOf(PowerTest.Step("all") { ma = 1300.0 }, PowerTest.Step("less") { ma = 900.0 }, PowerTest.Step("none") { ma = null }), { ma }, { (waited * 24 / 1000).toInt() }, wait = { waited += it }) { seen += it.first }
         assertEquals(listOf("all", "less", "none"), seen.map { it.substringBefore(" [") })
         assertEquals("all [24 shown a second]: 1300 mA\nless [24 shown a second]: 900 mA (-400)\nnone [24 shown a second]: not told", PowerTest.text(r))
         assertEquals(3 * (PowerTest.SETTLE_MS + PowerTest.READ_MS), waited)
+    }
+    /** 1.5.208: the 1.5.207 result didn't tell which viewfinder it had measured; and two steps may share a name. */
+    @Test fun eachLineSaysWhatRan() = runBlocking {
+        var src = "Lightweight"; var ma = 470.0; var waited = 0L
+        val steps = listOf(PowerTest.Step("live", 10_000L) { }, PowerTest.Step("live") { ma = 650.0; src = "RAW sensor" }, PowerTest.Step("live") { ma = 480.0; src = "Lightweight" })
+        val r = PowerTest.run(steps, { ma }, { 0 }, { src }, { waited += it })
+        assertEquals("live [0 shown a second, Lightweight]: 470 mA\nlive [0 shown a second, RAW sensor]: 650 mA (+180)\nlive [0 shown a second, Lightweight]: 480 mA (+10)", PowerTest.text(r))
+        assertEquals(PowerTest.length(steps), waited)
     }
 }
